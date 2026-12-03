@@ -109,6 +109,17 @@ export class SpeechRecognitionService extends EventTarget {
   }
 
   #cleanupRecognition() {
+    logger.info({
+      message: "speech-recognition-service cleanupRecognition",
+      payload: {
+        state: this.state,
+        isRecognitionInstanceDefined: Boolean(this.recognition),
+        isRecognitionAbortControllerDefined: Boolean(
+          this.#recognitionAbortController,
+        ),
+      },
+    });
+
     if (!this.recognition) {
       return;
     }
@@ -271,6 +282,14 @@ export class SpeechRecognitionService extends EventTarget {
   }
 
   listen() {
+    logger.info({
+      message: "speech-recognition-service listen",
+      payload: {
+        state: this.state,
+        hasSpeechRecognitionInstance: Boolean(this.recognition),
+      },
+    });
+
     this.#cleanupRecognition();
     this.#resetState();
 
@@ -311,6 +330,13 @@ export class SpeechRecognitionService extends EventTarget {
   }
 
   destroy() {
+    logger.info({
+      message: "speech-recognition-service destroy",
+      payload: {
+        state: this.state,
+      },
+    });
+
     this.#cleanupRecognition();
     this.#visibilityAbortController?.abort();
     this.#visibilityAbortController = undefined;
