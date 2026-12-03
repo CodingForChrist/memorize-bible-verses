@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.33.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.32.0...v1.33.0) (2026-12-03)
+
+
+### Features
+
+* add logging to speech-recognition-service ([#446](https://github.com/CodingForChrist/memorize-bible-verses/issues/446)) ([d054b54](https://github.com/CodingForChrist/memorize-bible-verses/commit/d054b549d0d8ec025484b9ccf80b66f6040bdf6c))
+
 ## [1.32.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.31.1...v1.32.0) (2026-11-28)
 
 
