@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.33.2](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.33.1...v1.33.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* more bug fixes for speech recognition ([#452](https://github.com/CodingForChrist/memorize-bible-verses/issues/452)) ([3531192](https://github.com/CodingForChrist/memorize-bible-verses/commit/35311920a4bb5914afdd63fa7a96c56380e4a54d))
+
 ## [1.33.1](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.33.0...v1.33.1) (2026-12-04)
 
 
