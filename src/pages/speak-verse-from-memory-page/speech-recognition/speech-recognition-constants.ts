@@ -2,7 +2,7 @@ export const SPEECH_RECOGNITION_STATE = {
   INITIAL: "initial",
   WAITING_FOR_MICROPHONE_ACCESS: "waiting-for-microphone-access",
   LISTENING: "listening",
-  AUDIOEND: "audioend",
+  STOPPING: "stopping",
   RESOLVED: "resolved",
   REJECTED: "rejected",
   DESTROYED: "destroyed",

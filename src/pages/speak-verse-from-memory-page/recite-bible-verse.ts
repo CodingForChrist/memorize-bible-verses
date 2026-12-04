@@ -130,23 +130,22 @@ export class ReciteBibleVerse extends LitElement {
       this.scrollIntoView();
     }
 
-    let finalTranscript = "";
-
     try {
-      finalTranscript = await this.speechRecognitionService!.listen();
+      const finalTranscript = await this.speechRecognitionService!.listen();
+
+      this.transcript = autoCorrectSpeechRecognitionInput({
+        transcript: finalTranscript,
+        verseReference: this.verseReference!,
+        verseText: this.verseTextContent!,
+      });
+
+      this.#sendEventForRecitedBibleVerse(this.transcript);
     } catch (error) {
       if (error instanceof SpeechRecognitionError) {
         this.speechRecognitionError = error;
       }
+      throw error;
     }
-
-    this.transcript = autoCorrectSpeechRecognitionInput({
-      transcript: finalTranscript,
-      verseReference: this.verseReference!,
-      verseText: this.verseTextContent!,
-    });
-
-    this.#sendEventForRecitedBibleVerse(this.transcript);
   }
 
   render() {
@@ -173,7 +172,7 @@ export class ReciteBibleVerse extends LitElement {
       INITIAL,
       LISTENING,
       WAITING_FOR_MICROPHONE_ACCESS,
-      AUDIOEND,
+      STOPPING,
       RESOLVED,
       REJECTED,
     } = SPEECH_RECOGNITION_STATE;
@@ -249,7 +248,7 @@ export class ReciteBibleVerse extends LitElement {
         `,
       ],
       [
-        AUDIOEND,
+        STOPPING,
         () => html`
           <alert-message type="info">
             Finalizing recording
