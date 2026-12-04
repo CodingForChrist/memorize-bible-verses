@@ -5,6 +5,7 @@ export const SPEECH_RECOGNITION_STATE = {
   AUDIOEND: "audioend",
   RESOLVED: "resolved",
   REJECTED: "rejected",
+  DESTROYED: "destroyed",
 } as const;
 
 export type SpeechRecognitionState =

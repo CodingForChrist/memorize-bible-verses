@@ -13,9 +13,10 @@ const {
   AUDIOEND,
   RESOLVED,
   REJECTED,
+  DESTROYED,
 } = SPEECH_RECOGNITION_STATE;
 
-const ACTIVE_STATES = new Set<SpeechRecognitionState>([
+const SPEECH_RECOGNITION_ACTIVE_STATES = new Set<SpeechRecognitionState>([
   WAITING_FOR_MICROPHONE_ACCESS,
   LISTENING,
   AUDIOEND,
@@ -50,12 +51,16 @@ export class SpeechRecognitionService extends EventTarget {
     document.addEventListener(
       "visibilitychange",
       () => {
-        if (document.hidden && ACTIVE_STATES.has(this.state)) {
+        if (document.hidden && this.#isActive()) {
           this.abort();
         }
       },
       { signal: this.#visibilityAbortController.signal },
     );
+  }
+
+  #isActive() {
+    return SPEECH_RECOGNITION_ACTIVE_STATES.has(this.state);
   }
 
   #createRecognitionInstance() {
@@ -78,28 +83,57 @@ export class SpeechRecognitionService extends EventTarget {
     this.#recognitionAbortController = new AbortController();
     const { signal } = this.#recognitionAbortController;
 
-    recognition.addEventListener("start", () => this.#onStart(), { signal });
+    recognition.addEventListener(
+      "start",
+      () => {
+        if (this.recognition !== recognition) return;
+        this.#onStart();
+      },
+      { signal },
+    );
+
     recognition.addEventListener(
       "result",
-      (event) => this.#onResult(event as SpeechRecognitionEvent),
+      (event) => {
+        if (this.recognition !== recognition) return;
+        this.#onResult(event as SpeechRecognitionEvent);
+      },
       { signal },
     );
+
     recognition.addEventListener(
       "error",
-      (event) => this.#onError(event as SpeechRecognitionErrorEvent),
+      (event) => {
+        if (this.recognition !== recognition) return;
+        this.#onError(event as SpeechRecognitionErrorEvent);
+      },
       { signal },
     );
-    recognition.addEventListener("audioend", () => this.#onAudioEnd(), {
-      signal,
-    });
-    recognition.addEventListener("end", () => this.#onEnd(), { signal });
+
+    recognition.addEventListener(
+      "audioend",
+      () => {
+        if (this.recognition !== recognition) return;
+        this.#onAudioEnd();
+      },
+      { signal },
+    );
+
+    recognition.addEventListener(
+      "end",
+      () => {
+        if (this.recognition !== recognition) return;
+        this.#onEnd();
+      },
+      { signal },
+    );
 
     return recognition;
   }
 
-  #cleanupRecognition() {
+  #cleanupRecognitionInstance() {
     logger.info({
-      message: "speech-recognition-service cleanupRecognition",
+      message: "speech-recognition-service cleanupRecognitionInstance",
       payload: {
         state: this.state,
         isRecognitionInstanceDefined: Boolean(this.recognition),
@@ -120,6 +154,20 @@ export class SpeechRecognitionService extends EventTarget {
     this.finalTranscript = "";
     this.#lastResult = undefined;
     this.state = INITIAL;
+  }
+
+  #settleResolve(value: string): void {
+    const resolve = this.#resolveListener;
+    this.#resolveListener = undefined;
+    this.#rejectListener = undefined;
+    resolve?.(value);
+  }
+
+  #settleReject(error: Error): void {
+    const reject = this.#rejectListener;
+    this.#resolveListener = undefined;
+    this.#rejectListener = undefined;
+    reject?.(error);
   }
 
   #getTranscriptAsText(results: SpeechRecognitionResultList) {
@@ -176,9 +224,8 @@ export class SpeechRecognitionService extends EventTarget {
       payload: { code, message },
     });
     this.state = REJECTED;
-    this.#rejectListener?.(new SpeechRecognitionError({ code, message }));
-    this.#rejectListener = undefined;
-    this.#cleanupRecognition();
+    this.#settleReject(new SpeechRecognitionError({ code, message }));
+    this.#cleanupRecognitionInstance();
   }
 
   #onAudioEnd() {
@@ -209,32 +256,30 @@ export class SpeechRecognitionService extends EventTarget {
         this.finalTranscript = transcript;
 
         this.state = RESOLVED;
-        this.#resolveListener?.(this.finalTranscript);
+        this.#settleResolve(this.finalTranscript);
       } catch (error) {
         logger.error({
           message: "Failed to get final transcript",
           payload: { errorMessage: error },
         });
         this.state = REJECTED;
-        this.#rejectListener?.(
+        this.#settleReject(
           error instanceof Error ? error : new Error(String(error)),
         );
-        this.#rejectListener = undefined;
       }
-      // console.log(this.getEventsReport());
+      console.log(this.getEventsReport());
       this.#allEvents = [];
     } else {
       this.state = REJECTED;
-      this.#rejectListener?.(
+      this.#settleReject(
         new SpeechRecognitionError({
           code: "no-speech",
           message: "Failed to get final transcript",
         }),
       );
-      this.#rejectListener = undefined;
     }
 
-    this.#cleanupRecognition();
+    this.#cleanupRecognitionInstance();
   }
 
   get state() {
@@ -268,7 +313,7 @@ export class SpeechRecognitionService extends EventTarget {
     this.dispatchEvent(eventUpdateState);
   }
 
-  listen() {
+  async listen() {
     logger.info({
       message: "speech-recognition-service listen",
       payload: {
@@ -277,16 +322,21 @@ export class SpeechRecognitionService extends EventTarget {
       },
     });
 
-    if (ACTIVE_STATES.has(this.state)) {
-      Promise.reject(
-        new SpeechRecognitionError({
-          code: "in-use",
-          message: "SpeechRecognition API is actively listening",
-        }),
-      );
+    if (this.state === DESTROYED) {
+      throw new SpeechRecognitionError({
+        code: "destroyed",
+        message: "Cannot call listen() on a destroyed SpeechRecognitionService",
+      });
     }
 
-    this.#cleanupRecognition();
+    if (this.#isActive()) {
+      throw new SpeechRecognitionError({
+        code: "in-use",
+        message: `SpeechRecognition API is actively being used (state: ${this.state})`,
+      });
+    }
+
+    this.#cleanupRecognitionInstance();
     this.#resetState();
 
     return new Promise<string>((resolve, reject) => {
@@ -300,7 +350,7 @@ export class SpeechRecognitionService extends EventTarget {
         this.recognition.start();
       } catch (error) {
         this.state = REJECTED;
-        this.#cleanupRecognition();
+        this.#cleanupRecognitionInstance();
         reject(error);
       }
     });
@@ -317,13 +367,12 @@ export class SpeechRecognitionService extends EventTarget {
 
   abort() {
     this.state = REJECTED;
-    this.#rejectListener?.(
+    this.#settleReject(
       new SpeechRecognitionError({
         code: "aborted",
         message: "Speech recognition aborted",
       }),
     );
-    this.#rejectListener = undefined;
 
     try {
       this.recognition?.abort();
@@ -331,7 +380,7 @@ export class SpeechRecognitionService extends EventTarget {
       // Ignore if recognition has already ended
     }
 
-    this.#cleanupRecognition();
+    this.#cleanupRecognitionInstance();
   }
 
   destroy() {
@@ -342,7 +391,11 @@ export class SpeechRecognitionService extends EventTarget {
       },
     });
 
-    if (ACTIVE_STATES.has(this.state)) {
+    if (this.state === DESTROYED) {
+      return;
+    }
+
+    if (this.#isActive()) {
       try {
         this.recognition?.abort();
       } catch {
@@ -350,9 +403,10 @@ export class SpeechRecognitionService extends EventTarget {
       }
     }
 
-    this.#cleanupRecognition();
+    this.#cleanupRecognitionInstance();
     this.#visibilityAbortController?.abort();
     this.#visibilityAbortController = undefined;
+    this.state = DESTROYED;
   }
 
   getEventsReport() {

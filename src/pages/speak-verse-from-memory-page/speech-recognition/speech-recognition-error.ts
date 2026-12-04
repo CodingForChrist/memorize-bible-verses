@@ -1,5 +1,7 @@
+type CustomErrorCode = "not-supported" | "in-use" | "destroyed";
+
 type SpeechRecognitionErrorOptions = {
-  code: SpeechRecognitionErrorCode | "not-supported" | "in-use";
+  code: SpeechRecognitionErrorCode | CustomErrorCode;
   message?: string;
 };
 
@@ -10,5 +12,6 @@ export class SpeechRecognitionError extends Error {
     super(message || `Speech recognition failed with error: ${code}`);
     this.name = "SpeechRecognitionError";
     this.code = code;
+    Object.setPrototypeOf(this, SpeechRecognitionError.prototype);
   }
 }
