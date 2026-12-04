@@ -5,11 +5,11 @@ import { SpeechRecognitionService } from "./speech-recognition-service";
 import { SPEECH_RECOGNITION_STATE } from "./speech-recognition-constants";
 
 const {
-  INITIAL,
   WAITING_FOR_MICROPHONE_ACCESS,
   LISTENING,
   RESOLVED,
   REJECTED,
+  DESTROYED,
 } = SPEECH_RECOGNITION_STATE;
 
 describe("SpeechRecognitionService", () => {
@@ -212,7 +212,7 @@ describe("SpeechRecognitionService", () => {
       document.dispatchEvent(new Event("visibilitychange"));
 
       expect(abortSpy).not.toHaveBeenCalled();
-      expect(speechRecognitionService.state).toBe(INITIAL);
+      expect(speechRecognitionService.state).toBe(DESTROYED);
     });
   });
 });
