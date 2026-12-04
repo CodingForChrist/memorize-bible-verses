@@ -1,26 +1,10 @@
 import { SpeechRecognitionError } from "./speech-recognition-error";
-
+import {
+  SPEECH_RECOGNITION_STATE,
+  SPEECH_RECOGNITION_CUSTOM_EVENT,
+  type SpeechRecognitionState,
+} from "./speech-recognition-constants";
 import { logger } from "../../../services/logger";
-
-export const SPEECH_RECOGNITION_STATE = {
-  INITIAL: "initial",
-  WAITING_FOR_MICROPHONE_ACCESS: "waiting-for-microphone-access",
-  LISTENING: "listening",
-  AUDIOEND: "audioend",
-  RESOLVED: "resolved",
-  REJECTED: "rejected",
-} as const;
-
-export type SpeechRecognitionState =
-  (typeof SPEECH_RECOGNITION_STATE)[keyof typeof SPEECH_RECOGNITION_STATE];
-
-export const SPEECH_RECOGNITION_CUSTOM_EVENT = {
-  UPDATE_STATE: "update-state",
-  UPDATE_INTERIM_TRANSCRIPT: "update-interim-transcript",
-} as const;
-
-export type SpeechRecognitionCustomEvent =
-  (typeof SPEECH_RECOGNITION_CUSTOM_EVENT)[keyof typeof SPEECH_RECOGNITION_CUSTOM_EVENT];
 
 const {
   INITIAL,
@@ -30,6 +14,12 @@ const {
   RESOLVED,
   REJECTED,
 } = SPEECH_RECOGNITION_STATE;
+
+const ACTIVE_STATES = new Set<SpeechRecognitionState>([
+  WAITING_FOR_MICROPHONE_ACCESS,
+  LISTENING,
+  AUDIOEND,
+]);
 
 export class SpeechRecognitionService extends EventTarget {
   #interimTranscript: string;
@@ -60,11 +50,7 @@ export class SpeechRecognitionService extends EventTarget {
     document.addEventListener(
       "visibilitychange",
       () => {
-        if (
-          document.hidden &&
-          (this.state === LISTENING ||
-            this.state === WAITING_FOR_MICROPHONE_ACCESS)
-        ) {
+        if (document.hidden && ACTIVE_STATES.has(this.state)) {
           this.abort();
         }
       },
@@ -103,6 +89,9 @@ export class SpeechRecognitionService extends EventTarget {
       (event) => this.#onError(event as SpeechRecognitionErrorEvent),
       { signal },
     );
+    recognition.addEventListener("audioend", () => this.#onAudioEnd(), {
+      signal,
+    });
     recognition.addEventListener("end", () => this.#onEnd(), { signal });
 
     return recognition;
@@ -120,18 +109,8 @@ export class SpeechRecognitionService extends EventTarget {
       },
     });
 
-    if (!this.recognition) {
-      return;
-    }
-
     this.#recognitionAbortController?.abort();
     this.#recognitionAbortController = undefined;
-
-    try {
-      this.recognition.abort();
-    } catch {
-      // Ignore if recognition has already ended
-    }
     this.recognition = undefined;
   }
 
@@ -198,7 +177,14 @@ export class SpeechRecognitionService extends EventTarget {
     });
     this.state = REJECTED;
     this.#rejectListener?.(new SpeechRecognitionError({ code, message }));
+    this.#rejectListener = undefined;
     this.#cleanupRecognition();
+  }
+
+  #onAudioEnd() {
+    if (this.state === LISTENING) {
+      this.state = AUDIOEND;
+    }
   }
 
   #onEnd() {
@@ -212,7 +198,6 @@ export class SpeechRecognitionService extends EventTarget {
         this.#transcriptHistory = [this.interimTranscript];
       }
 
-      this.recognition?.stop();
       this.recognition?.start();
       return;
     }
@@ -234,6 +219,7 @@ export class SpeechRecognitionService extends EventTarget {
         this.#rejectListener?.(
           error instanceof Error ? error : new Error(String(error)),
         );
+        this.#rejectListener = undefined;
       }
       // console.log(this.getEventsReport());
       this.#allEvents = [];
@@ -245,6 +231,7 @@ export class SpeechRecognitionService extends EventTarget {
           message: "Failed to get final transcript",
         }),
       );
+      this.#rejectListener = undefined;
     }
 
     this.#cleanupRecognition();
@@ -290,6 +277,15 @@ export class SpeechRecognitionService extends EventTarget {
       },
     });
 
+    if (ACTIVE_STATES.has(this.state)) {
+      Promise.reject(
+        new SpeechRecognitionError({
+          code: "in-use",
+          message: "SpeechRecognition API is actively listening",
+        }),
+      );
+    }
+
     this.#cleanupRecognition();
     this.#resetState();
 
@@ -304,7 +300,8 @@ export class SpeechRecognitionService extends EventTarget {
         this.recognition.start();
       } catch (error) {
         this.state = REJECTED;
-        throw error;
+        this.#cleanupRecognition();
+        reject(error);
       }
     });
   }
@@ -326,6 +323,14 @@ export class SpeechRecognitionService extends EventTarget {
         message: "Speech recognition aborted",
       }),
     );
+    this.#rejectListener = undefined;
+
+    try {
+      this.recognition?.abort();
+    } catch {
+      // Ignore if recognition has already ended
+    }
+
     this.#cleanupRecognition();
   }
 
@@ -336,6 +341,14 @@ export class SpeechRecognitionService extends EventTarget {
         state: this.state,
       },
     });
+
+    if (ACTIVE_STATES.has(this.state)) {
+      try {
+        this.recognition?.abort();
+      } catch {
+        // Ignore if recognition has already ended
+      }
+    }
 
     this.#cleanupRecognition();
     this.#visibilityAbortController?.abort();
