@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.33.3](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.33.2...v1.33.3) (2026-12-04)
+
+
+### Bug Fixes
+
+* update stop() and abort() speech events to be async ([#455](https://github.com/CodingForChrist/memorize-bible-verses/issues/455)) ([a74d92f](https://github.com/CodingForChrist/memorize-bible-verses/commit/a74d92f39ef78c63b1e23f6381f79ce308e17e5d))
+
 ## [1.33.2](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.33.1...v1.33.2) (2026-12-04)
 
 
