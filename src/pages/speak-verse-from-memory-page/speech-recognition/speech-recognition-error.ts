@@ -1,5 +1,5 @@
 type SpeechRecognitionErrorOptions = {
-  code: SpeechRecognitionErrorCode | "not-supported";
+  code: SpeechRecognitionErrorCode | "not-supported" | "in-use";
   message?: string;
 };
 

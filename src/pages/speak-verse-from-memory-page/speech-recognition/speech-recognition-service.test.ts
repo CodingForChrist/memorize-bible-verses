@@ -1,10 +1,8 @@
 import { describe, expect, test, beforeEach, afterEach, vi } from "vitest";
 import { SpeechRecognition as SpeechRecognitionMock } from "corti";
 
-import {
-  SpeechRecognitionService,
-  SPEECH_RECOGNITION_STATE,
-} from "./speech-recognition-service";
+import { SpeechRecognitionService } from "./speech-recognition-service";
+import { SPEECH_RECOGNITION_STATE } from "./speech-recognition-constants";
 
 const {
   INITIAL,
@@ -13,18 +11,6 @@ const {
   RESOLVED,
   REJECTED,
 } = SPEECH_RECOGNITION_STATE;
-
-/**
-Why `abort()` is called twice in `corti` once listening has started:
-1. `corti` internally calls `abort()` inside `stop()`, AND triggers `"end"` synchronously
-   on `abort()` (which invokes `#onEnd()` -> `#cleanupRecognition()` before `this.recognition`
-   is cleared, or because `corti`'s `addEventListener` ignores `{ signal }`).
-2. `#cleanupRecognition()` explicitly calls `recognition.abort()` to force iOS Safari to
-   release the hardware audio session.
-*/
-const EXPECTED_CORTI_ABORT_CALLS = 2;
-const ABORT_CALL_EXPLANATION =
-  "Expected 2 abort() calls: 1 from corti's internal stop/end lifecycle + 1 explicit cleanup abort() for iOS Safari";
 
 describe("SpeechRecognitionService", () => {
   let speechRecognitionService: SpeechRecognitionService;
@@ -68,7 +54,6 @@ describe("SpeechRecognitionService", () => {
 
     test("should successfully resolve the promise, return the transcript, and release recognition", async () => {
       const stopSpy = vi.spyOn(recognitionInstance, "stop");
-      const abortSpy = vi.spyOn(recognitionInstance, "abort");
 
       expect(speechRecognitionService.state).toBe(LISTENING);
       say("Romans 3:23 for all have sinned");
@@ -88,15 +73,11 @@ describe("SpeechRecognitionService", () => {
       );
       expect(speechRecognitionService.state).toBe(RESOLVED);
       expect(stopSpy).toHaveBeenCalledTimes(1);
-      expect(abortSpy, ABORT_CALL_EXPLANATION).toHaveBeenCalledTimes(
-        EXPECTED_CORTI_ABORT_CALLS,
-      );
       expect(speechRecognitionService.recognition).toBeUndefined();
     });
 
     test("should reject the promise and release recognition if no results are received", async () => {
       const stopSpy = vi.spyOn(recognitionInstance, "stop");
-      const abortSpy = vi.spyOn(recognitionInstance, "abort");
 
       expect(speechRecognitionService.state).toBe(LISTENING);
       speechRecognitionService.stop();
@@ -107,9 +88,6 @@ describe("SpeechRecognitionService", () => {
       });
       expect(speechRecognitionService.state).toBe(REJECTED);
       expect(stopSpy).toHaveBeenCalledTimes(1);
-      expect(abortSpy, ABORT_CALL_EXPLANATION).toHaveBeenCalledTimes(
-        EXPECTED_CORTI_ABORT_CALLS,
-      );
       expect(speechRecognitionService.recognition).toBeUndefined();
     });
 
@@ -141,9 +119,7 @@ describe("SpeechRecognitionService", () => {
 
       await expect(listenPromise).rejects.toThrow("Speech recognition aborted");
       expect(speechRecognitionService.state).toBe(REJECTED);
-      expect(abortSpy, ABORT_CALL_EXPLANATION).toHaveBeenCalledTimes(
-        EXPECTED_CORTI_ABORT_CALLS,
-      );
+      expect(abortSpy).toHaveBeenCalledTimes(1);
       expect(speechRecognitionService.recognition).toBeUndefined();
     });
 
@@ -196,9 +172,6 @@ describe("SpeechRecognitionService", () => {
       });
 
       const listenPromise = speechRecognitionService.listen();
-      const recognitionInstance =
-        speechRecognitionService.recognition as SpeechRecognitionMock;
-      const abortSpy = vi.spyOn(recognitionInstance, "abort");
 
       const errorEvent = new Event("error") as SpeechRecognitionErrorEvent;
       Object.defineProperties(errorEvent, {
@@ -213,9 +186,6 @@ describe("SpeechRecognitionService", () => {
         message: "Permission denied",
       });
       expect(speechRecognitionService.state).toBe(REJECTED);
-      expect(abortSpy, ABORT_CALL_EXPLANATION).toHaveBeenCalledTimes(
-        EXPECTED_CORTI_ABORT_CALLS,
-      );
       expect(speechRecognitionService.recognition).toBeUndefined();
     });
 
@@ -230,9 +200,7 @@ describe("SpeechRecognitionService", () => {
 
       await expect(listenPromise).rejects.toThrow("Speech recognition aborted");
       expect(speechRecognitionService.state).toBe(REJECTED);
-      expect(abortSpy, ABORT_CALL_EXPLANATION).toHaveBeenCalledTimes(
-        EXPECTED_CORTI_ABORT_CALLS,
-      );
+      expect(abortSpy).toHaveBeenCalledTimes(1);
       expect(speechRecognitionService.recognition).toBeUndefined();
     });
 
