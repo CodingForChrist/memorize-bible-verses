@@ -235,7 +235,7 @@ export class SpeechRecognitionService extends EventTarget {
           error instanceof Error ? error : new Error(String(error)),
         );
       }
-      // console.log(this.getEventsReport());
+      console.log(this.getEventsReport());
       this.#allEvents = [];
     } else {
       this.state = REJECTED;
