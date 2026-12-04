@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.33.1](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.33.0...v1.33.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* only abort web speech api when actively listening ([#450](https://github.com/CodingForChrist/memorize-bible-verses/issues/450)) ([1e9c7c3](https://github.com/CodingForChrist/memorize-bible-verses/commit/1e9c7c357a07b5bd8e1c9ee3f2faab5431bcefde))
+
 ## [1.33.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.32.0...v1.33.0) (2026-12-03)
 
 
