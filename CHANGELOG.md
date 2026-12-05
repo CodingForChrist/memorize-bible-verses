@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.33.4](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.33.3...v1.33.4) (2026-12-05)
+
+
+### Bug Fixes
+
+* attempt to release mic during stopping state ([#457](https://github.com/CodingForChrist/memorize-bible-verses/issues/457)) ([7aa490c](https://github.com/CodingForChrist/memorize-bible-verses/commit/7aa490cc585090ed6ae21dce020c0c0b5eaffa9a))
+
 ## [1.33.3](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.33.2...v1.33.3) (2026-12-04)
 
 
