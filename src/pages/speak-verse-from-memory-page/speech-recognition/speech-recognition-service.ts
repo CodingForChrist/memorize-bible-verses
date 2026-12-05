@@ -188,7 +188,7 @@ export class SpeechRecognitionService extends EventTarget {
     return transcriptArray.join(" ");
   }
 
-  #beginTeardown(action: "stop" | "abort"): Promise<void> {
+  #beginTeardown(action: "stop" | "abort") {
     if (this.#teardownPromise) {
       return this.#teardownPromise;
     }
@@ -208,13 +208,14 @@ export class SpeechRecognitionService extends EventTarget {
         isSettled = true;
         clearTimeout(fallbackTimer);
 
-        // Give iOS/iPadOS ~200ms after 'end' to release native audio hardware
+        this.#cleanupRecognitionInstance();
+
+        // Enforce a 400ms OS cooldown before allowing a new session
         setTimeout(() => {
-          this.#cleanupRecognitionInstance();
           this.#isAborting = false;
           this.#teardownPromise = undefined;
           resolve();
-        }, 200);
+        }, 400);
       };
 
       // Safety fallback in case WebKit drops 'end' on a silent hang
@@ -282,6 +283,10 @@ export class SpeechRecognitionService extends EventTarget {
     this.#allEvents.push({
       eventName: "end",
     });
+
+    if (this.#isAborting) {
+      return;
+    }
 
     // restart for android chrome which can abruptly end early
     if (isAndroid() && this.state === LISTENING) {
@@ -398,13 +403,15 @@ export class SpeechRecognitionService extends EventTarget {
         this.recognition.start();
       } catch (error) {
         this.state = REJECTED;
+        this.#resolveListener = undefined;
+        this.#rejectListener = undefined;
         this.#cleanupRecognitionInstance();
         reject(error);
       }
     });
   }
 
-  async stop(): Promise<void> {
+  async stop() {
     if (!this.#isActive() || this.state === STOPPING) {
       return this.#teardownPromise ?? Promise.resolve();
     }
@@ -418,7 +425,7 @@ export class SpeechRecognitionService extends EventTarget {
     return this.#beginTeardown("stop");
   }
 
-  async abort(): Promise<void> {
+  async abort() {
     if (!this.#isActive()) {
       return this.#teardownPromise ?? Promise.resolve();
     }
@@ -434,7 +441,7 @@ export class SpeechRecognitionService extends EventTarget {
     return this.#beginTeardown("abort");
   }
 
-  async destroy(): Promise<void> {
+  async destroy() {
     logger.info({
       message: "speech-recognition-service destroy",
       payload: {
