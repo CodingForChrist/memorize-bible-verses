@@ -15,6 +15,8 @@ import "./recite-bible-verse";
 import "../verse-text-page-template";
 import "../../components/alert-message";
 
+const { INITIAL, LISTENING, STOPPING } = SPEECH_RECOGNITION_STATE;
+
 @customElement("speak-verse-from-memory-page")
 export class SpeakVerseFromMemoryPage extends BasePage(LitElement) {
   static styles = [
@@ -45,8 +47,7 @@ export class SpeakVerseFromMemoryPage extends BasePage(LitElement) {
   recitedBibleVerse?: string;
 
   @state()
-  speechRecognitionState: SpeechRecognitionState =
-    SPEECH_RECOGNITION_STATE.INITIAL;
+  speechRecognitionState: SpeechRecognitionState = INITIAL;
 
   pageTitle = "Speak";
 
@@ -75,7 +76,8 @@ export class SpeakVerseFromMemoryPage extends BasePage(LitElement) {
     return html`
       <verse-text-page-template
         ?should-hide-page-navigation=${
-          this.speechRecognitionState === SPEECH_RECOGNITION_STATE.LISTENING
+          this.speechRecognitionState === LISTENING ||
+          this.speechRecognitionState === STOPPING
         }
         @page-navigation-back-button-click=${this.#handleBackButtonClick}
         @page-navigation-forward-button-click=${this.#handleForwardButtonClick}

@@ -7,17 +7,27 @@ import { SPEECH_RECOGNITION_STATE } from "./speech-recognition-constants";
 const {
   WAITING_FOR_MICROPHONE_ACCESS,
   LISTENING,
+  STOPPING,
   RESOLVED,
   REJECTED,
   DESTROYED,
 } = SPEECH_RECOGNITION_STATE;
+
+class TrackedSpeechRecognitionMock extends SpeechRecognitionMock {
+  static latestInstance?: TrackedSpeechRecognitionMock;
+
+  constructor() {
+    super();
+    TrackedSpeechRecognitionMock.latestInstance = this;
+  }
+}
 
 describe("SpeechRecognitionService", () => {
   let speechRecognitionService: SpeechRecognitionService;
 
   beforeEach(() => {
     vi.useFakeTimers();
-    vi.stubGlobal("SpeechRecognition", SpeechRecognitionMock);
+    vi.stubGlobal("SpeechRecognition", TrackedSpeechRecognitionMock);
     speechRecognitionService = new SpeechRecognitionService();
   });
 
@@ -51,9 +61,9 @@ describe("SpeechRecognitionService", () => {
     let say: SpeechRecognitionMock["say"];
 
     beforeEach(() => {
+      TrackedSpeechRecognitionMock.latestInstance = undefined;
       listenPromise = speechRecognitionService.listen();
-      recognitionInstance =
-        speechRecognitionService.recognition as SpeechRecognitionMock;
+      recognitionInstance = TrackedSpeechRecognitionMock.latestInstance!;
       say = recognitionInstance.say.bind(recognitionInstance);
     });
 
@@ -71,82 +81,96 @@ describe("SpeechRecognitionService", () => {
       );
 
       const stopPromise = speechRecognitionService.stop();
+      expect(speechRecognitionService.state).toBe(STOPPING);
+      expect(stopSpy).toHaveBeenCalledTimes(1);
+
+      await vi.runAllTimersAsync();
+      await stopPromise;
+
       const finalTranscript = await listenPromise;
 
       expect(finalTranscript).toBe(
         "Romans 3:23 for all have sinned and fall short of the glory of God Romans 3:23",
       );
       expect(speechRecognitionService.state).toBe(RESOLVED);
-      expect(stopSpy).toHaveBeenCalledTimes(1);
-
-      await vi.runAllTimersAsync();
-      await stopPromise;
-
-      expect(speechRecognitionService.recognition).toBeUndefined();
+      expect(speechRecognitionService.hasActiveSession).toBe(false);
     });
 
     test("should reject the promise and release recognition if no results are received", async () => {
       const stopSpy = vi.spyOn(recognitionInstance, "stop");
 
       expect(speechRecognitionService.state).toBe(LISTENING);
-      const stopPromise = speechRecognitionService.stop();
 
-      await expect(listenPromise).rejects.toMatchObject({
+      const stopPromise = speechRecognitionService.stop();
+      expect(speechRecognitionService.state).toBe(STOPPING);
+      expect(stopSpy).toHaveBeenCalledTimes(1);
+
+      const rejectionAssertion = expect(listenPromise).rejects.toMatchObject({
         code: "no-speech",
         message: "Failed to get final transcript",
       });
-      expect(speechRecognitionService.state).toBe(REJECTED);
-      expect(stopSpy).toHaveBeenCalledTimes(1);
 
       await vi.runAllTimersAsync();
       await stopPromise;
+      await rejectionAssertion;
 
-      expect(speechRecognitionService.recognition).toBeUndefined();
+      expect(speechRecognitionService.state).toBe(REJECTED);
+      expect(speechRecognitionService.hasActiveSession).toBe(false);
     });
 
     test("should create a fresh SpeechRecognition instance on subsequent listen() calls", async () => {
-      const firstInstance = speechRecognitionService.recognition;
+      const firstInstance = TrackedSpeechRecognitionMock.latestInstance;
       say("Hello world");
 
       const stopPromise = speechRecognitionService.stop();
+      expect(speechRecognitionService.state).toBe(STOPPING);
       await vi.runAllTimersAsync();
       await stopPromise;
       await listenPromise;
 
       const secondPromise = speechRecognitionService.listen();
-      await Promise.resolve();
-      const secondInstance = speechRecognitionService.recognition;
+      const secondInstance = TrackedSpeechRecognitionMock.latestInstance;
 
       expect(secondInstance).toBeDefined();
       expect(secondInstance).not.toBe(firstInstance);
 
       const abortPromise = speechRecognitionService.abort();
-      await expect(secondPromise).rejects.toThrow("Speech recognition aborted");
+      expect(speechRecognitionService.state).toBe(STOPPING);
+
+      const secondRejection = expect(secondPromise).rejects.toThrow(
+        "Speech recognition aborted",
+      );
 
       await vi.runAllTimersAsync();
       await abortPromise;
+      await secondRejection;
+
+      expect(speechRecognitionService.state).toBe(REJECTED);
+      expect(speechRecognitionService.hasActiveSession).toBe(false);
     });
   });
 
   describe("microphone release and cancellation edge cases", () => {
-    test("should immediately abort and reject when abort() is called while listening", async () => {
+    test("should abort and reject when abort() is called while listening", async () => {
       const listenPromise = speechRecognitionService.listen();
-      await Promise.resolve();
 
-      const recognitionInstance =
-        speechRecognitionService.recognition as SpeechRecognitionMock;
+      const recognitionInstance = TrackedSpeechRecognitionMock.latestInstance!;
       const abortSpy = vi.spyOn(recognitionInstance, "abort");
 
       const abortPromise = speechRecognitionService.abort();
-
-      await expect(listenPromise).rejects.toThrow("Speech recognition aborted");
-      expect(speechRecognitionService.state).toBe(REJECTED);
+      expect(speechRecognitionService.state).toBe(STOPPING);
       expect(abortSpy).toHaveBeenCalledTimes(1);
+
+      const listenRejection = expect(listenPromise).rejects.toThrow(
+        "Speech recognition aborted",
+      );
 
       await vi.runAllTimersAsync();
       await abortPromise;
+      await listenRejection;
 
-      expect(speechRecognitionService.recognition).toBeUndefined();
+      expect(speechRecognitionService.state).toBe(REJECTED);
+      expect(speechRecognitionService.hasActiveSession).toBe(false);
     });
 
     test("should abort instead of stop when stop() is called while waiting for microphone access", async () => {
@@ -156,10 +180,8 @@ describe("SpeechRecognitionService", () => {
       );
 
       const listenPromise = speechRecognitionService.listen();
-      await Promise.resolve();
 
-      const recognitionInstance =
-        speechRecognitionService.recognition as SpeechRecognitionMock;
+      const recognitionInstance = TrackedSpeechRecognitionMock.latestInstance!;
       const abortSpy = vi.spyOn(recognitionInstance, "abort");
       const stopSpy = vi.spyOn(recognitionInstance, "stop");
 
@@ -168,16 +190,20 @@ describe("SpeechRecognitionService", () => {
       );
 
       const stopPromise = speechRecognitionService.stop();
-
-      await expect(listenPromise).rejects.toThrow("Speech recognition aborted");
-      expect(speechRecognitionService.state).toBe(REJECTED);
+      expect(speechRecognitionService.state).toBe(STOPPING);
       expect(abortSpy).toHaveBeenCalledTimes(1);
       expect(stopSpy).not.toHaveBeenCalled();
 
+      const listenRejection = expect(listenPromise).rejects.toThrow(
+        "Speech recognition aborted",
+      );
+
       await vi.runAllTimersAsync();
       await stopPromise;
+      await listenRejection;
 
-      expect(speechRecognitionService.recognition).toBeUndefined();
+      expect(speechRecognitionService.state).toBe(REJECTED);
+      expect(speechRecognitionService.hasActiveSession).toBe(false);
     });
 
     test("should clean up and reject when a speech recognition error event occurs", async () => {
@@ -204,7 +230,6 @@ describe("SpeechRecognitionService", () => {
       });
 
       const listenPromise = speechRecognitionService.listen();
-      await Promise.resolve();
 
       const errorEvent = new Event("error") as SpeechRecognitionErrorEvent;
       Object.defineProperties(errorEvent, {
@@ -219,27 +244,30 @@ describe("SpeechRecognitionService", () => {
         message: "Permission denied",
       });
       expect(speechRecognitionService.state).toBe(REJECTED);
-      expect(speechRecognitionService.recognition).toBeUndefined();
+      expect(speechRecognitionService.hasActiveSession).toBe(false);
     });
 
     test("should abort and release microphone when page becomes hidden (visibilitychange)", async () => {
       const listenPromise = speechRecognitionService.listen();
-      await Promise.resolve();
 
-      const recognitionInstance =
-        speechRecognitionService.recognition as SpeechRecognitionMock;
+      const recognitionInstance = TrackedSpeechRecognitionMock.latestInstance!;
       const abortSpy = vi.spyOn(recognitionInstance, "abort");
 
       vi.spyOn(document, "hidden", "get").mockReturnValue(true);
       document.dispatchEvent(new Event("visibilitychange"));
 
-      await expect(listenPromise).rejects.toThrow("Speech recognition aborted");
-      expect(speechRecognitionService.state).toBe(REJECTED);
+      expect(speechRecognitionService.state).toBe(STOPPING);
       expect(abortSpy).toHaveBeenCalledTimes(1);
 
-      await vi.runAllTimersAsync();
+      const listenRejection = expect(listenPromise).rejects.toThrow(
+        "Speech recognition aborted",
+      );
 
-      expect(speechRecognitionService.recognition).toBeUndefined();
+      await vi.runAllTimersAsync();
+      await listenRejection;
+
+      expect(speechRecognitionService.state).toBe(REJECTED);
+      expect(speechRecognitionService.hasActiveSession).toBe(false);
     });
 
     test("should stop listening to visibilitychange after destroy() is called", async () => {

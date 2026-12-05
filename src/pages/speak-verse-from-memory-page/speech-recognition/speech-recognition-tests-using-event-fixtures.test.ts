@@ -4,6 +4,7 @@ import {
   test,
   beforeEach,
   beforeAll,
+  afterEach,
   afterAll,
   vi,
 } from "vitest";
@@ -23,18 +24,25 @@ import eventsFixtureChromeAndroid from "./test-fixtures/events-fixture-chrome-an
 import eventsFixtureSafariIOS from "./test-fixtures/events-fixture-safari-ios.json";
 import eventsFixtureChromeIOS from "./test-fixtures/events-fixture-chrome-ios.json";
 
-beforeAll(() => {
-  class SpeechRecognitionMock extends EventTarget {
-    continuous = false;
-    lang = "";
-    interimResults = false;
-    maxAlternatives = 1;
+class SpeechRecognitionMock extends EventTarget {
+  static latestInstance?: SpeechRecognitionMock;
 
-    start() {}
-    stop() {}
-    abort() {}
+  continuous = false;
+  lang = "";
+  interimResults = false;
+  maxAlternatives = 1;
+
+  constructor() {
+    super();
+    SpeechRecognitionMock.latestInstance = this;
   }
 
+  start() {}
+  stop() {}
+  abort() {}
+}
+
+beforeAll(() => {
   vi.stubGlobal("SpeechRecognition", SpeechRecognitionMock);
 });
 
@@ -58,10 +66,16 @@ describe("speech recognition events", () => {
   const originalUserAgent = navigator.userAgent;
 
   beforeEach(() => {
+    vi.useFakeTimers();
+    SpeechRecognitionMock.latestInstance = undefined;
     Object.defineProperty(navigator, "userAgent", {
       get: () => originalUserAgent,
       configurable: true,
     });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   type TestCase = [
@@ -108,21 +122,25 @@ describe("speech recognition events", () => {
 
       const speechRecognitionService = new SpeechRecognitionService();
       const listenPromise = speechRecognitionService.listen();
-      const { recognition } = speechRecognitionService;
+      let stopPromise: Promise<void> | undefined;
 
       try {
         for (const [index, { eventName, value }] of events.entries()) {
           if (eventName === "start") {
-            recognition?.dispatchEvent(new Event("start"));
+            SpeechRecognitionMock.latestInstance?.dispatchEvent(
+              new Event("start"),
+            );
             continue;
           }
 
           if (eventName === "end") {
             // call stop() when it's the last event in the array
             if (index === events.length - 1) {
-              speechRecognitionService.stop();
+              stopPromise = speechRecognitionService.stop();
             }
-            recognition?.dispatchEvent(new Event("end"));
+            SpeechRecognitionMock.latestInstance?.dispatchEvent(
+              new Event("end"),
+            );
             continue;
           }
 
@@ -149,13 +167,18 @@ describe("speech recognition events", () => {
             results: new SpeechRecognitionResultList(speechRecognitionResults),
           });
 
-          recognition?.dispatchEvent(resultEvent);
+          SpeechRecognitionMock.latestInstance?.dispatchEvent(resultEvent);
         }
+
+        await vi.runAllTimersAsync();
+        await stopPromise;
 
         const finalTranscript = await listenPromise;
         expect(finalTranscript).toBe(expectedTranscript);
       } finally {
-        speechRecognitionService.destroy();
+        const destroyPromise = speechRecognitionService.destroy();
+        await vi.runAllTimersAsync();
+        await destroyPromise;
       }
     },
   );
