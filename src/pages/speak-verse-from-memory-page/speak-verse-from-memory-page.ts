@@ -73,11 +73,11 @@ export class SpeakVerseFromMemoryPage extends BasePage(LitElement) {
   }
 
   render() {
-
     return html`
       <verse-text-page-template
         ?should-hide-page-navigation=${
-          this.speechRecognitionState === LISTENING || this.speechRecognitionState === STOPPING
+          this.speechRecognitionState === LISTENING ||
+          this.speechRecognitionState === STOPPING
         }
         @page-navigation-back-button-click=${this.#handleBackButtonClick}
         @page-navigation-forward-button-click=${this.#handleForwardButtonClick}
