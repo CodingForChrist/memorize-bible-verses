@@ -1,10 +1,14 @@
-import { SpeechRecognitionError } from "./speech-recognition-error";
+import { logger } from "../../../services/logger";
 import {
-  SPEECH_RECOGNITION_STATE,
   SPEECH_RECOGNITION_CUSTOM_EVENT,
+  SPEECH_RECOGNITION_STATE,
   type SpeechRecognitionState,
 } from "./speech-recognition-constants";
-import { logger } from "../../../services/logger";
+import { SpeechRecognitionDiagnostics } from "./speech-recognition-diagnostics";
+import { SpeechRecognitionError } from "./speech-recognition-error";
+import { isAndroid } from "./speech-recognition-platform";
+import { SpeechRecognitionSession } from "./speech-recognition-session";
+import { formatTranscriptFromResults } from "./speech-recognition-transcript";
 
 const {
   INITIAL,
@@ -16,39 +20,32 @@ const {
   DESTROYED,
 } = SPEECH_RECOGNITION_STATE;
 
-const SPEECH_RECOGNITION_ACTIVE_STATES = new Set<SpeechRecognitionState>([
+const ACTIVE_STATES = new Set<SpeechRecognitionState>([
   WAITING_FOR_MICROPHONE_ACCESS,
   LISTENING,
   STOPPING,
 ]);
 
 export class SpeechRecognitionService extends EventTarget {
-  #interimTranscript: string;
-  #transcriptHistory: string[];
-  #state: SpeechRecognitionState;
+  #state: SpeechRecognitionState = INITIAL;
+  #interimTranscript = "";
+  #transcriptHistory: string[] = [];
   #lastResult?: SpeechRecognitionResultList;
-  #allEvents: {
-    eventName: string;
-    value?: unknown;
-  }[];
+
   #resolveListener?: (value: string) => void;
   #rejectListener?: (error: Error) => void;
-  #recognitionAbortController?: AbortController;
   #visibilityAbortController?: AbortController;
+  #pendingOutcome?:
+    | { status: "resolved"; transcript: string }
+    | { status: "rejected"; error: Error };
 
-  #teardownPromise?: Promise<void>;
-  #isAborting = false;
+  #session = new SpeechRecognitionSession();
+  #diagnostics = new SpeechRecognitionDiagnostics();
 
   finalTranscript?: string;
-  recognition?: SpeechRecognition;
 
   constructor() {
     super();
-
-    this.#state = INITIAL;
-    this.#interimTranscript = "";
-    this.#transcriptHistory = [];
-    this.#allEvents = [];
 
     this.#visibilityAbortController = new AbortController();
     document.addEventListener(
@@ -63,83 +60,11 @@ export class SpeechRecognitionService extends EventTarget {
   }
 
   #isActive() {
-    return SPEECH_RECOGNITION_ACTIVE_STATES.has(this.state);
+    return ACTIVE_STATES.has(this.state);
   }
 
-  #createRecognitionInstance() {
-    const SpeechRecognitionWithFallback =
-      globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
-
-    if (!SpeechRecognitionWithFallback) {
-      throw new SpeechRecognitionError({
-        code: "not-supported",
-        message: "SpeechRecognition API is not supported in this browser.",
-      });
-    }
-
-    const recognition = new SpeechRecognitionWithFallback();
-    recognition.continuous = true;
-    recognition.lang = "en-US";
-    recognition.interimResults = true;
-    recognition.maxAlternatives = 1;
-
-    this.#recognitionAbortController = new AbortController();
-    const { signal } = this.#recognitionAbortController;
-
-    recognition.addEventListener(
-      "start",
-      () => {
-        if (this.recognition !== recognition) return;
-        this.#onStart();
-      },
-      { signal },
-    );
-
-    recognition.addEventListener(
-      "result",
-      (event) => {
-        if (this.recognition !== recognition) return;
-        this.#onResult(event as SpeechRecognitionEvent);
-      },
-      { signal },
-    );
-
-    recognition.addEventListener(
-      "error",
-      (event) => {
-        if (this.recognition !== recognition) return;
-        this.#onError(event as SpeechRecognitionErrorEvent);
-      },
-      { signal },
-    );
-
-    recognition.addEventListener(
-      "end",
-      () => {
-        if (this.recognition !== recognition) return;
-        this.#onEnd();
-      },
-      { signal },
-    );
-
-    return recognition;
-  }
-
-  #cleanupRecognitionInstance() {
-    logger.info({
-      message: "speech-recognition-service cleanupRecognitionInstance",
-      payload: {
-        state: this.state,
-        isRecognitionInstanceDefined: Boolean(this.recognition),
-        isRecognitionAbortControllerDefined: Boolean(
-          this.#recognitionAbortController,
-        ),
-      },
-    });
-
-    this.#recognitionAbortController?.abort();
-    this.#recognitionAbortController = undefined;
-    this.recognition = undefined;
+  #isDestroyed() {
+    return this.state === DESTROYED;
   }
 
   #resetState() {
@@ -148,187 +73,135 @@ export class SpeechRecognitionService extends EventTarget {
     this.finalTranscript = "";
     this.#lastResult = undefined;
     this.state = INITIAL;
+    this.#pendingOutcome = undefined;
   }
 
-  #settleResolve(value: string): void {
-    const resolve = this.#resolveListener;
+  #clearSettlementHandlers() {
     this.#resolveListener = undefined;
     this.#rejectListener = undefined;
+  }
+
+  #settleResolve(value: string) {
+    const resolve = this.#resolveListener;
+    this.#clearSettlementHandlers();
     resolve?.(value);
   }
 
-  #settleReject(error: Error): void {
+  #settleReject(error: Error) {
     const reject = this.#rejectListener;
-    this.#resolveListener = undefined;
-    this.#rejectListener = undefined;
+    this.#clearSettlementHandlers();
     reject?.(error);
   }
 
-  #getTranscriptAsText(results: SpeechRecognitionResultList) {
-    let transcriptArray: string[] = [];
-
-    for (const result of results) {
-      const { confidence, transcript } = result[0];
-      // attempt to avoid duplicate phrases for android chrome
-      if (confidence === 0 && isAndroid()) {
-        continue;
-      }
-
-      transcriptArray.push(transcript.trim());
+  #handleStart() {
+    this.#diagnostics.record("start");
+    if (this.state === WAITING_FOR_MICROPHONE_ACCESS) {
+      this.state = LISTENING;
     }
-
-    if (isAndroid()) {
-      transcriptArray =
-        this.state === STOPPING &&
-        this.#transcriptHistory[0]?.endsWith(transcriptArray[0])
-          ? [...this.#transcriptHistory]
-          : [...this.#transcriptHistory, ...transcriptArray];
-    }
-
-    return transcriptArray.join(" ");
   }
 
-  #beginTeardown(action: "stop" | "abort") {
-    if (this.#teardownPromise) {
-      return this.#teardownPromise;
-    }
-
-    const current = this.recognition;
-    if (!current) {
-      return Promise.resolve();
-    }
-
-    this.#isAborting = action === "abort";
-
-    this.#teardownPromise = new Promise<void>((resolve) => {
-      let isSettled = false;
-
-      const finish = () => {
-        if (isSettled) return;
-        isSettled = true;
-        clearTimeout(fallbackTimer);
-
-        this.#cleanupRecognitionInstance();
-
-        // Enforce a 400ms OS cooldown before allowing a new session
-        setTimeout(() => {
-          this.#isAborting = false;
-          this.#teardownPromise = undefined;
-          resolve();
-        }, 400);
-      };
-
-      // Safety fallback in case WebKit drops 'end' on a silent hang
-      const fallbackTimer = setTimeout(finish, 1500);
-
-      current.addEventListener("end", finish, { once: true });
-
-      try {
-        if (action === "abort") {
-          current.abort();
-        } else {
-          current.stop();
-        }
-      } catch {
-        // Ignore if recognition never started or already ended
-        finish();
-      }
+  #handleResult(event: SpeechRecognitionEvent) {
+    this.#diagnostics.recordResult(event.results);
+    this.interimTranscript = formatTranscriptFromResults({
+      results: event.results,
+      state: this.state,
+      transcriptHistory: this.#transcriptHistory,
     });
-
-    return this.#teardownPromise;
-  }
-
-  #onStart() {
-    this.#allEvents.push({
-      eventName: "start",
-    });
-    this.state = LISTENING;
-  }
-
-  #onResult(event: SpeechRecognitionEvent) {
-    this.#allEvents.push({
-      eventName: "result",
-      value: [...event.results].map((result) => {
-        return [...result].map(({ confidence, transcript }) => {
-          return {
-            confidence,
-            transcript,
-          };
-        });
-      }),
-    });
-    this.interimTranscript = this.#getTranscriptAsText(event.results);
     this.#lastResult = event.results;
   }
 
-  #onError({ error: code, message }: SpeechRecognitionErrorEvent) {
-    this.#allEvents.push({ eventName: "error", value: code });
+  #handleError({ error: code, message }: SpeechRecognitionErrorEvent) {
+    this.#diagnostics.record("error", code);
 
-    // Intentional abort() fires 'error' ("aborted") right before 'end'.
-    // Let #onEnd and #beginTeardown finish cleaning up once 'end' fires.
-    if (code === "aborted" && this.#isAborting) {
+    if (code === "aborted" && this.#session.isAborting) {
       return;
     }
 
+    const error = new SpeechRecognitionError({ code, message });
     logger.error({
       message: "Speech recognition error",
       payload: { code, message },
     });
-    this.state = REJECTED;
-    this.#settleReject(new SpeechRecognitionError({ code, message }));
-    this.#cleanupRecognitionInstance();
-  }
 
-  #onEnd() {
-    this.#allEvents.push({
-      eventName: "end",
-    });
-
-    if (this.#isAborting) {
+    // If stop() is already tearing down, defer the REJECTED transition and promise
+    // settlement until stop() finishes awaiting teardown().
+    if (this.state === STOPPING) {
+      this.#pendingOutcome = { status: "rejected", error };
+      this.#session.cleanup();
       return;
     }
 
-    // restart for android chrome which can abruptly end early
+    if (!this.#isDestroyed()) {
+      this.state = REJECTED;
+    }
+
+    this.#settleReject(error);
+    this.#session.cleanup();
+  }
+
+  #handleEnd() {
+    this.#diagnostics.record("end");
+
+    if (this.#session.isAborting) {
+      return;
+    }
+
+    // Auto-restart on Android Chrome when recognition stops prematurely
     if (isAndroid() && this.state === LISTENING) {
       if (this.interimTranscript) {
         this.#transcriptHistory = [this.interimTranscript];
       }
-
-      this.recognition?.start();
+      this.#session.restart();
       return;
     }
 
-    if (this.state === STOPPING && this.#lastResult) {
-      try {
-        const transcript = this.#getTranscriptAsText(this.#lastResult);
-        this.interimTranscript = transcript;
-        this.finalTranscript = transcript;
-
-        this.state = RESOLVED;
-        this.#settleResolve(this.finalTranscript);
-      } catch (error) {
-        logger.error({
-          message: "Failed to get final transcript",
-          payload: { errorMessage: error },
-        });
-        this.state = REJECTED;
-        this.#settleReject(
-          error instanceof Error ? error : new Error(String(error)),
-        );
+    if (this.state === STOPPING) {
+      if (this.#lastResult) {
+        try {
+          const transcript = formatTranscriptFromResults({
+            results: this.#lastResult,
+            state: this.state,
+            transcriptHistory: this.#transcriptHistory,
+          });
+          this.interimTranscript = transcript;
+          this.finalTranscript = transcript;
+          this.#pendingOutcome = { status: "resolved", transcript };
+        } catch (error) {
+          logger.error({
+            message: "Failed to get final transcript",
+            payload: { errorMessage: error },
+          });
+          this.#pendingOutcome = {
+            status: "rejected",
+            error: error instanceof Error ? error : new Error(String(error)),
+          };
+        }
+      } else {
+        this.#pendingOutcome = {
+          status: "rejected",
+          error: new SpeechRecognitionError({
+            code: "no-speech",
+            message: "Failed to get final transcript",
+          }),
+        };
       }
-      console.log(this.getEventsReport());
-      this.#allEvents = [];
-    } else {
-      this.state = REJECTED;
-      this.#settleReject(
-        new SpeechRecognitionError({
-          code: "no-speech",
-          message: "Failed to get final transcript",
-        }),
-      );
+
+      // console.log(this.getEventsReport());
+      this.#diagnostics.clear();
+      this.#session.cleanup();
+      return;
     }
 
-    this.#cleanupRecognitionInstance();
+    // Natural/unexpected end while still LISTENING (not triggered by stop())
+    this.state = REJECTED;
+    this.#settleReject(
+      new SpeechRecognitionError({
+        code: "no-speech",
+        message: "Failed to get final transcript",
+      }),
+    );
+    this.#diagnostics.clear();
+    this.#session.cleanup();
   }
 
   get state() {
@@ -337,13 +210,16 @@ export class SpeechRecognitionService extends EventTarget {
 
   set state(value: SpeechRecognitionState) {
     this.#state = value;
+    this.dispatchEvent(
+      new CustomEvent<{ state: SpeechRecognitionState }>(
+        SPEECH_RECOGNITION_CUSTOM_EVENT.UPDATE_STATE,
+        { detail: { state: value } },
+      ),
+    );
+  }
 
-    const eventUpdateState = new CustomEvent<{
-      state: SpeechRecognitionState;
-    }>(SPEECH_RECOGNITION_CUSTOM_EVENT.UPDATE_STATE, {
-      detail: { state: value },
-    });
-    this.dispatchEvent(eventUpdateState);
+  get hasActiveSession() {
+    return this.#session.hasInstance;
   }
 
   get interimTranscript() {
@@ -352,14 +228,12 @@ export class SpeechRecognitionService extends EventTarget {
 
   set interimTranscript(value: string) {
     this.#interimTranscript = value;
-
-    const eventUpdateState = new CustomEvent<{ interimTranscript: string }>(
-      SPEECH_RECOGNITION_CUSTOM_EVENT.UPDATE_INTERIM_TRANSCRIPT,
-      {
-        detail: { interimTranscript: value },
-      },
+    this.dispatchEvent(
+      new CustomEvent<{ interimTranscript: string }>(
+        SPEECH_RECOGNITION_CUSTOM_EVENT.UPDATE_INTERIM_TRANSCRIPT,
+        { detail: { interimTranscript: value } },
+      ),
     );
-    this.dispatchEvent(eventUpdateState);
   }
 
   async listen() {
@@ -367,19 +241,26 @@ export class SpeechRecognitionService extends EventTarget {
       message: "speech-recognition-service listen",
       payload: {
         state: this.state,
-        hasSpeechRecognitionInstance: Boolean(this.recognition),
+        hasSpeechRecognitionInstance: this.#session.hasInstance,
       },
     });
 
-    if (this.state === DESTROYED) {
+    if (this.#isDestroyed()) {
       throw new SpeechRecognitionError({
         code: "destroyed",
         message: "Cannot call listen() on a destroyed SpeechRecognitionService",
       });
     }
 
-    if (this.#teardownPromise) {
-      await this.#teardownPromise;
+    if (this.#session.isTeardownInProgress) {
+      await this.#session.waitForTeardown();
+    }
+
+    if (this.#isDestroyed()) {
+      throw new SpeechRecognitionError({
+        code: "destroyed",
+        message: "Cannot call listen() on a destroyed SpeechRecognitionService",
+      });
     }
 
     if (this.#isActive()) {
@@ -389,23 +270,25 @@ export class SpeechRecognitionService extends EventTarget {
       });
     }
 
-    this.#cleanupRecognitionInstance();
+    this.#session.cleanup();
     this.#resetState();
 
     return new Promise<string>((resolve, reject) => {
-      // resolve or reject get invoked in the "end" event
       this.#resolveListener = resolve;
       this.#rejectListener = reject;
 
       try {
-        this.recognition = this.#createRecognitionInstance();
         this.state = WAITING_FOR_MICROPHONE_ACCESS;
-        this.recognition.start();
+        this.#session.start({
+          onStart: () => this.#handleStart(),
+          onResult: (event) => this.#handleResult(event),
+          onError: (event) => this.#handleError(event),
+          onEnd: () => this.#handleEnd(),
+        });
       } catch (error) {
         this.state = REJECTED;
-        this.#resolveListener = undefined;
-        this.#rejectListener = undefined;
-        this.#cleanupRecognitionInstance();
+        this.#clearSettlementHandlers();
+        this.#session.cleanup();
         reject(error);
       }
     });
@@ -413,21 +296,50 @@ export class SpeechRecognitionService extends EventTarget {
 
   async stop() {
     if (!this.#isActive() || this.state === STOPPING) {
-      return this.#teardownPromise ?? Promise.resolve();
+      return this.#session.waitForTeardown();
     }
 
-    // If recognition hasn't actually started listening yet, cancel immediately
     if (this.state === WAITING_FOR_MICROPHONE_ACCESS) {
       return this.abort();
     }
 
     this.state = STOPPING;
-    return this.#beginTeardown("stop");
+    await this.#session.teardown("stop");
+
+    // Teardown (including any iOS audio cooldown) is now 100% done.
+    // Now transition out of STOPPING and settle listen().
+    const outcome = this.#pendingOutcome;
+    this.#pendingOutcome = undefined;
+
+    if (this.#isDestroyed()) {
+      return;
+    }
+
+    if (outcome?.status === "resolved") {
+      this.state = RESOLVED;
+      this.#settleResolve(outcome.transcript);
+    } else {
+      this.state = REJECTED;
+      this.#settleReject(
+        outcome?.error ??
+          new SpeechRecognitionError({
+            code: "no-speech",
+            message: "Failed to get final transcript",
+          }),
+      );
+    }
   }
 
   async abort() {
-    if (!this.#isActive()) {
-      return this.#teardownPromise ?? Promise.resolve();
+    if (!this.#isActive() || this.state === STOPPING) {
+      return this.#session.waitForTeardown();
+    }
+
+    this.state = STOPPING;
+    await this.#session.teardown("abort");
+
+    if (this.#isDestroyed()) {
+      return;
     }
 
     this.state = REJECTED;
@@ -437,19 +349,15 @@ export class SpeechRecognitionService extends EventTarget {
         message: "Speech recognition aborted",
       }),
     );
-
-    return this.#beginTeardown("abort");
   }
 
   async destroy() {
     logger.info({
       message: "speech-recognition-service destroy",
-      payload: {
-        state: this.state,
-      },
+      payload: { state: this.state },
     });
 
-    if (this.state === DESTROYED) {
+    if (this.#isDestroyed()) {
       return;
     }
 
@@ -457,32 +365,23 @@ export class SpeechRecognitionService extends EventTarget {
     this.#visibilityAbortController = undefined;
 
     if (this.#isActive()) {
+      this.state = DESTROYED;
       this.#settleReject(
         new SpeechRecognitionError({
           code: "aborted",
           message: "Speech recognition service destroyed",
         }),
       );
-      this.state = DESTROYED;
-      await this.#beginTeardown("abort");
+      await this.#session.teardown("abort");
       return;
     }
 
     this.state = DESTROYED;
-    await (this.#teardownPromise ?? Promise.resolve());
-    this.#cleanupRecognitionInstance();
+    await this.#session.waitForTeardown();
+    this.#session.cleanup();
   }
 
   getEventsReport() {
-    const report = {
-      userAgent: navigator.userAgent,
-      events: this.#allEvents,
-    };
-
-    return JSON.stringify(report);
+    return this.#diagnostics.toReportJSON();
   }
-}
-
-function isAndroid() {
-  return /(android)/i.test(navigator.userAgent);
 }

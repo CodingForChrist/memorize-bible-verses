@@ -260,16 +260,6 @@ export class ReciteBibleVerse extends LitElement {
             transcript=${this.transcript}
             ?disabled=${true}
           ></transcript-text>
-          <div class="button-container">
-            <button
-              type="button"
-              class="secondary"
-              @click=${this.#handleRecordButtonClick}
-            >
-              <span class="circle-icon"></span>
-              <span>Try Recording Again</span>
-            </button>
-          </div>
         `,
       ],
       [
