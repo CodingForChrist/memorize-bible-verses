@@ -21,14 +21,14 @@ const bibleIdBSB = findBibleId("BSB");
 
 test.beforeEach(async ({ page }) => {
   await page.route(
-    `**/api/v1/bibles/${bibleIdNKJV}/passages/verse-reference`,
+    `**/api/v1/bibles/${bibleIdNKJV}/passages/verse-reference*`,
     async (route) => {
       await route.fulfill({ json: verseReferenceDataNKJV });
     },
   );
 
   await page.route(
-    `**/api/v1/bibles/${bibleIdBSB}/passages/verse-reference`,
+    `**/api/v1/bibles/${bibleIdBSB}/passages/verse-reference*`,
     async (route) => {
       await route.fulfill({ json: verseReferenceDataBSB });
     },
@@ -118,7 +118,7 @@ test("displays an alert when verse reference api returns invalid json content", 
   page,
 }) => {
   await page.route(
-    "**/api/v1/bibles/*/passages/verse-reference",
+    "**/api/v1/bibles/*/passages/verse-reference*",
     async (route) => {
       const copyOfVerseReferenceDataBSB = structuredClone(
         verseReferenceDataBSB,
@@ -141,7 +141,7 @@ test("displays an alert when verse reference api returns a 500 error", async ({
   page,
 }) => {
   await page.route(
-    "**/api/v1/bibles/*/passages/verse-reference",
+    "**/api/v1/bibles/*/passages/verse-reference*",
     async (route) => {
       await route.fulfill({
         status: 500,
