@@ -22,20 +22,24 @@ const bibleIdBSB = findBibleId("BSB");
 
 test.beforeEach(async ({ page }) => {
   await page.route(
-    `**/api/v1/bibles/${bibleIdNKJV}/passages/verse-reference`,
+    `**/api/v1/bibles/${bibleIdNKJV}/passages/verse-reference*`,
     async (route) => {
       await route.fulfill({ json: verseReferenceRomansChapter3Verse23NKJV });
     },
   );
 
   await page.route(
-    `**/api/v1/bibles/${bibleIdBSB}/passages/verse-reference`,
+    `**/api/v1/bibles/${bibleIdBSB}/passages/verse-reference*`,
     async (route) => {
-      const postData = route.request().postDataJSON();
-      if (postData.verseReference === "Romans 3:23") {
+      const url = new URL(route.request().url());
+      const verseReference = url.searchParams.get("verseReference");
+
+      if (verseReference === "Romans 3:23") {
         await route.fulfill({ json: verseReferenceRomansChapter3Verse23BSB });
-      } else if (postData.verseReference === "John 14:6") {
+      } else if (verseReference === "John 14:6") {
         await route.fulfill({ json: verseReferenceJohnChapter14Verse6BSB });
+      } else {
+        await route.fallback();
       }
     },
   );
