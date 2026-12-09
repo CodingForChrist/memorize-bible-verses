@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.34.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.33.4...v1.34.0) (2026-12-09)
+
+
+### Features
+
+* use get requests instead of post ([#460](https://github.com/CodingForChrist/memorize-bible-verses/issues/460)) ([f4573c9](https://github.com/CodingForChrist/memorize-bible-verses/commit/f4573c9fc2655995bd16a7dd034a57f44d2f51dd))
+
 ## [1.33.4](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.33.3...v1.33.4) (2026-12-05)
 
 
