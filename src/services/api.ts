@@ -13,15 +13,6 @@ const APPLICATION_USER_ID =
 
 const cache = new Map<string, Promise<Response>>();
 
-type CreateCacheKeyOptions = {
-  url: string;
-  options: Record<string, string | number | boolean>;
-};
-
-function createCacheKey({ url, options }: CreateCacheKeyOptions) {
-  return `${url}_${JSON.stringify(options)}`;
-}
-
 async function resolveResponseToJSON(responsePromise: Promise<Response>) {
   const response = await responsePromise;
   if (!response.ok) {
@@ -45,6 +36,29 @@ function assert(
   }
 }
 
+type buildGetRequestURLOptions = {
+  pathname: string;
+  queryParameters: Record<string, string | string[] | number | boolean>;
+};
+
+function buildGetRequestURL({
+  pathname,
+  queryParameters = {},
+}: buildGetRequestURLOptions) {
+  const urlObject = new URL(pathname, API_BASE_URL);
+  for (const [key, value] of Object.entries(queryParameters)) {
+    if (Array.isArray(value)) {
+      for (const valueFromArray of value) {
+        urlObject.searchParams.append(key, valueFromArray);
+      }
+    } else {
+      urlObject.searchParams.set(key, String(value));
+    }
+  }
+
+  return urlObject;
+}
+
 type FetchBibleVerseOptions = {
   bibleId: string;
   verseReference: string;
@@ -56,30 +70,25 @@ export async function fetchBibleVerseWithCache({
   verseReference,
   includeTitles,
 }: FetchBibleVerseOptions) {
-  const url = `${API_BASE_URL}/api/v1/bibles/${bibleId}/passages/verse-reference`;
-  const cacheKey = createCacheKey({
-    url,
-    options: { verseReference, includeTitles },
+  const url = buildGetRequestURL({
+    pathname: `/api/v1/bibles/${bibleId}/passages/verse-reference`,
+    queryParameters: { verseReference, includeTitles },
   });
-  const cacheResult = cache.get(cacheKey);
+
+  const cacheResult = cache.get(url.href);
   let responsePromise: Promise<Response>;
 
   if (cacheResult) {
     responsePromise = cacheResult;
   } else {
     responsePromise = fetch(url, {
-      method: "POST",
-      body: JSON.stringify({
-        verseReference,
-        includeTitles,
-      }),
       headers: {
         "Content-Type": "application/json",
         "Application-User-Id": APPLICATION_USER_ID,
       },
     });
 
-    cache.set(cacheKey, responsePromise);
+    cache.set(url.href, responsePromise);
   }
   try {
     const jsonData = await resolveResponseToJSON(responsePromise);
@@ -89,7 +98,7 @@ export async function fetchBibleVerseWithCache({
     );
     return BibleVerseSchema.parse(jsonData.data);
   } catch (error) {
-    cache.delete(cacheKey);
+    cache.delete(url.href);
     throw error;
   }
 }
@@ -104,29 +113,25 @@ export async function fetchBibleVerseOfTheDayWithCache({
   bibleId,
   date,
 }: FetchBibleVerseOfTheDayOptions) {
-  const url = `${API_BASE_URL}/api/v1/bibles/${bibleId}/verse-of-the-day`;
-  const cacheKey = createCacheKey({
-    url,
-    options: { date },
+  const url = buildGetRequestURL({
+    pathname: `/api/v1/bibles/${bibleId}/verse-of-the-day`,
+    queryParameters: { date },
   });
-  const cacheResult = cache.get(cacheKey);
+
+  const cacheResult = cache.get(url.href);
   let responsePromise: Promise<Response>;
 
   if (cacheResult) {
     responsePromise = cacheResult;
   } else {
     responsePromise = fetch(url, {
-      method: "POST",
-      body: JSON.stringify({
-        date,
-      }),
       headers: {
         "Content-Type": "application/json",
         "Application-User-Id": APPLICATION_USER_ID,
       },
     });
 
-    cache.set(cacheKey, responsePromise);
+    cache.set(url.href, responsePromise);
   }
 
   try {
@@ -138,7 +143,7 @@ export async function fetchBibleVerseOfTheDayWithCache({
 
     return BibleVerseSchema.parse(jsonData.data);
   } catch (error) {
-    cache.delete(cacheKey);
+    cache.delete(url.href);
     throw error;
   }
 }
@@ -150,12 +155,12 @@ type FetchVerseOfTheDayVerseListOptions = {
 export async function fetchVerseOfTheDayVerseListWithCache({
   year,
 }: FetchVerseOfTheDayVerseListOptions) {
-  const url = `${API_BASE_URL}/api/v1/verse-of-the-day/verse-list`;
-  const cacheKey = createCacheKey({
-    url,
-    options: { year },
+  const url = buildGetRequestURL({
+    pathname: `/api/v1/verse-of-the-day/verse-list`,
+    queryParameters: { year },
   });
-  const cacheResult = cache.get(cacheKey);
+
+  const cacheResult = cache.get(url.href);
   let responsePromise: Promise<Response>;
 
   if (cacheResult) {
@@ -172,7 +177,7 @@ export async function fetchVerseOfTheDayVerseListWithCache({
       },
     });
 
-    cache.set(cacheKey, responsePromise);
+    cache.set(url.href, responsePromise);
   }
   try {
     const jsonData = await resolveResponseToJSON(responsePromise);
@@ -182,7 +187,7 @@ export async function fetchVerseOfTheDayVerseListWithCache({
     );
     return VerseOfTheDayListArraySchema.parse(jsonData);
   } catch (error) {
-    cache.delete(cacheKey);
+    cache.delete(url.href);
     throw error;
   }
 }
@@ -194,30 +199,25 @@ type FetchAwanaBookOptions = {
 export async function fetchAwanaBookVerseListWithCache({
   awanaBookId,
 }: FetchAwanaBookOptions) {
-  const url = `${API_BASE_URL}/api/v1/awana-books/${awanaBookId}`;
-
-  const cacheKey = createCacheKey({
-    url,
-    options: { includeMemoryVerses: true },
+  const url = buildGetRequestURL({
+    pathname: `/api/v1/awana-books/${awanaBookId}`,
+    queryParameters: { includeVerses: true },
   });
-  const cacheResult = cache.get(cacheKey);
+
+  const cacheResult = cache.get(url.href);
   let responsePromise: Promise<Response>;
 
   if (cacheResult) {
     responsePromise = cacheResult;
   } else {
     responsePromise = fetch(url, {
-      method: "POST",
-      body: JSON.stringify({
-        includeVerses: true,
-      }),
       headers: {
         "Content-Type": "application/json",
         "Application-User-Id": APPLICATION_USER_ID,
       },
     });
 
-    cache.set(cacheKey, responsePromise);
+    cache.set(url.href, responsePromise);
   }
   try {
     const jsonData = await resolveResponseToJSON(responsePromise);
@@ -227,7 +227,7 @@ export async function fetchAwanaBookVerseListWithCache({
     );
     return AwanaBookVerseListSchema.parse(jsonData);
   } catch (error) {
-    cache.delete(cacheKey);
+    cache.delete(url.href);
     throw error;
   }
 }
