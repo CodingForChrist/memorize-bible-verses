@@ -39,7 +39,6 @@ test("default date for verse of the day", async ({ page }) => {
     /Wednesday, November 26, 2025/,
   );
 
-  expect(interceptedVerseOfTheDayRequest.postDataJSON().date).toMatch(
-    /2025-11-26/,
-  );
+  const url = new URL(interceptedVerseOfTheDayRequest.url());
+  expect(url.searchParams.get("date")).toMatch(/2025-11-26/);
 });
