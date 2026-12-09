@@ -1,13 +1,9 @@
-import { test, expect, type Request } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 
 import verseOfTheDayData from "./mocks/verses/NKJV/verse-of-the-day-2-peter-3-7.json" with { type: "json" };
 
-let interceptedVerseOfTheDayRequest: Request;
-
 test.beforeEach(async ({ page }) => {
-  await page.route("**/api/v1/bibles/*/verse-of-the-day", async (route) => {
-    // eslint-disable-next-line unicorn/no-top-level-assignment-in-function
-    interceptedVerseOfTheDayRequest = route.request();
+  await page.route("**/api/v1/bibles/*/verse-of-the-day*", async (route) => {
     await route.fulfill({ json: verseOfTheDayData });
   });
 });
@@ -29,7 +25,13 @@ test("page load", async ({ page }) => {
 
 test("default date for verse of the day", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2025-11-26T20:30:00"));
+
+  const requestPromise = page.waitForRequest(
+    "**/api/v1/bibles/*/verse-of-the-day*",
+  );
   await page.goto("/#/verse-of-the-day");
+
+  const interceptedRequest = await requestPromise;
 
   await expect(
     page.getByRole("textbox", { name: "Date for Verse of the Day" }),
@@ -39,6 +41,6 @@ test("default date for verse of the day", async ({ page }) => {
     /Wednesday, November 26, 2025/,
   );
 
-  const url = new URL(interceptedVerseOfTheDayRequest.url());
+  const url = new URL(interceptedRequest.url());
   expect(url.searchParams.get("date")).toMatch(/2025-11-26/);
 });

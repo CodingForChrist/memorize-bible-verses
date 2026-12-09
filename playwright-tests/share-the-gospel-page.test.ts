@@ -22,7 +22,7 @@ const bibleIdBSB = findBibleId("BSB");
 
 test.beforeEach(async ({ page }) => {
   await page.route(
-    `**/api/v1/bibles/${bibleIdNKJV}/passages/verse-reference`,
+    `**/api/v1/bibles/${bibleIdNKJV}/passages/verse-reference*`,
     async (route) => {
       await route.fulfill({ json: verseReferenceRomansChapter3Verse23NKJV });
     },
