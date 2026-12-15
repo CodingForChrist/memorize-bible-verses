@@ -130,11 +130,15 @@ function buildSuggestions({
     // If the user hasn't typed a trailing space and multiple books still match
     // (e.g., "Jo" -> Joshua, Job, Joel, Jonah, John...), show all matching books first
     const hasTrailingSpace = /\s$/.test(rawInput);
-    return !hasTrailingSpace && matchingBookNames.length > 1 ? [...matchingBookNames, ...chapters] : chapters;
+    return !hasTrailingSpace && matchingBookNames.length > 1
+      ? [...matchingBookNames, ...chapters]
+      : chapters;
   }
 
   // 5. Partial chapter digits entered without verses yet (e.g., "Genesis 1")
-  return /^\d+$/.test(remainder) ? chapterNumbers
-      .filter((number_) => number_.startsWith(remainder))
-      .map((number_) => `${matchedBook.name} ${number_}`) : [];
+  return /^\d+$/.test(remainder)
+    ? chapterNumbers
+        .filter((number_) => number_.startsWith(remainder))
+        .map((number_) => `${matchedBook.name} ${number_}`)
+    : [];
 }

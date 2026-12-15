@@ -367,10 +367,12 @@ export class VerseReferenceInput extends LitElement {
   }
 
   updated(changedProperties: PropertyValues<this>) {
-    if (!((changedProperties.has("activeIndex") ||
+    if (!(
+      (changedProperties.has("activeIndex") ||
         changedProperties.has("isOpen")) &&
       this.isOpen &&
-      this.activeIndex >= 0)) {
+      this.activeIndex >= 0
+    )) {
       return;
     }
 
