@@ -53,7 +53,10 @@ export class AdvancedSearchPage extends BasePage(LitElement) {
     }
 
     return html`
-      <search-form @submit=${this.#handleFormSubmit}></search-form>
+      <search-form
+        bible-id=${ifDefined(this.bibleId)}
+        @submit=${this.#handleFormSubmit}
+      ></search-form>
     `;
   }
 

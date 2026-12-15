@@ -1,44 +1,30 @@
-import { findBibleBookByAbbreviation } from "../data/bible-book-model";
+import { getNormalizedBookName } from "../data/book-model";
 
 import type { BibleVerse, BibleVerseContentItem } from "./bible-verse-schema";
 
-export function standardizeVerseReference(verseReference: string) {
-  let updatedVerseReference = verseReference.trim();
+export function standardizeVerseReference(verseReference: string): string {
+  const trimmed = verseReference.trim();
 
-  // use singular version "Psalm" when displaying references (ex: Psalm 23)
-  // Psalms 23 => Psalm 23
-  if (updatedVerseReference.startsWith("Psalms")) {
-    updatedVerseReference = verseReference.replace("Psalms", "Psalm");
+  // Capture the book name and the trailing chapter (plus optional :verse or :verse-range)
+  const match = /^(.*?)\s+(\d+(?::\d+(?:-\d+)?)?)$/.exec(trimmed);
+
+  if (!match) {
+    throw new Error(`Invalid verse reference format: "${verseReference}"`);
   }
 
-  // the New King James Version (NKJV) uses roman numerals for book numbers
-  // replace roman numbers with numbers
-  // III John 1:11 => 3 John 1:11
-  const romanNumeralMap = {
-    I: "1",
-    II: "2",
-    III: "3",
-  };
+  const [, rawBookName, chapterAndVerse] = match;
+  let normalizedBook = getNormalizedBookName(rawBookName);
 
-  for (const [key, value] of Object.entries(romanNumeralMap)) {
-    if (updatedVerseReference.startsWith(`${key} `)) {
-      updatedVerseReference = verseReference.replace(
-        `${key} `,
-        () => `${value} `,
-      );
-    }
+  if (!normalizedBook) {
+    throw new Error(`Failed to find a book for "${rawBookName}"`);
   }
 
-  // replace the abbreviated book name for translations
-  // like the New International Version (NIV)
-  // Matt. 28:18 => Matthew 28:18
-  if (updatedVerseReference.includes(".")) {
-    const [bookAbbreviation, ...rest] = updatedVerseReference.split(/\./);
-    const fullBookName = findBibleBookByAbbreviation(bookAbbreviation);
-    updatedVerseReference = [fullBookName, ...rest].join("");
+  // Use singular "Psalm" when displaying references (e.g., "Psalms 23" => "Psalm 23")
+  if (normalizedBook === "Psalms") {
+    normalizedBook = "Psalm";
   }
 
-  return updatedVerseReference;
+  return `${normalizedBook} ${chapterAndVerse}`;
 }
 
 export function convertBibleVerseContentToText(content: BibleVerse["content"]) {

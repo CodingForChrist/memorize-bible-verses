@@ -1,12 +1,12 @@
 import { z } from "zod";
 
-import { getAllBibleBooks } from "../data/bible-book-model";
+import { getAllBooks } from "../data/book-model";
 
 const VerseReferenceCustomSchema = z
   .object({
     bookNumber: z.number().int().min(1).max(3).optional(),
     bookName: z.string().min(3),
-    fullBookName: z.enum([...getAllBibleBooks(), "Psalm", "Revelations"], {
+    fullBookName: z.enum([...getAllBooks(), "Psalm", "Revelations"], {
       error: () => "Invalid book name",
     }),
     chapter: z.number().int().min(1),

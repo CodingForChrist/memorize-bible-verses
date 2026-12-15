@@ -1,18 +1,15 @@
 import { LitElement, css, html } from "lit";
-import { customElement, state } from "lit/decorators.js";
+import { customElement, property, state } from "lit/decorators.js";
 import { ref, createRef, type Ref } from "lit/directives/ref.js";
-import { map } from "lit/directives/map.js";
 import { classMap } from "lit/directives/class-map.js";
+import { ifDefined } from "lit/directives/if-defined.js";
 
 import { VerseReferenceSchema } from "../../schemas/verse-reference-schema";
 import { getStateFromURL } from "../../services/router";
-import {
-  breakpointsREM,
-  buttonStyles,
-  formControlStyles,
-} from "../../components/shared-styles";
-import { getAllBibleBooks } from "../../data/bible-book-model";
+import { breakpointsREM, buttonStyles } from "../../components/shared-styles";
 
+import "./verse-reference-input";
+import type { VerseReferenceInput } from "./verse-reference-input";
 import "../verse-text-page-template";
 import "../../components/bible-translation-drop-down-list";
 import "../../components/bible-verse-fetch-result";
@@ -20,7 +17,6 @@ import "../../components/bible-verse-fetch-result";
 @customElement("search-form")
 export class SearchForm extends LitElement {
   static styles = [
-    formControlStyles,
     buttonStyles,
     css`
       :host {
@@ -53,11 +49,6 @@ export class SearchForm extends LitElement {
       .input-container {
         width: 100%;
       }
-      input.invalid {
-        color: var(--form-invalid-color);
-        border-color: var(--form-invalid-border-color);
-        --color-focus-ring: var(--form-invalid-color-focus-ring);
-      }
       .invalid-feedback {
         color: var(--form-invalid-color);
         width: 100%;
@@ -71,7 +62,10 @@ export class SearchForm extends LitElement {
   ];
 
   #textInput = getStateFromURL()?.verse ?? "";
-  inputElementReference: Ref<HTMLInputElement> = createRef();
+  inputElementReference: Ref<VerseReferenceInput> = createRef();
+
+  @property({ attribute: "bible-id", reflect: true })
+  bibleId?: string;
 
   @state()
   verseReference = "";
@@ -82,14 +76,8 @@ export class SearchForm extends LitElement {
   @state()
   validationErrorMessage = "";
 
-  get #bibleBookNames() {
-    return getAllBibleBooks().map((bookName) => {
-      return bookName === "Psalms" ? "Psalm" : bookName;
-    });
-  }
-
-  #handleTextInput(event: Event) {
-    this.#textInput = (event.target as HTMLInputElement).value;
+  #handleVerseInput(event: CustomEvent<{ value: string }>) {
+    this.#textInput = event.detail.value;
   }
 
   #handleFormSubmit(event: Event) {
@@ -123,29 +111,22 @@ export class SearchForm extends LitElement {
 
   render() {
     return html`
-      <label for="input-verse-reference">
+      <label
+        for="input-verse-reference"
+        @click=${() => this.inputElementReference.value?.focus()}
+      >
         <span>Enter a bible verse reference</span><br />
         <small>e.g. "John 1:1" or "John 3:16-21"</small>
       </label>
       <form @submit=${this.#handleFormSubmit}>
         <div class="input-container">
-          <input
-            type="text"
-            id="input-verse-reference"
-            list="bible-book-names"
+          <verse-reference-input
             .value=${this.#textInput}
-            @input=${this.#handleTextInput}
+            ?invalid=${!this.isValidVerseReference}
+            bible-id=${ifDefined(this.bibleId)}
+            @verse-input=${this.#handleVerseInput}
             ${ref(this.inputElementReference)}
-            class=${classMap({
-              invalid: !this.isValidVerseReference,
-            })}
-          />
-          <datalist id="bible-book-names">
-            ${map(
-              this.#bibleBookNames,
-              (bookName) => html`<option value=${bookName}></option>`,
-            )}
-          </datalist>
+          ></verse-reference-input>
           <div
             class=${classMap({
               "invalid-feedback": true,

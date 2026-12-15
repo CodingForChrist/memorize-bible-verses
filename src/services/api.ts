@@ -1,5 +1,7 @@
 import { BibleVerseSchema } from "../schemas/bible-verse-schema";
-import { VerseOfTheDayListArraySchema } from "../schemas/verse-of-the-day-list-schema";
+import { VerseOfTheDayListSchema } from "../schemas/verse-of-the-day-list-schema";
+import { BookListSchema } from "../schemas/book-list-schema";
+import { ChapterVerseListSchema } from "../schemas/chapter-verse-list-schema";
 import { AwanaBookVerseListSchema } from "../schemas/awana-book-verse-list-schema";
 import { HealthCheckSchema } from "../schemas/health-check-schema";
 
@@ -57,6 +59,96 @@ function buildGetRequestURL({
   }
 
   return urlObject;
+}
+
+type FetchBookListOptions = {
+  bibleId: string;
+  includeChapters: boolean;
+  includeChaptersAndSections: boolean;
+};
+
+export async function fetchBookListWithCache({
+  bibleId,
+  includeChapters = false,
+  includeChaptersAndSections = false,
+}: FetchBookListOptions) {
+  const url = buildGetRequestURL({
+    pathname: `/api/v1/bibles/${bibleId}/books`,
+    queryParameters: { includeChapters, includeChaptersAndSections },
+  });
+
+  const cacheResult = cache.get(url.href);
+  let responsePromise: Promise<Response>;
+
+  if (cacheResult) {
+    responsePromise = cacheResult;
+  } else {
+    responsePromise = fetch(url, {
+      headers: {
+        "Content-Type": "application/json",
+        "Application-User-Id": APPLICATION_USER_ID,
+      },
+    });
+
+    cache.set(url.href, responsePromise);
+  }
+
+  try {
+    const jsonData = await resolveResponseToJSON(responsePromise);
+    assert(
+      jsonData && typeof jsonData === "object" && "data" in jsonData,
+      'expected Books API to return an object containing a "data" key',
+    );
+
+    return BookListSchema.parse(jsonData.data);
+  } catch (error) {
+    cache.delete(url.href);
+    throw error;
+  }
+}
+
+type FetchChapterVerseListOptions = {
+  bibleId: string;
+  chapterId: string;
+};
+
+export async function fetchChapterVerseListWithCache({
+  bibleId,
+  chapterId,
+}: FetchChapterVerseListOptions) {
+  const url = buildGetRequestURL({
+    pathname: `/api/v1/bibles/${bibleId}/chapters/${chapterId}/verses`,
+    queryParameters: {},
+  });
+
+  const cacheResult = cache.get(url.href);
+  let responsePromise: Promise<Response>;
+
+  if (cacheResult) {
+    responsePromise = cacheResult;
+  } else {
+    responsePromise = fetch(url, {
+      headers: {
+        "Content-Type": "application/json",
+        "Application-User-Id": APPLICATION_USER_ID,
+      },
+    });
+
+    cache.set(url.href, responsePromise);
+  }
+
+  try {
+    const jsonData = await resolveResponseToJSON(responsePromise);
+    assert(
+      jsonData && typeof jsonData === "object" && "data" in jsonData,
+      'expected Chapter API to return an object containing a "data" key',
+    );
+
+    return ChapterVerseListSchema.parse(jsonData.data);
+  } catch (error) {
+    cache.delete(url.href);
+    throw error;
+  }
 }
 
 type FetchBibleVerseOptions = {
@@ -185,7 +277,7 @@ export async function fetchVerseOfTheDayVerseListWithCache({
       jsonData && Array.isArray(jsonData),
       "expected Verse of the Day List API to return an array",
     );
-    return VerseOfTheDayListArraySchema.parse(jsonData);
+    return VerseOfTheDayListSchema.parse(jsonData);
   } catch (error) {
     cache.delete(url.href);
     throw error;
