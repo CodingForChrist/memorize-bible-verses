@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { ZodError } from "zod";
 
-import { VerseOfTheDayListArraySchema } from "./verse-of-the-day-list-schema";
+import { VerseOfTheDayListSchema } from "./verse-of-the-day-list-schema";
 
 describe("VerseOfTheDayListArraySchema", () => {
   test("should successfully parse input", () => {
@@ -18,7 +18,7 @@ describe("VerseOfTheDayListArraySchema", () => {
       },
     ];
 
-    expect(VerseOfTheDayListArraySchema.parse(verseOfTheDayList)).toEqual([
+    expect(VerseOfTheDayListSchema.parse(verseOfTheDayList)).toEqual([
       {
         verse: "Revelation 4:11",
         date: "2026-01-01",
@@ -42,7 +42,7 @@ describe("VerseOfTheDayListArraySchema", () => {
     ];
 
     expect(() => {
-      VerseOfTheDayListArraySchema.parse(invalidVerseOfTheDayList);
-    }).toThrowError(ZodError);
+      VerseOfTheDayListSchema.parse(invalidVerseOfTheDayList);
+    }).toThrow(ZodError);
   });
 });

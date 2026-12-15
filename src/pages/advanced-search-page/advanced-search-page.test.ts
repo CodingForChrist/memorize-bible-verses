@@ -16,6 +16,25 @@ describe("<advanced-search-page>", () => {
     ) as AdvancedSearchPage;
 
     vi.unstubAllGlobals();
+
+    if (!HTMLElement.prototype.attachInternals) {
+      HTMLElement.prototype.attachInternals = vi.fn(
+        () =>
+          ({
+            form: undefined,
+            shadowRoot: undefined,
+            states: new Set(),
+            labels: [],
+            validationMessage: "",
+            validity: { valid: true },
+            willValidate: true,
+            checkValidity: vi.fn(() => true),
+            reportValidity: vi.fn(() => true),
+            setFormValue: vi.fn(),
+            setValidity: vi.fn(),
+          }) as unknown as ElementInternals,
+      );
+    }
   });
 
   afterEach(() => {

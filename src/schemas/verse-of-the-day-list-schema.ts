@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const VerseOfTheDayListSchema = z.object({
+export const VerseOfTheDaySchema = z.object({
   verse: z.string().min(5),
   date: z.iso.date(),
   formattedDate: z.string().min(10),
@@ -8,6 +8,6 @@ export const VerseOfTheDayListSchema = z.object({
   description: z.string().optional(),
 });
 
-export const VerseOfTheDayListArraySchema = z.array(VerseOfTheDayListSchema);
+export const VerseOfTheDayListSchema = z.array(VerseOfTheDaySchema);
 
-export type VerseOfTheDayList = z.infer<typeof VerseOfTheDayListSchema>;
+export type VerseOfTheDay = z.infer<typeof VerseOfTheDaySchema>;
