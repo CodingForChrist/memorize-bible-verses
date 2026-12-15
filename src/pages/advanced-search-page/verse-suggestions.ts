@@ -80,11 +80,7 @@ function buildSuggestions({
   const input = rawInput.trim();
 
   // 1. Missing input or books
-  if (!input) {
-    return POPULAR_VERSES;
-  }
-
-  if (!books) {
+  if (!input || !books) {
     return POPULAR_VERSES;
   }
 
@@ -100,7 +96,6 @@ function buildSuggestions({
 
     return chapterVerses
       .map((verse) => {
-        // Replace any abbreviated book name (e.g., "Gen 1:1" -> "Genesis 1:1")
         const chapterAndVerse = verse.reference.match(/\d+:\d+.*$/)?.[0];
         return matchedBook && chapterAndVerse
           ? `${matchedBook.name} ${chapterAndVerse}`
@@ -110,13 +105,14 @@ function buildSuggestions({
   }
 
   const matchedBook = findMatchedBook(input, books);
+  const lowerInput = input.toLowerCase();
+  const matchingBookNames = books
+    .filter((book) => book.name.toLowerCase().includes(lowerInput))
+    .map((book) => book.name);
 
-  // 3. Book not yet selected: filter matching book names
+  // 3. Book not yet matched: return matching book names
   if (!matchedBook) {
-    const lowerInput = input.toLowerCase();
-    return books
-      .filter((book) => book.name.toLowerCase().includes(lowerInput))
-      .map((book) => book.name);
+    return matchingBookNames;
   }
 
   const chapterNumbers = (matchedBook.chapters ?? []).map((ch) =>
@@ -125,17 +121,24 @@ function buildSuggestions({
   const chapterMatch = input.match(/\s+(\d+(?::\d*)?)$/);
   const remainder = chapterMatch ? chapterMatch[1] : "";
 
-  // 4. Book selected with no chapter digits yet (e.g., "Genesis")
+  // 4. Book matched with no chapter digits yet (e.g., "Jo", "John", "Genesis")
   if (!remainder) {
-    return chapterNumbers.map((number_) => `${matchedBook.name} ${number_}`);
+    const chapters = chapterNumbers.map(
+      (number_) => `${matchedBook.name} ${number_}`,
+    );
+
+    // If the user hasn't typed a trailing space and multiple books still match
+    // (e.g., "Jo" -> Joshua, Job, Joel, Jonah, John...), show all matching books first
+    const hasTrailingSpace = /\s$/.test(rawInput);
+    return !hasTrailingSpace && matchingBookNames.length > 1
+      ? [...matchingBookNames, ...chapters]
+      : chapters;
   }
 
   // 5. Partial chapter digits entered without verses yet (e.g., "Genesis 1")
-  if (/^\d+$/.test(remainder)) {
-    return chapterNumbers
-      .filter((number_) => number_.startsWith(remainder))
-      .map((number_) => `${matchedBook.name} ${number_}`);
-  }
-
-  return [];
+  return /^\d+$/.test(remainder)
+    ? chapterNumbers
+        .filter((number_) => number_.startsWith(remainder))
+        .map((number_) => `${matchedBook.name} ${number_}`)
+    : [];
 }
