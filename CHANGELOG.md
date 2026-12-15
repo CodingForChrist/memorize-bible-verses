@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.36.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.35.0...v1.36.0) (2026-12-15)
+
+
+### Features
+
+* use a custom auto-suggest list ([#467](https://github.com/CodingForChrist/memorize-bible-verses/issues/467)) ([db78429](https://github.com/CodingForChrist/memorize-bible-verses/commit/db784292e20ac65ad405695c5bf5b85b55f56be1))
+
 ## [1.35.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.34.0...v1.35.0) (2026-12-15)
 
 
