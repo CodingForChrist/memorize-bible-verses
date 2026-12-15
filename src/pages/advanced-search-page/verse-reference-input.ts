@@ -73,6 +73,9 @@ export class VerseReferenceInput extends LitElement {
   @property({ type: Boolean })
   invalid = false;
 
+  @property({ type: String })
+  label = "Enter a bible verse reference";
+
   @state()
   matchedChapterId?: string;
 
@@ -186,6 +189,7 @@ export class VerseReferenceInput extends LitElement {
       <input
         type="text"
         id="input-verse-reference"
+        aria-label=${this.label}
         list="verse-suggestions"
         autocomplete="off"
         ?disabled=${isDisabled}
