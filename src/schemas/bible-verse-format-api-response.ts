@@ -2,7 +2,7 @@ import { getNormalizedBookName } from "../data/book-model";
 
 import type { BibleVerse, BibleVerseContentItem } from "./bible-verse-schema";
 
-export function standardizeVerseReference(verseReference: string): string {
+export function standardizeVerseReference(verseReference: string) {
   const trimmed = verseReference.trim();
 
   // Capture the book name and the trailing chapter (plus optional :verse or :verse-range)
