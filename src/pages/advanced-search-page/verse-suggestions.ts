@@ -60,7 +60,7 @@ export function findMatchedChapterId(rawInput: string, books: Book[]) {
 
   return matchedChapter?.id;
 }
-const MAX_SUGGESTIONS = 10;
+const MAX_SUGGESTIONS = 150;
 
 export type GetVerseSuggestionsOptions = {
   rawInput: string;
