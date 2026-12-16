@@ -3,7 +3,7 @@ import { customElement, property, state } from "lit/decorators.js";
 import { ref, createRef, type Ref } from "lit/directives/ref.js";
 import { map } from "lit/directives/map.js";
 import { classMap } from "lit/directives/class-map.js";
-import { Task } from "@lit/task";
+import { Task, TaskStatus } from "@lit/task";
 
 import { formControlStyles } from "../../components/shared-styles";
 import {
@@ -12,6 +12,7 @@ import {
 } from "../../services/api";
 import type { Book } from "../../schemas/book-list-schema";
 
+import { ComboboxController } from "./combobox-controller";
 import {
   findMatchedBook,
   findMatchedChapterId,
@@ -73,6 +74,13 @@ export class VerseReferenceInput extends LitElement {
         border-left: 3px solid var(--color-secondary-cerulean);
         padding-left: 9px;
       }
+
+      .suggestion-status {
+        padding: 8px 12px;
+        color: var(--color-secondary-cerulean);
+        font-style: italic;
+        user-select: none;
+      }
     `,
   ];
 
@@ -80,6 +88,13 @@ export class VerseReferenceInput extends LitElement {
 
   #internals = this.attachInternals();
   #inputRef: Ref<HTMLInputElement> = createRef();
+
+  #combobox: ComboboxController = new ComboboxController(this, {
+    getSuggestions: () => this.#getSuggestions(this.#booksTask.value),
+    getValue: () => this.value,
+    onSelect: (suggestion) => this.#selectSuggestion(suggestion),
+    onSubmit: () => this.#internals.form?.requestSubmit(),
+  });
 
   #booksTask = new Task(this, {
     task: async ([bibleId]) => {
@@ -123,14 +138,7 @@ export class VerseReferenceInput extends LitElement {
   @state()
   matchedChapterId?: string;
 
-  @state()
-  isOpen = false;
-
-  @state()
-  activeIndex = -1;
-
-  get #currentSuggestions() {
-    const books = this.#booksTask.value;
+  #getSuggestions(books?: Book[]): string[] {
     if (!books) {
       return [];
     }
@@ -169,108 +177,68 @@ export class VerseReferenceInput extends LitElement {
     const hasChapter = /\s+\d+$/.test(suggestion);
     const hasVerse = /:\d+/.test(suggestion);
 
-    // Progressive drill-down:
-    // 1. Selected a book ("Genesis") -> append space & keep open for chapters
-    // 2. Selected a chapter ("Genesis 1") -> append colon & keep open for verses
-    // 3. Selected a full verse ("Genesis 1:1") -> set exact value & close
     if (!hasVerse && hasChapter) {
       this.value = `${suggestion}:`;
-      this.isOpen = true;
+      this.#combobox.open();
     } else if (!hasVerse && matchedBook) {
       this.value = `${suggestion} `;
-      this.isOpen = true;
+      this.#combobox.open();
     } else {
       this.value = suggestion;
-      this.isOpen = false;
+      this.#combobox.close();
     }
 
-    this.activeIndex = -1;
+    this.#combobox.resetIndex();
     this.#updateMatchedChapterId();
     this.#emitValueChange();
     this.focus();
   }
 
-  #handleFocus() {
-    this.isOpen = true;
-  }
-
-  #handleBlur() {
-    this.isOpen = false;
-    this.activeIndex = -1;
-  }
-
   #handleInput(event: Event) {
     const target = event.currentTarget as HTMLInputElement;
     this.value = target.value;
-    this.isOpen = true;
-    this.activeIndex = -1;
+    this.#combobox.open();
+    this.#combobox.resetIndex();
 
     this.#updateMatchedChapterId();
     this.#emitValueChange();
   }
 
-  #handleKeyDown(event: KeyboardEvent) {
-    if (event.isComposing) {
-      return;
-    }
+  get #loadingChapterLabel() {
+    const books = this.#booksTask.value ?? [];
+    const matchedBook = findMatchedBook(this.value, books);
+    const chapterMatch = this.value.trim().match(/\s+(\d+)(?::\d*)?$/);
 
-    const suggestions = this.#currentSuggestions;
-
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      if (!this.isOpen) {
-        this.isOpen = true;
-        this.activeIndex = suggestions.length > 0 ? 0 : -1;
-      } else if (suggestions.length > 0) {
-        this.activeIndex = (this.activeIndex + 1) % suggestions.length;
-      }
-      return;
-    }
-
-    if (event.key === "ArrowUp") {
-      event.preventDefault();
-      if (this.isOpen && suggestions.length > 0) {
-        this.activeIndex =
-          (this.activeIndex <= 0 ? suggestions.length : this.activeIndex) - 1;
-      }
-      return;
-    }
-
-    if (event.key === "Escape") {
-      if (this.isOpen) {
-        event.preventDefault();
-        this.isOpen = false;
-        this.activeIndex = -1;
-      }
-      return;
-    }
-
-    if (event.key === "Tab") {
-      this.isOpen = false;
-      this.activeIndex = -1;
-      return;
-    }
-
-    if (event.key !== "Enter") {
-      return;
-    }
-
-    if (
-      this.isOpen &&
-      this.activeIndex >= 0 &&
-      this.activeIndex < suggestions.length
-    ) {
-      event.preventDefault();
-      this.#selectSuggestion(suggestions[this.activeIndex]);
-      return;
-    }
-
-    this.isOpen = false;
-    this.#internals.form?.requestSubmit();
+    return matchedBook && chapterMatch
+      ? `${matchedBook.name} ${chapterMatch[1]}`
+      : undefined;
   }
 
-  #renderListbox(suggestions: string[]) {
-    if (!this.isOpen || suggestions.length === 0) {
+  #renderListbox() {
+    const isLoadingVerses =
+      this.#combobox.isOpen &&
+      Boolean(this.matchedChapterId) &&
+      this.#chapterVerseListTask.status === TaskStatus.PENDING;
+
+    if (isLoadingVerses) {
+      const label = this.#loadingChapterLabel;
+      return html`
+        <ul
+          id="verse-suggestions-listbox"
+          role="listbox"
+          aria-label="Verse suggestions"
+          aria-busy="true"
+          class="suggestions-listbox"
+        >
+          <li role="status" class="suggestion-status">
+            ${label ? `Loading verses for ${label}...` : "Loading verses..."}
+          </li>
+        </ul>
+      `;
+    }
+
+    const suggestions = this.#combobox.visibleSuggestions;
+    if (suggestions.length === 0) {
       return;
     }
 
@@ -282,7 +250,7 @@ export class VerseReferenceInput extends LitElement {
         class="suggestions-listbox"
       >
         ${map(suggestions, (suggestion, index) => {
-          const isSelected = index === this.activeIndex;
+          const isSelected = index === this.#combobox.activeIndex;
           return html`
             <li
               id=${`verse-option-${index}`}
@@ -290,7 +258,6 @@ export class VerseReferenceInput extends LitElement {
               aria-selected=${isSelected}
               class="suggestion-option"
               @mousedown=${(event: MouseEvent) => {
-                // Prevent input blur before selection completes
                 event.preventDefault();
                 this.#selectSuggestion(suggestion);
               }}
@@ -303,22 +270,13 @@ export class VerseReferenceInput extends LitElement {
     `;
   }
 
-  #renderInput(books?: Book[], isDisabled = false) {
-    const suggestions = books
-      ? getVerseSuggestions({
-          rawInput: this.value,
-          books,
-          chapterVerses:
-            this.matchedChapterId && this.#chapterVerseListTask.value
-              ? this.#chapterVerseListTask.value
-              : undefined,
-        })
-      : [];
-
-    const activeOptionId =
-      this.isOpen && this.activeIndex >= 0
-        ? `verse-option-${this.activeIndex}`
-        : "";
+  #renderInput(isDisabled = false) {
+    const isLoadingVerses =
+      this.#combobox.isOpen &&
+      Boolean(this.matchedChapterId) &&
+      this.#chapterVerseListTask.status === TaskStatus.PENDING;
+    const isExpanded =
+      isLoadingVerses || this.#combobox.visibleSuggestions.length > 0;
 
     return html`
       <input
@@ -327,20 +285,20 @@ export class VerseReferenceInput extends LitElement {
         role="combobox"
         aria-label=${this.label}
         aria-autocomplete="list"
-        aria-expanded=${this.isOpen && suggestions.length > 0}
+        aria-expanded=${isExpanded}
         aria-controls="verse-suggestions-listbox"
-        aria-activedescendant=${activeOptionId}
+        aria-activedescendant=${this.#combobox.activeOptionId}
         autocomplete="off"
         ?disabled=${isDisabled}
         .value=${this.value}
-        @focus=${this.#handleFocus}
-        @blur=${this.#handleBlur}
+        @focus=${() => this.#combobox.open()}
+        @blur=${() => this.#combobox.close()}
         @input=${this.#handleInput}
-        @keydown=${this.#handleKeyDown}
+        @keydown=${(event: KeyboardEvent) => this.#combobox.handleKeyDown(event)}
         ${ref(this.#inputRef)}
         class=${classMap({ invalid: this.invalid })}
       />
-      ${this.#renderListbox(suggestions)}
+      ${this.#renderListbox()}
     `;
   }
 
@@ -350,9 +308,9 @@ export class VerseReferenceInput extends LitElement {
     }
 
     return this.#booksTask.render({
-      pending: () => this.#renderInput(undefined, true),
-      complete: (books) => this.#renderInput(books, false),
-      error: () => this.#renderInput(undefined, false),
+      pending: () => this.#renderInput(true),
+      complete: () => this.#renderInput(false),
+      error: () => this.#renderInput(false),
     });
   }
 
@@ -364,21 +322,5 @@ export class VerseReferenceInput extends LitElement {
     if (changedProperties.has("value") || changedProperties.has("bibleId")) {
       this.#updateMatchedChapterId();
     }
-  }
-
-  updated(changedProperties: PropertyValues<this>) {
-    if (!(
-      (changedProperties.has("activeIndex") ||
-        changedProperties.has("isOpen")) &&
-      this.isOpen &&
-      this.activeIndex >= 0
-    )) {
-      return;
-    }
-
-    const activeOption = this.renderRoot.querySelector<HTMLElement>(
-      `#verse-option-${this.activeIndex}`,
-    );
-    activeOption?.scrollIntoView({ block: "nearest" });
   }
 }
