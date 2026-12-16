@@ -101,11 +101,13 @@ export class VerseReferenceInput extends LitElement {
       if (!bibleId) {
         return;
       }
-      return fetchBookListWithCache({
+      const books = await fetchBookListWithCache({
         bibleId,
         includeChapters: true,
         includeChaptersAndSections: false,
       });
+      this.matchedChapterId = findMatchedChapterId(this.value, books);
+      return books;
     },
     args: () => [this.bibleId],
   });
@@ -153,6 +155,20 @@ export class VerseReferenceInput extends LitElement {
       books,
       chapterVerses,
     });
+  }
+
+  get #isLoadingBooks() {
+    return (
+      this.#combobox.isOpen && this.#booksTask.status === TaskStatus.PENDING
+    );
+  }
+
+  get #isLoadingVerses() {
+    return (
+      this.#combobox.isOpen &&
+      Boolean(this.matchedChapterId) &&
+      this.#chapterVerseListTask.status === TaskStatus.PENDING
+    );
   }
 
   #updateMatchedChapterId() {
@@ -215,12 +231,21 @@ export class VerseReferenceInput extends LitElement {
   }
 
   #renderListbox() {
-    const isLoadingVerses =
-      this.#combobox.isOpen &&
-      Boolean(this.matchedChapterId) &&
-      this.#chapterVerseListTask.status === TaskStatus.PENDING;
+    if (this.#isLoadingBooks) {
+      return html`
+        <ul
+          id="verse-suggestions-listbox"
+          role="listbox"
+          aria-label="Verse suggestions"
+          aria-busy="true"
+          class="suggestions-listbox"
+        >
+          <li role="status" class="suggestion-status">Loading books...</li>
+        </ul>
+      `;
+    }
 
-    if (isLoadingVerses) {
+    if (this.#isLoadingVerses) {
       const label = this.#loadingChapterLabel;
       return html`
         <ul
@@ -270,13 +295,11 @@ export class VerseReferenceInput extends LitElement {
     `;
   }
 
-  #renderInput(isDisabled = false) {
-    const isLoadingVerses =
-      this.#combobox.isOpen &&
-      Boolean(this.matchedChapterId) &&
-      this.#chapterVerseListTask.status === TaskStatus.PENDING;
+  #renderInput() {
     const isExpanded =
-      isLoadingVerses || this.#combobox.visibleSuggestions.length > 0;
+      this.#isLoadingBooks ||
+      this.#isLoadingVerses ||
+      this.#combobox.visibleSuggestions.length > 0;
 
     return html`
       <input
@@ -289,7 +312,6 @@ export class VerseReferenceInput extends LitElement {
         aria-controls="verse-suggestions-listbox"
         aria-activedescendant=${this.#combobox.activeOptionId}
         autocomplete="off"
-        ?disabled=${isDisabled}
         .value=${this.value}
         @focus=${() => this.#combobox.open()}
         @blur=${() => this.#combobox.close()}
@@ -298,7 +320,6 @@ export class VerseReferenceInput extends LitElement {
         ${ref(this.#inputRef)}
         class=${classMap({ invalid: this.invalid })}
       />
-      ${this.#renderListbox()}
     `;
   }
 
@@ -307,11 +328,7 @@ export class VerseReferenceInput extends LitElement {
       return;
     }
 
-    return this.#booksTask.render({
-      pending: () => this.#renderInput(true),
-      complete: () => this.#renderInput(false),
-      error: () => this.#renderInput(false),
-    });
+    return html` ${this.#renderInput()} ${this.#renderListbox()} `;
   }
 
   focus(options?: FocusOptions) {
