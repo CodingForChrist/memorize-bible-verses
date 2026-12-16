@@ -64,7 +64,7 @@ function createChapterVerses({
 }
 
 const SAMPLE_BOOKS: Book[] = [
-  createBook({ id: "GEN", name: "Genesis", chapterCount: 15 }),
+  createBook({ id: "GEN", name: "Genesis", chapterCount: 50 }),
   createBook({ id: "1PE", name: "1 Peter", chapterCount: 5 }),
   createBook({ id: "2PE", name: "2 Peter", chapterCount: 3 }),
   createBook({ id: "1JN", name: "1 John", chapterCount: 5 }),
@@ -117,18 +117,6 @@ describe("getVerseSuggestions", () => {
       ]);
     });
 
-    test("caps matching chapterVerses at 10 results", () => {
-      const results = getVerseSuggestions({
-        rawInput: "Genesis 1:",
-        books: SAMPLE_BOOKS,
-        chapterVerses: genesis1Verses,
-      });
-
-      expect(results).toHaveLength(10);
-      expect(results[0]).toBe("Genesis 1:1");
-      expect(results[9]).toBe("Genesis 1:10");
-    });
-
     test("returns an empty array when no chapterVerses match rawInput", () => {
       expect(
         getVerseSuggestions({
@@ -151,22 +139,6 @@ describe("getVerseSuggestions", () => {
       ).toEqual(["1 Peter", "2 Peter"]);
     });
 
-    test("caps matching book names at 10 results", () => {
-      const manyBooks = Array.from({ length: 15 }, (_, index) =>
-        createBook({
-          id: `B${String(index).padStart(2, "0")}`,
-          name: `Book ${index + 1}`,
-        }),
-      );
-
-      const results = getVerseSuggestions({
-        rawInput: "Book",
-        books: manyBooks,
-      });
-
-      expect(results).toHaveLength(10);
-    });
-
     test("returns an empty array when no book matches", () => {
       expect(
         getVerseSuggestions({ rawInput: "Hezekiah", books: SAMPLE_BOOKS }),
@@ -175,25 +147,17 @@ describe("getVerseSuggestions", () => {
   });
 
   describe("book matched without chapter digits", () => {
-    test("returns chapters for the matched book capped at 10", () => {
+    test("returns all chapters for the matched book", () => {
       const results = getVerseSuggestions({
         rawInput: "Genesis",
         books: SAMPLE_BOOKS,
       });
 
-      expect(results).toHaveLength(10);
-      expect(results).toEqual([
-        "Genesis 1",
-        "Genesis 2",
-        "Genesis 3",
-        "Genesis 4",
-        "Genesis 5",
-        "Genesis 6",
-        "Genesis 7",
-        "Genesis 8",
-        "Genesis 9",
-        "Genesis 10",
-      ]);
+      expect(results).toHaveLength(50);
+
+      for (const [index, result] of results.entries()) {
+        expect(result).toBe(`Genesis ${index + 1}`);
+      }
     });
 
     test("matches Roman numeral book names", () => {
@@ -232,6 +196,10 @@ describe("getVerseSuggestions", () => {
         "Genesis 13",
         "Genesis 14",
         "Genesis 15",
+        "Genesis 16",
+        "Genesis 17",
+        "Genesis 18",
+        "Genesis 19",
       ]);
     });
 
