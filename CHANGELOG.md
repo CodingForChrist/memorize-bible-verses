@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.37.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.36.0...v1.37.0) (2026-12-16)
+
+
+### Features
+
+* improve combobox for searching for verses ([#469](https://github.com/CodingForChrist/memorize-bible-verses/issues/469)) ([d55d1d9](https://github.com/CodingForChrist/memorize-bible-verses/commit/d55d1d9cec50ee9934b7389277a989051db21b7d))
+
 ## [1.36.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.35.0...v1.36.0) (2026-12-15)
 
 
