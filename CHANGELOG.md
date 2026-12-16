@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.37.1](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.37.0...v1.37.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* never disable text box for advanced search ([#471](https://github.com/CodingForChrist/memorize-bible-verses/issues/471)) ([3dbf582](https://github.com/CodingForChrist/memorize-bible-verses/commit/3dbf582caf732919fa88e47570d653be4929e86a))
+
 ## [1.37.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.36.0...v1.37.0) (2026-12-16)
 
 
