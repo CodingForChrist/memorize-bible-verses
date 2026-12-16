@@ -17,7 +17,7 @@
   "license": "MIT",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.0",
     "@types/dom-speech-recognition": "^0.0.12",
     "@types/node": "^26.6.12",
     "corti": "^2.1.0",
