@@ -19,6 +19,8 @@ describe("getNormalizedBookName", () => {
     expect(getNormalizedBookName("song of songs")).toBe("Song of Solomon");
     expect(getNormalizedBookName("Revelations")).toBe("Revelation");
     expect(getNormalizedBookName(" revelations ")).toBe("Revelation");
+    expect(getNormalizedBookName("Psalms")).toBe("Psalm");
+    expect(getNormalizedBookName(" psalms ")).toBe("Psalm");
     expect(getNormalizedBookName("Acts of the Apostles")).toBe("Acts");
     expect(getNormalizedBookName(" acts of the apostles ")).toBe("Acts");
   });

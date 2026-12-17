@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getAllBooks, getNormalizedBookName } from "../data/book-model";
+import { getNormalizedBookName } from "../data/book-model";
 
 const ChapterSchema = z.object({
   id: z.string().min(5),
@@ -17,14 +17,7 @@ export const BookSchema = z
       .optional(),
   })
   .transform((book, context) => {
-    const allBooks = getAllBooks();
-    if (allBooks.includes(book.name)) {
-      return book;
-    }
-
-    const unknownBookName = book.name;
-
-    const knownBook = getNormalizedBookName(unknownBookName);
+    const knownBook = getNormalizedBookName(book.name);
 
     if (!knownBook) {
       context.addIssue({

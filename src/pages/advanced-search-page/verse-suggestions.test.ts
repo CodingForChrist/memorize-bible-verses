@@ -52,7 +52,7 @@ function createChapterVerses({
 
 const SAMPLE_BOOKS: Book[] = [
   createBook({ id: "GEN", name: "Genesis", chapterCount: 50 }),
-  createBook({ id: "PSA", name: "Psalms", chapterCount: 150 }),
+  createBook({ id: "PSA", name: "Psalm", chapterCount: 150 }),
   createBook({ id: "1PE", name: "1 Peter", chapterCount: 5 }),
   createBook({ id: "2PE", name: "2 Peter", chapterCount: 3 }),
   createBook({ id: "1JN", name: "1 John", chapterCount: 5 }),
@@ -412,18 +412,18 @@ describe("getVerseSuggestions", () => {
     test("truncates suggestions at 150 items", () => {
       const psalm119Verses = createChapterVerses({
         bookId: "PSA",
-        bookName: "Psalms",
+        bookName: "Psalm",
         chapter: 119,
         verseCount: 176,
       });
       const results = getVerseSuggestions({
-        rawInput: "Psalms 119:",
+        rawInput: "Psalm 119:",
         books: SAMPLE_BOOKS,
         chapterVerses: psalm119Verses,
       });
       expect(results).toHaveLength(150);
-      expect(results[0]).toBe("Psalms 119:1");
-      expect(results[149]).toBe("Psalms 119:150");
+      expect(results[0]).toBe("Psalm 119:1");
+      expect(results[149]).toBe("Psalm 119:150");
     });
   });
 });
