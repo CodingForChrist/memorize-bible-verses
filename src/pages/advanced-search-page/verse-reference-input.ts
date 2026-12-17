@@ -187,6 +187,16 @@ export class VerseReferenceInput extends LitElement {
     );
   }
 
+  #emitCompleteVerseReference() {
+    this.dispatchEvent(
+      new CustomEvent<{ value: string }>("complete-verse-reference", {
+        detail: { value: this.value },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
   #selectSuggestion(suggestion: string) {
     const books = this.#booksTask.value ?? [];
     const matchedBook = findMatchedBook(suggestion, books);
@@ -207,7 +217,12 @@ export class VerseReferenceInput extends LitElement {
     this.#combobox.resetIndex();
     this.#updateMatchedChapterId();
     this.#emitValueChange();
-    this.focus();
+
+    if (hasVerse) {
+      this.#emitCompleteVerseReference();
+    } else {
+      this.focus();
+    }
   }
 
   #handleInput(event: Event) {
