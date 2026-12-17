@@ -1,60 +1,74 @@
 import books from "./books.json";
 
-const alternativeBookNames = new Map<string, string>([
+const ALL_BOOKS: readonly string[] = [
+  ...books.oldTestamentBooks,
+  ...books.newTestamentBooks,
+];
+
+const ALTERNATIVE_BOOK_NAMES = new Map<string, string>([
   ["song of songs", "Song of Solomon"],
   ["revelations", "Revelation"],
-  ["psalms", "Psalm"],
-  ["psalm", "Psalm"],
+  ["psalm", "Psalms"],
   ["acts of the apostles", "Acts"],
 ]);
 
-const romanNumeralBookNumberLookup = new Map<string, string>([
+const ROMAN_NUMERAL_LOOKUP = new Map<string, string>([
   ["iii", "3"],
   ["ii", "2"],
   ["i", "1"],
 ]);
 
-const allBooks = [...books.oldTestamentBooks, ...books.newTestamentBooks];
+const PREFERRED_DISPLAY_NAMES = new Map<string, string>([["psalms", "Psalm"]]);
+
+const ROMAN_NUMERAL_PREFIX_REGEX = /^(iii|ii|i)(?=\s+)/;
 
 export function getAllBooks() {
-  return allBooks;
-}
-
-function normalizeBookNumber(input: string) {
-  return input.replace(/^(iii|ii|i)(?=\s+)/, (match) => {
-    return romanNumeralBookNumberLookup.get(match) ?? match;
-  });
+  return ALL_BOOKS;
 }
 
 export function getNormalizedBookName(bookNameInput: string) {
-  const trimmedLowerCase = bookNameInput.trim().toLowerCase();
-
-  if (!trimmedLowerCase) {
+  const normalizedInput = prepareInput(bookNameInput);
+  if (!normalizedInput) {
     return;
   }
 
-  const normalizedInput = normalizeBookNumber(trimmedLowerCase);
+  const canonicalMatch =
+    matchAlternativeName(normalizedInput) ??
+    matchExactName(normalizedInput) ??
+    matchAbbreviation(normalizedInput);
 
-  const alternativeMatch = alternativeBookNames.get(normalizedInput);
-  if (alternativeMatch) {
-    return alternativeMatch;
-  }
+  return canonicalMatch ? applyPreferredDisplayName(canonicalMatch) : undefined;
+}
 
-  const matchedBookIgnoreCasing = allBooks.find(
-    (book) => book.toLowerCase() === normalizedInput,
+function prepareInput(rawInput: string) {
+  const trimmedLowerCase = rawInput.trim().toLowerCase();
+  return normalizeBookNumber(trimmedLowerCase);
+}
+
+function normalizeBookNumber(input: string) {
+  return input.replace(
+    ROMAN_NUMERAL_PREFIX_REGEX,
+    (match) => ROMAN_NUMERAL_LOOKUP.get(match) ?? match,
   );
-  if (matchedBookIgnoreCasing) {
-    return matchedBookIgnoreCasing;
-  }
+}
 
-  const abbreviationWithoutPeriod = normalizedInput.endsWith(".")
-    ? normalizedInput.slice(0, -1)
-    : normalizedInput;
+function matchAlternativeName(normalizedInput: string) {
+  return ALTERNATIVE_BOOK_NAMES.get(normalizedInput);
+}
 
-  const matchedBookFromAbbreviation = allBooks.find((book) =>
-    book.toLowerCase().startsWith(abbreviationWithoutPeriod),
-  );
-  if (matchedBookFromAbbreviation) {
-    return matchedBookFromAbbreviation;
-  }
+function matchExactName(normalizedInput: string) {
+  return ALL_BOOKS.find((book) => book.toLowerCase() === normalizedInput);
+}
+
+function matchAbbreviation(normalizedInput: string) {
+  const withoutTrailingPeriod = normalizedInput.replace(/\.$/, "");
+  return withoutTrailingPeriod
+    ? ALL_BOOKS.find((book) =>
+        book.toLowerCase().startsWith(withoutTrailingPeriod),
+      )
+    : undefined;
+}
+
+function applyPreferredDisplayName(bookName: string) {
+  return PREFERRED_DISPLAY_NAMES.get(bookName.toLowerCase()) ?? bookName;
 }

@@ -1,5 +1,14 @@
 import { describe, expect, test } from "vitest";
-import { getNormalizedBookName } from "./book-model";
+import { getAllBooks, getNormalizedBookName } from "./book-model";
+
+describe("getAllBooks", () => {
+  test("returns all 66 canonical books in order", () => {
+    const books = getAllBooks();
+    expect(books).toHaveLength(66);
+    expect(books[0]).toBe("Genesis");
+    expect(books.at(-1)).toBe("Revelation");
+  });
+});
 
 describe("getNormalizedBookName", () => {
   test("returns exact canonical matches from Old and New Testaments", () => {
@@ -48,5 +57,30 @@ describe("getNormalizedBookName", () => {
     expect(getNormalizedBookName("")).toBeUndefined();
     expect(getNormalizedBookName(" ")).toBeUndefined();
     expect(getNormalizedBookName("Hezekiah")).toBeUndefined();
+  });
+
+  test("resolves singular Psalm and Psalms abbreviations consistently", () => {
+    expect(getNormalizedBookName("Psalm")).toBe("Psalm");
+    expect(getNormalizedBookName("Ps.")).toBe("Psalm");
+    expect(getNormalizedBookName("Psa")).toBe("Psalm");
+  });
+
+  test("prioritizes exact matches over earlier prefix matches", () => {
+    expect(getNormalizedBookName("John")).toBe("John");
+    expect(getNormalizedBookName("Jude")).toBe("Jude");
+    expect(getNormalizedBookName("Revelation")).toBe("Revelation");
+  });
+
+  test("resolves ambiguous prefixes to the first canonical book", () => {
+    expect(getNormalizedBookName("Jo")).toBe("Joshua");
+    expect(getNormalizedBookName("Jud")).toBe("Judges");
+    expect(getNormalizedBookName("Ma")).toBe("Malachi");
+  });
+
+  test("returns undefined for punctuation-only or invalid Roman numerals", () => {
+    expect(getNormalizedBookName(".")).toBeUndefined();
+    expect(getNormalizedBookName(" . ")).toBeUndefined();
+    expect(getNormalizedBookName("w")).toBeUndefined();
+    expect(getNormalizedBookName("IV John")).toBeUndefined();
   });
 });
