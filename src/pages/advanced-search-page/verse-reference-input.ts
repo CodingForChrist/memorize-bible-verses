@@ -13,11 +13,11 @@ import {
 import type { Book } from "../../schemas/book-list-schema";
 
 import { ComboboxController } from "./combobox-controller";
+import { getVerseSuggestions } from "./suggestions/verse-suggestions";
 import {
   findMatchedBook,
   findMatchedChapterId,
-  getVerseSuggestions,
-} from "./verse-suggestions";
+} from "./suggestions/reference-parser";
 
 @customElement("verse-reference-input")
 export class VerseReferenceInput extends LitElement {
