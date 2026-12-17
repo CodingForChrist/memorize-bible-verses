@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.38.1](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.38.0...v1.38.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* update auto-suggest to work for psalm ([#475](https://github.com/CodingForChrist/memorize-bible-verses/issues/475)) ([f3a5cae](https://github.com/CodingForChrist/memorize-bible-verses/commit/f3a5caea4c6c908d029f25ff5a74c51681bf6f97))
+
 ## [1.38.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.37.1...v1.38.0) (2026-12-17)
 
 
