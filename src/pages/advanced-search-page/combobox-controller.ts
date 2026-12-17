@@ -117,6 +117,7 @@ export class ComboboxController implements ReactiveController {
       return;
     }
 
+    event.preventDefault();
     this.close();
     this.#options.onSubmit();
   }

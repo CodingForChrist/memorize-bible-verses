@@ -62,6 +62,7 @@ export class SearchForm extends LitElement {
   ];
 
   #textInput = getStateFromURL()?.verse ?? "";
+  #submitButtonRef: Ref<HTMLButtonElement> = createRef();
   inputElementReference: Ref<VerseReferenceInput> = createRef();
 
   @property({ attribute: "bible-id", reflect: true })
@@ -90,6 +91,15 @@ export class SearchForm extends LitElement {
 
     this.isValidVerseReference = true;
     this.validationErrorMessage = "";
+  }
+
+  #handleCompleteVerseReference() {
+    if (!VerseReferenceSchema.safeParse(this.#textInput).success) {
+      return;
+    }
+
+    this.#submitButtonRef.value?.focus();
+    this.#handleFormSubmit(new Event("submit"));
   }
 
   #handleFormSubmit(event: Event) {
@@ -137,6 +147,7 @@ export class SearchForm extends LitElement {
             ?invalid=${!this.isValidVerseReference}
             bible-id=${ifDefined(this.bibleId)}
             @verse-input=${this.#handleVerseInput}
+            @complete-verse-reference=${this.#handleCompleteVerseReference}
             ${ref(this.inputElementReference)}
           ></verse-reference-input>
           <div
@@ -148,7 +159,9 @@ export class SearchForm extends LitElement {
             Please enter a valid verse reference. ${this.validationErrorMessage}
           </div>
         </div>
-        <button type="submit" class="primary">Search</button>
+        <button type="submit" class="primary" ${ref(this.#submitButtonRef)}>
+          Search
+        </button>
       </form>
     `;
   }
