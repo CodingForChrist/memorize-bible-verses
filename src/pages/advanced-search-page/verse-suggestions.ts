@@ -5,12 +5,14 @@ import type { ChapterVerse } from "../../schemas/chapter-verse-list-schema";
 
 export const POPULAR_VERSES: string[] = [
   "John 3:16",
+  "Galatians 5:22-23",
+  "2 Corinthians 5:17",
+  "Micah 6:8",
   "Jeremiah 29:11",
-  "Philippians 4:13",
-  "Psalm 23:1",
+  "Philippians 4:12-13",
+  "Psalm 34:1-6",
   "Romans 8:28",
   "Proverbs 3:5",
-  "Isaiah 41:10",
   "Genesis 1:1",
   "Matthew 28:19",
   "1 Corinthians 13:4",

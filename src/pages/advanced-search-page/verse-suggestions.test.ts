@@ -72,7 +72,7 @@ describe("findMatchedBook", () => {
     expect(findMatchedBook(rawInput, SAMPLE_BOOKS)?.id).toBe(expectedId);
   });
 
-  test.each(["", ' '.repeat(3), "123", "Hezekiah 1:1"])(
+  test.each(["", " ".repeat(3), "123", "Hezekiah 1:1"])(
     "returns undefined for %j",
     (rawInput) => {
       expect(findMatchedBook(rawInput, SAMPLE_BOOKS)).toBeUndefined();
@@ -108,7 +108,7 @@ describe("findMatchedChapterId", () => {
 
 describe("getVerseSuggestions", () => {
   describe("empty or missing inputs", () => {
-    test.each(["", ' '.repeat(3), "\t\n"])(
+    test.each(["", " ".repeat(3), "\t\n"])(
       "returns POPULAR_VERSES when rawInput is %j",
       (rawInput) => {
         expect(getVerseSuggestions({ rawInput, books: SAMPLE_BOOKS })).toEqual(
