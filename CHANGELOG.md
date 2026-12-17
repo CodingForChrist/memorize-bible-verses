@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.39.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.38.2...v1.39.0) (2026-12-17)
+
+
+### Features
+
+* auto-submit search form when selecting a suggestion ([#479](https://github.com/CodingForChrist/memorize-bible-verses/issues/479)) ([7bd31d4](https://github.com/CodingForChrist/memorize-bible-verses/commit/7bd31d443c816302a42c41436af5ee5c8c9c701d))
+
 ## [1.38.2](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.38.1...v1.38.2) (2026-12-17)
 
 
