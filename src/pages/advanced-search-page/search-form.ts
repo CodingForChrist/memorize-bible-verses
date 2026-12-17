@@ -77,7 +77,19 @@ export class SearchForm extends LitElement {
   validationErrorMessage = "";
 
   #handleVerseInput(event: CustomEvent<{ value: string }>) {
-    this.#textInput = event.detail.value;
+    const nextValue = event.detail.value;
+    if (nextValue === this.#textInput) {
+      return;
+    }
+
+    this.#textInput = nextValue;
+
+    if (this.isValidVerseReference && !this.validationErrorMessage) {
+      return;
+    }
+
+    this.isValidVerseReference = true;
+    this.validationErrorMessage = "";
   }
 
   #handleFormSubmit(event: Event) {
