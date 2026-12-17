@@ -13,15 +13,10 @@ export function standardizeVerseReference(verseReference: string) {
   }
 
   const [, rawBookName, chapterAndVerse] = match;
-  let normalizedBook = getNormalizedBookName(rawBookName);
+  const normalizedBook = getNormalizedBookName(rawBookName);
 
   if (!normalizedBook) {
     throw new Error(`Failed to find a book for "${rawBookName}"`);
-  }
-
-  // Use singular "Psalm" when displaying references (e.g., "Psalms 23" => "Psalm 23")
-  if (normalizedBook === "Psalms") {
-    normalizedBook = "Psalm";
   }
 
   return `${normalizedBook} ${chapterAndVerse}`;

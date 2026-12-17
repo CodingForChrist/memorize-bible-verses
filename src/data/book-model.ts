@@ -3,6 +3,8 @@ import books from "./books.json";
 const alternativeBookNames = new Map<string, string>([
   ["song of songs", "Song of Solomon"],
   ["revelations", "Revelation"],
+  ["psalms", "Psalm"],
+  ["psalm", "Psalm"],
   ["acts of the apostles", "Acts"],
 ]);
 
@@ -33,16 +35,16 @@ export function getNormalizedBookName(bookNameInput: string) {
 
   const normalizedInput = normalizeBookNumber(trimmedLowerCase);
 
+  const alternativeMatch = alternativeBookNames.get(normalizedInput);
+  if (alternativeMatch) {
+    return alternativeMatch;
+  }
+
   const matchedBookIgnoreCasing = allBooks.find(
     (book) => book.toLowerCase() === normalizedInput,
   );
   if (matchedBookIgnoreCasing) {
     return matchedBookIgnoreCasing;
-  }
-
-  const alternativeMatch = alternativeBookNames.get(normalizedInput);
-  if (alternativeMatch) {
-    return alternativeMatch;
   }
 
   const abbreviationWithoutPeriod = normalizedInput.endsWith(".")
