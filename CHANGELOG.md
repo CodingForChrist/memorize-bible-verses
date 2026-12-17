@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.38.2](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.38.1...v1.38.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* clear form validation error when value changes ([#477](https://github.com/CodingForChrist/memorize-bible-verses/issues/477)) ([5c5efdf](https://github.com/CodingForChrist/memorize-bible-verses/commit/5c5efdfb05ca0dbde3d20ef9bff4b6ce2e97f366))
+
 ## [1.38.1](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.38.0...v1.38.1) (2026-12-17)
 
 
