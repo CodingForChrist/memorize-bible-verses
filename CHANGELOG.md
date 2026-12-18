@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.40.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.39.0...v1.40.0) (2026-12-18)
+
+
+### Features
+
+* watchdog to detect broken speech recognition api ([#481](https://github.com/CodingForChrist/memorize-bible-verses/issues/481)) ([e5c1bbd](https://github.com/CodingForChrist/memorize-bible-verses/commit/e5c1bbdc03f3645aa943e2fed483797a1c82c6d2))
+
+
+### Bug Fixes
+
+* update verse-list endpoint to use a GET request ([#483](https://github.com/CodingForChrist/memorize-bible-verses/issues/483)) ([5a8e9e8](https://github.com/CodingForChrist/memorize-bible-verses/commit/5a8e9e81089db8f9df979eee999c4db02b53c957))
+
 ## [1.39.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.38.2...v1.39.0) (2026-12-17)
 
 
