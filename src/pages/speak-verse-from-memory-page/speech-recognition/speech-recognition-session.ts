@@ -6,6 +6,7 @@ const TEARDOWN_FALLBACK_TIMEOUT_MS = 1500;
 
 export type SessionHandlers = {
   onStart: () => void;
+  onActivity?: () => void;
   onResult: (event: SpeechRecognitionEvent) => void;
   onError: (event: SpeechRecognitionErrorEvent) => void;
   onEnd: () => void;
@@ -52,6 +53,16 @@ export class SpeechRecognitionSession {
       },
       { signal },
     );
+
+    if (handlers.onActivity) {
+      const handleActivity = () => {
+        if (this.#recognition === recognition) handlers.onActivity?.();
+      };
+
+      recognition.addEventListener("audiostart", handleActivity, { signal });
+      recognition.addEventListener("soundstart", handleActivity, { signal });
+      recognition.addEventListener("speechstart", handleActivity, { signal });
+    }
 
     recognition.addEventListener(
       "result",

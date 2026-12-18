@@ -2,6 +2,7 @@ import {
   SPEECH_RECOGNITION_STATE,
   type SpeechRecognitionState,
 } from "./speech-recognition-constants";
+import { SpeechRecognitionError } from "./speech-recognition-error";
 import { isAndroid } from "./speech-recognition-platform";
 
 type FormatTranscriptFromResultsOptions = {
@@ -9,6 +10,15 @@ type FormatTranscriptFromResultsOptions = {
   state: SpeechRecognitionState;
   transcriptHistory: readonly string[];
 };
+
+type ResolveFinalTranscriptOptions = {
+  lastResult?: SpeechRecognitionResultList;
+  state: SpeechRecognitionState;
+  transcriptHistory: readonly string[];
+};
+
+type ResolveFinalTranscriptOutcome =
+  { ok: true; transcript: string } | { ok: false; error: Error };
 
 export function formatTranscriptFromResults({
   results,
@@ -40,4 +50,34 @@ export function formatTranscriptFromResults({
   }
 
   return transcriptArray.join(" ");
+}
+
+export function resolveFinalTranscript({
+  lastResult,
+  state,
+  transcriptHistory,
+}: ResolveFinalTranscriptOptions): ResolveFinalTranscriptOutcome {
+  if (!lastResult) {
+    return {
+      ok: false,
+      error: new SpeechRecognitionError({
+        code: "no-speech",
+        message: "Failed to get final transcript",
+      }),
+    };
+  }
+
+  try {
+    const transcript = formatTranscriptFromResults({
+      results: lastResult,
+      state,
+      transcriptHistory,
+    });
+    return { ok: true, transcript };
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error : new Error(String(error)),
+    };
+  }
 }
