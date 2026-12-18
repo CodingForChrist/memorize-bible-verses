@@ -259,10 +259,6 @@ export async function fetchVerseOfTheDayVerseListWithCache({
     responsePromise = cacheResult;
   } else {
     responsePromise = fetch(url, {
-      method: "POST",
-      body: JSON.stringify({
-        year,
-      }),
       headers: {
         "Content-Type": "application/json",
         "Application-User-Id": APPLICATION_USER_ID,
