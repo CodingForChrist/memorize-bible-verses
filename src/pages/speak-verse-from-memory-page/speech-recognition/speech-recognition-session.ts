@@ -100,6 +100,41 @@ export class SpeechRecognitionSession {
     this.#recognition?.start();
   }
 
+  async resetAudioSession() {
+    const getUserMedia = navigator.mediaDevices?.getUserMedia?.bind(
+      navigator.mediaDevices,
+    );
+    if (!getUserMedia) {
+      return;
+    }
+
+    logger.info({
+      message: "Resetting audio session via getUserMedia before retry",
+    });
+
+    let stream: MediaStream | undefined;
+    try {
+      stream = await getUserMedia({ audio: true });
+    } catch (error) {
+      logger.warn({
+        message: "Failed to reset audio session via getUserMedia",
+        payload: {
+          errorName: error instanceof Error ? error.name : undefined,
+          errorMessage: error instanceof Error ? error.message : String(error),
+        },
+      });
+    } finally {
+      if (stream) {
+        for (const track of stream.getTracks()) {
+          track.stop();
+        }
+        logger.info({
+          message: "Stopped getUserMedia tracks after audio session reset",
+        });
+      }
+    }
+  }
+
   cleanup() {
     logger.debug({
       message: "speech-recognition-service cleanup",

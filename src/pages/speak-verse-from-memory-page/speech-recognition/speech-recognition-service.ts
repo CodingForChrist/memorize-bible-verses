@@ -7,7 +7,7 @@ import {
 import { SpeechRecognitionDeferred } from "./speech-recognition-deferred";
 import { SpeechRecognitionDiagnostics } from "./speech-recognition-diagnostics";
 import { SpeechRecognitionError } from "./speech-recognition-error";
-import { isAndroid } from "./speech-recognition-platform";
+import { isAndroid, isIOSOrIPadOS } from "./speech-recognition-platform";
 import { SpeechRecognitionSession } from "./speech-recognition-session";
 import {
   formatTranscriptFromResults,
@@ -38,6 +38,8 @@ export class SpeechRecognitionService extends EventTarget {
   #interimTranscript = "";
   #transcriptHistory: string[] = [];
   #lastResult?: SpeechRecognitionResultList;
+  #hasStartedBefore = false;
+  #listenAttemptId = 0;
   #visibilityAbortController = new AbortController();
 
   #deferred = new SpeechRecognitionDeferred();
@@ -293,9 +295,27 @@ export class SpeechRecognitionService extends EventTarget {
     this.#resetState();
 
     const promise = this.#deferred.createPromise();
+    const attemptId = ++this.#listenAttemptId;
 
     try {
       this.state = WAITING_FOR_MICROPHONE_ACCESS;
+
+      if (
+        this.#hasStartedBefore &&
+        isIOSOrIPadOS() &&
+        Boolean(navigator.mediaDevices?.getUserMedia)
+      ) {
+        await this.#session.resetAudioSession();
+        if (
+          attemptId !== this.#listenAttemptId ||
+          this.#isDestroyed() ||
+          this.state !== WAITING_FOR_MICROPHONE_ACCESS
+        ) {
+          return promise;
+        }
+      }
+
+      this.#hasStartedBefore = true;
       this.#watchdog.armStartup();
       this.#session.start({
         onStart: () => this.#handleStart(),

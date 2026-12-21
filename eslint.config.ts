@@ -32,6 +32,9 @@ export default defineConfig([
       // toSorted() was added to ES2023
       // current target is ES2022
       "unicorn/no-array-sort": "off",
+      // Promise.withResolvers() was added to ES2024
+      // current target is ES2022
+      "unicorn/prefer-promise-with-resolvers": "off",
     },
   },
 ]);
