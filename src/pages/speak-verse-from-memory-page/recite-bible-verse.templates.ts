@@ -19,12 +19,17 @@ type ReciteBibleVerseTemplateProperties = {
   onStop: () => void;
 };
 
+type AlertType = "warning" | "info" | "success" | "danger";
+
+type AlertContent = {
+  type: AlertType;
+  message: string;
+  description?: string;
+  showSpinner?: boolean;
+};
+
 type StateViewConfig = {
-  alert?: {
-    type: "warning" | "info" | "success" | "danger";
-    message: (error?: SpeechRecognitionError) => string;
-    showSpinner?: boolean;
-  };
+  alert?: (error?: SpeechRecognitionError) => AlertContent;
   disableTranscript?: boolean;
   button?: {
     action: "record" | "stop";
@@ -44,60 +49,122 @@ const {
   DESTROYED,
 } = SPEECH_RECOGNITION_STATE;
 
+function getRejectedAlertContent(error?: SpeechRecognitionError): AlertContent {
+  switch (error?.code) {
+    case "not-allowed":
+    case "service-not-allowed": {
+      return {
+        type: "danger",
+        message: "Microphone access denied",
+        description:
+          "Allow microphone access for this site in your browser settings, then try again.",
+      };
+    }
+    case "audio-capture": {
+      return {
+        type: "danger",
+        message: "No microphone found",
+        description:
+          "Check that a microphone is connected and not in use by another app, then try again.",
+      };
+    }
+    case "no-speech": {
+      return {
+        type: "warning",
+        message: "No speech detected",
+        description:
+          "Make sure you're speaking clearly into your microphone, then try again.",
+      };
+    }
+    case "network": {
+      return {
+        type: "danger",
+        message: "Network error during recording",
+        description:
+          "Speech recognition needs an internet connection. Check your connection and try again.",
+      };
+    }
+    case "aborted": {
+      if (error.hint) {
+        return {
+          type: "danger",
+          message: "Speech recognition stopped responding",
+          description: error.hint,
+        };
+      }
+      return {
+        type: "warning",
+        message: "Recording stopped early",
+        description:
+          "Keep this tab open while recording, then try again when you're ready.",
+      };
+    }
+    case "not-supported": {
+      return {
+        type: "warning",
+        message: "Speech recognition isn't supported",
+        description:
+          "Your browser does not support voice input. Type in the verse instead.",
+      };
+    }
+    default: {
+      return {
+        type: "danger",
+        message: "Unable to record your voice",
+        description: `Something went wrong while listening. Please try again.${error ? ` (Error code: ${error.code})` : ""}`,
+      };
+    }
+  }
+}
+
 const STATE_VIEW_CONFIG: Record<SpeechRecognitionState, StateViewConfig> = {
   [INITIAL]: {
     button: { action: "record", label: "Record", aboveTranscript: true },
   },
   [WAITING_FOR_MICROPHONE_ACCESS]: {
-    alert: {
+    alert: () => ({
       type: "warning",
-      message: () => "Waiting for microphone access",
+      message: "Waiting for microphone access",
       showSpinner: true,
-    },
+    }),
     disableTranscript: true,
     button: { action: "stop", label: "Stop" },
   },
   [WAITING_FOR_FIRST_SPEECH_INPUT]: {
-    alert: {
+    alert: () => ({
       type: "warning",
-      message: () => "Waiting for first speech input",
+      message: "Waiting for first speech input",
       showSpinner: true,
-    },
+    }),
     disableTranscript: true,
     button: { action: "stop", label: "Stop" },
   },
   [LISTENING]: {
-    alert: {
+    alert: () => ({
       type: "info",
-      message: () => "Recording in progress",
+      message: "Recording in progress",
       showSpinner: true,
-    },
+    }),
     disableTranscript: true,
     button: { action: "stop", label: "Stop" },
   },
   [STOPPING]: {
-    alert: {
+    alert: () => ({
       type: "info",
-      message: () => "Finalizing recording",
+      message: "Finalizing recording",
       showSpinner: true,
-    },
+    }),
     disableTranscript: true,
   },
   [RESOLVED]: {
-    alert: {
+    alert: () => ({
       type: "success",
-      message: () => "Recording complete!",
-    },
+      message: "Recording complete!",
+    }),
     button: { action: "record", label: "Try Recording Again" },
   },
   [REJECTED]: {
-    alert: {
-      type: "danger",
-      message: (error) => {
-        const baseMessage = `Failed to use microphone input.${error ? ` (Error code: ${error.code})` : ""}`;
-        return error?.hint ? `${baseMessage} ${error.hint}` : baseMessage;
-      },
-    },
+    alert: (error) => getRejectedAlertContent(error),
     button: { action: "record", label: "Try Recording Again" },
   },
   [DESTROYED]: {
@@ -134,8 +201,10 @@ function unsupportedBrowserTemplate(
 ) {
   return html`
     <alert-message type="warning">
-      Your browser does not support the Web Speech API. Type in the verse
-      instead.
+      <p><strong>Speech recognition isn't supported</strong></p>
+      <p>
+        Your browser does not support voice input. Type in the verse instead.
+      </p>
     </alert-message>
     <transcript-text
       verse-reference=${verseReference}
@@ -146,20 +215,25 @@ function unsupportedBrowserTemplate(
 }
 
 function alertTemplate(
-  alertConfig: StateViewConfig["alert"],
+  getAlertContent: StateViewConfig["alert"],
   speechRecognitionError?: SpeechRecognitionError,
 ) {
-  if (!alertConfig) {
+  if (!getAlertContent) {
     return html``;
   }
 
-  return html` <alert-message type=${alertConfig.type}>
-    ${alertConfig.message(speechRecognitionError)}
-    ${
-      alertConfig.showSpinner
-        ? html`<loading-spinner></loading-spinner>`
-        : nothing
-    }
+  const content = getAlertContent(speechRecognitionError);
+
+  if (content.description) {
+    return html` <alert-message type=${content.type}>
+      <p><strong>${content.message}</strong></p>
+      <p>${content.description}</p>
+    </alert-message>`;
+  }
+
+  return html` <alert-message type=${content.type}>
+    ${content.message}
+    ${content.showSpinner ? html`<loading-spinner></loading-spinner>` : nothing}
   </alert-message>`;
 }
 

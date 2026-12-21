@@ -27,17 +27,34 @@ export class AlertMessage extends LitElement {
     }
     .alert-container {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
+      gap: 0.75rem;
       text-align: left;
+      line-height: 1.5;
       border-radius: 1.5rem;
-      padding: 1rem;
+      padding: 1rem 1.25rem;
       border: 1px solid var(--info-border-color);
     }
     .alert-container svg {
       width: 1.5rem;
       height: 1.5rem;
-      margin-right: 0.5rem;
       flex-shrink: 0;
+    }
+    .alert-content {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: break-word;
+    }
+    ::slotted(p) {
+      margin: 0 0 0.5rem;
+    }
+    ::slotted(p:last-child) {
+      margin-bottom: 0;
+    }
+    ::slotted(loading-spinner) {
+      display: inline-block;
+      vertical-align: top;
+      transform: translateY(calc((1.5em - var(--spinner-height, 1rem)) / 2));
     }
     .alert-success {
       color: var(--success-color);
@@ -77,7 +94,7 @@ export class AlertMessage extends LitElement {
             viewBox="0 0 24 24"
             stroke-width="1.5"
             stroke="currentColor"
-            class="size-6"
+            aria-hidden="true"
           >
             <path
               stroke-linecap="round"
@@ -96,7 +113,7 @@ export class AlertMessage extends LitElement {
             viewBox="0 0 24 24"
             stroke-width="1.5"
             stroke="currentColor"
-            class="size-6"
+            aria-hidden="true"
           >
             <path
               stroke-linecap="round"
@@ -116,7 +133,7 @@ export class AlertMessage extends LitElement {
             viewBox="0 0 24 24"
             stroke-width="1.5"
             stroke="currentColor"
-            class="size-6"
+            aria-hidden="true"
           >
             <path
               stroke-linecap="round"
@@ -137,7 +154,9 @@ export class AlertMessage extends LitElement {
     return html`
       <div role="alert" class="alert-container alert-${this.type}">
         ${this.#icon}
-        <slot>ALERT MESSAGE MISSING</slot>
+        <div class="alert-content">
+          <slot>ALERT MESSAGE MISSING</slot>
+        </div>
       </div>
     `;
   }
