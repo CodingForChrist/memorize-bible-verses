@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.41.2](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.41.1...v1.41.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* attempt to unlock mic on iOS 27 ([#491](https://github.com/CodingForChrist/memorize-bible-verses/issues/491)) ([22411ea](https://github.com/CodingForChrist/memorize-bible-verses/commit/22411ea29f811704c288602d6c503bf42220249a))
+
 ## [1.41.1](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.41.0...v1.41.1) (2026-12-21)
 
 
