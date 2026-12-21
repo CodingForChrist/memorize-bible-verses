@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.41.2...v1.42.0) (2026-12-21)
+
+
+### Features
+
+* improved alert messages ([#494](https://github.com/CodingForChrist/memorize-bible-verses/issues/494)) ([9812d8c](https://github.com/CodingForChrist/memorize-bible-verses/commit/9812d8ca4f2f40f4b3561c72b89e34f11cf0e15f))
+
 ## [1.41.2](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.41.1...v1.41.2) (2026-12-21)
 
 
