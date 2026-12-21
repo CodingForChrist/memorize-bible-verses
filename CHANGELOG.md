@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.41.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.40.0...v1.41.0) (2026-12-21)
+
+
+### Features
+
+* add new state for awaiting first speech input ([#487](https://github.com/CodingForChrist/memorize-bible-verses/issues/487)) ([8b2854b](https://github.com/CodingForChrist/memorize-bible-verses/commit/8b2854bf59bfba1134abd72e267c06a0127cae91))
+
 ## [1.40.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.39.0...v1.40.0) (2026-12-18)
 
 
