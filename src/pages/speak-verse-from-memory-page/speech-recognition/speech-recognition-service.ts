@@ -18,6 +18,7 @@ import { SpeechRecognitionWatchdog } from "./speech-recognition-watchdog";
 const {
   INITIAL,
   WAITING_FOR_MICROPHONE_ACCESS,
+  WAITING_FOR_FIRST_SPEECH_INPUT,
   LISTENING,
   STOPPING,
   RESOLVED,
@@ -27,6 +28,7 @@ const {
 
 const ACTIVE_STATES = new Set<SpeechRecognitionState>([
   WAITING_FOR_MICROPHONE_ACCESS,
+  WAITING_FOR_FIRST_SPEECH_INPUT,
   LISTENING,
   STOPPING,
 ]);
@@ -48,8 +50,8 @@ export class SpeechRecognitionService extends EventTarget {
   constructor() {
     super();
 
-    this.#watchdog = new SpeechRecognitionWatchdog(
-      (errorMessage) => void this.#handleWatchdogTimeout(errorMessage),
+    this.#watchdog = new SpeechRecognitionWatchdog((errorMessage) =>
+      this.#handleWatchdogTimeout(errorMessage),
     );
 
     document.addEventListener(
@@ -82,10 +84,7 @@ export class SpeechRecognitionService extends EventTarget {
   }
 
   async #handleWatchdogTimeout(errorMessage: string) {
-    if (
-      this.state !== WAITING_FOR_MICROPHONE_ACCESS &&
-      this.state !== LISTENING
-    ) {
+    if (ACTIVE_STATES.has(this.state) && this.state !== STOPPING) {
       return;
     }
 
@@ -112,17 +111,24 @@ export class SpeechRecognitionService extends EventTarget {
       return;
     }
 
-    this.state = LISTENING;
+    this.state = WAITING_FOR_FIRST_SPEECH_INPUT;
     this.#watchdog.recordActivity();
   }
 
   #handleActivity() {
-    if (this.state === LISTENING) {
+    if (
+      this.state === WAITING_FOR_FIRST_SPEECH_INPUT ||
+      this.state === LISTENING
+    ) {
       this.#watchdog.recordActivity();
     }
   }
 
   #handleResult(event: SpeechRecognitionEvent) {
+    if (this.state === WAITING_FOR_FIRST_SPEECH_INPUT) {
+      this.state = LISTENING;
+    }
+
     this.#handleActivity();
     this.#diagnostics.recordResult(event.results);
     this.interimTranscript = formatTranscriptFromResults({
@@ -168,7 +174,11 @@ export class SpeechRecognitionService extends EventTarget {
     if (this.#session.isAborting) return;
 
     // Auto-restart on Android Chrome when recognition stops prematurely
-    if (isAndroid() && this.state === LISTENING) {
+    if (
+      isAndroid() &&
+      (this.state === WAITING_FOR_FIRST_SPEECH_INPUT ||
+        this.state === LISTENING)
+    ) {
       if (this.interimTranscript) {
         this.#transcriptHistory = [this.interimTranscript];
       }
@@ -312,7 +322,21 @@ export class SpeechRecognitionService extends EventTarget {
     }
 
     if (this.state === WAITING_FOR_MICROPHONE_ACCESS) {
-      return this.abort();
+      return this.abort(
+        new SpeechRecognitionError({
+          code: "not-allowed",
+          message: "Refused permission to use the microphone",
+        }),
+      );
+    }
+
+    if (this.state === WAITING_FOR_FIRST_SPEECH_INPUT) {
+      return this.abort(
+        new SpeechRecognitionError({
+          code: "no-speech",
+          message: "Stopped before any speech was received",
+        }),
+      );
     }
 
     this.#watchdog.clear();
@@ -336,7 +360,7 @@ export class SpeechRecognitionService extends EventTarget {
     }
   }
 
-  async abort() {
+  async abort(customError?: SpeechRecognitionError) {
     if (!this.#isActive() || this.state === STOPPING) {
       return this.#session.waitForTeardown();
     }
@@ -349,10 +373,11 @@ export class SpeechRecognitionService extends EventTarget {
 
     this.state = REJECTED;
     this.#deferred.reject(
-      new SpeechRecognitionError({
-        code: "aborted",
-        message: "Speech recognition aborted",
-      }),
+      customError ??
+        new SpeechRecognitionError({
+          code: "aborted",
+          message: "Speech recognition aborted",
+        }),
     );
   }
 

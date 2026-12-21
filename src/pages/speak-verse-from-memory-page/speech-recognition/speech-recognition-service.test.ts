@@ -6,6 +6,7 @@ import { SPEECH_RECOGNITION_STATE } from "./speech-recognition-constants";
 
 const {
   WAITING_FOR_MICROPHONE_ACCESS,
+  WAITING_FOR_FIRST_SPEECH_INPUT,
   LISTENING,
   STOPPING,
   RESOLVED,
@@ -70,8 +71,11 @@ describe("SpeechRecognitionService", () => {
     test("should successfully resolve the promise, return the transcript, and release recognition", async () => {
       const stopSpy = vi.spyOn(recognitionInstance, "stop");
 
-      expect(speechRecognitionService.state).toBe(LISTENING);
+      expect(speechRecognitionService.state).toBe(
+        WAITING_FOR_FIRST_SPEECH_INPUT,
+      );
       say("Romans 3:23 for all have sinned");
+      expect(speechRecognitionService.state).toBe(LISTENING);
       expect(speechRecognitionService.interimTranscript).toBe(
         "Romans 3:23 for all have sinned",
       );
@@ -97,17 +101,19 @@ describe("SpeechRecognitionService", () => {
     });
 
     test("should reject the promise and release recognition if no results are received", async () => {
-      const stopSpy = vi.spyOn(recognitionInstance, "stop");
+      const abortSpy = vi.spyOn(recognitionInstance, "abort");
 
-      expect(speechRecognitionService.state).toBe(LISTENING);
+      expect(speechRecognitionService.state).toBe(
+        WAITING_FOR_FIRST_SPEECH_INPUT,
+      );
 
       const stopPromise = speechRecognitionService.stop();
       expect(speechRecognitionService.state).toBe(STOPPING);
-      expect(stopSpy).toHaveBeenCalledTimes(1);
+      expect(abortSpy).toHaveBeenCalledTimes(1);
 
       const rejectionAssertion = expect(listenPromise).rejects.toMatchObject({
         code: "no-speech",
-        message: "Failed to get final transcript",
+        message: "Stopped before any speech was received",
       });
 
       await vi.runAllTimersAsync();
@@ -194,9 +200,10 @@ describe("SpeechRecognitionService", () => {
       expect(abortSpy).toHaveBeenCalledTimes(1);
       expect(stopSpy).not.toHaveBeenCalled();
 
-      const listenRejection = expect(listenPromise).rejects.toThrow(
-        "Speech recognition aborted",
-      );
+      const listenRejection = expect(listenPromise).rejects.toMatchObject({
+        code: "not-allowed",
+        message: "Refused permission to use the microphone",
+      });
 
       await vi.runAllTimersAsync();
       await stopPromise;
