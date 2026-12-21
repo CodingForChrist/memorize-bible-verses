@@ -290,4 +290,92 @@ describe("SpeechRecognitionService", () => {
       expect(speechRecognitionService.state).toBe(DESTROYED);
     });
   });
+
+  describe("watchdog timeouts", () => {
+    test("should abort and reject when startup times out waiting for microphone access", async () => {
+      vi.spyOn(SpeechRecognitionMock.prototype, "start").mockImplementation(
+        () => {},
+      );
+
+      const listenPromise = speechRecognitionService.listen();
+      const recognitionInstance = TrackedSpeechRecognitionMock.latestInstance!;
+      const abortSpy = vi.spyOn(recognitionInstance, "abort");
+
+      expect(speechRecognitionService.state).toBe(
+        WAITING_FOR_MICROPHONE_ACCESS,
+      );
+
+      const listenRejection = expect(listenPromise).rejects.toMatchObject({
+        code: "aborted",
+        message: "Speech recognition timed out waiting to start",
+      });
+
+      await vi.advanceTimersByTimeAsync(15_000);
+
+      expect(speechRecognitionService.state).toBe(STOPPING);
+      expect(abortSpy).toHaveBeenCalledTimes(1);
+
+      await vi.runAllTimersAsync();
+      await listenRejection;
+
+      expect(speechRecognitionService.state).toBe(REJECTED);
+      expect(speechRecognitionService.hasActiveSession).toBe(false);
+    });
+
+    test("should abort and reject when waiting for first speech input stalls", async () => {
+      const listenPromise = speechRecognitionService.listen();
+      const recognitionInstance = TrackedSpeechRecognitionMock.latestInstance!;
+      const abortSpy = vi.spyOn(recognitionInstance, "abort");
+
+      expect(speechRecognitionService.state).toBe(
+        WAITING_FOR_FIRST_SPEECH_INPUT,
+      );
+
+      const listenRejection = expect(listenPromise).rejects.toMatchObject({
+        code: "aborted",
+        message: "Speech recognition stalled due to inactivity",
+      });
+
+      await vi.advanceTimersByTimeAsync(10_000);
+
+      expect(speechRecognitionService.state).toBe(STOPPING);
+      expect(abortSpy).toHaveBeenCalledTimes(1);
+
+      await vi.runAllTimersAsync();
+      await listenRejection;
+
+      expect(speechRecognitionService.state).toBe(REJECTED);
+      expect(speechRecognitionService.hasActiveSession).toBe(false);
+    });
+
+    test("should reset inactivity timeout on speech results and abort if listening stalls", async () => {
+      const listenPromise = speechRecognitionService.listen();
+      const recognitionInstance = TrackedSpeechRecognitionMock.latestInstance!;
+      const abortSpy = vi.spyOn(recognitionInstance, "abort");
+
+      await vi.advanceTimersByTimeAsync(9000);
+      recognitionInstance.say("Romans 3:23");
+      expect(speechRecognitionService.state).toBe(LISTENING);
+
+      await vi.advanceTimersByTimeAsync(9000);
+      expect(speechRecognitionService.state).toBe(LISTENING);
+      expect(abortSpy).not.toHaveBeenCalled();
+
+      const listenRejection = expect(listenPromise).rejects.toMatchObject({
+        code: "aborted",
+        message: "Speech recognition stalled due to inactivity",
+      });
+
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(speechRecognitionService.state).toBe(STOPPING);
+      expect(abortSpy).toHaveBeenCalledTimes(1);
+
+      await vi.runAllTimersAsync();
+      await listenRejection;
+
+      expect(speechRecognitionService.state).toBe(REJECTED);
+      expect(speechRecognitionService.hasActiveSession).toBe(false);
+    });
+  });
 });
