@@ -1,20 +1,21 @@
 import {
   SPEECH_RECOGNITION_STATE,
+  SpeechRecognitionError,
   type SpeechRecognitionState,
-} from "./speech-recognition-constants";
-import { SpeechRecognitionError } from "./speech-recognition-error";
-import { isAndroid } from "./speech-recognition-platform";
+} from "./speech-recognition-types";
 
 type FormatTranscriptFromResultsOptions = {
   results: SpeechRecognitionResultList;
   state: SpeechRecognitionState;
   transcriptHistory: readonly string[];
+  deduplicateChunks?: boolean;
 };
 
 type ResolveFinalTranscriptOptions = {
   lastResult?: SpeechRecognitionResultList;
   state: SpeechRecognitionState;
   transcriptHistory: readonly string[];
+  deduplicateChunks?: boolean;
 };
 
 type ResolveFinalTranscriptOutcome =
@@ -24,6 +25,7 @@ export function formatTranscriptFromResults({
   results,
   state,
   transcriptHistory,
+  deduplicateChunks = false,
 }: FormatTranscriptFromResultsOptions) {
   let transcriptArray: string[] = [];
 
@@ -31,14 +33,14 @@ export function formatTranscriptFromResults({
     const { confidence, transcript } = result[0];
 
     // Attempt to avoid duplicate phrases on Android Chrome
-    if (confidence === 0 && isAndroid()) {
+    if (confidence === 0 && deduplicateChunks) {
       continue;
     }
 
     transcriptArray.push(transcript.trim());
   }
 
-  if (isAndroid()) {
+  if (deduplicateChunks) {
     const isDuplicateStoppingChunk =
       state === SPEECH_RECOGNITION_STATE.STOPPING &&
       Boolean(transcriptArray[0]) &&
@@ -56,8 +58,13 @@ export function resolveFinalTranscript({
   lastResult,
   state,
   transcriptHistory,
+  deduplicateChunks = false,
 }: ResolveFinalTranscriptOptions): ResolveFinalTranscriptOutcome {
   if (!lastResult) {
+    if (transcriptHistory.length > 0) {
+      return { ok: true, transcript: transcriptHistory.join(" ") };
+    }
+
     return {
       ok: false,
       error: new SpeechRecognitionError({
@@ -72,6 +79,7 @@ export function resolveFinalTranscript({
       results: lastResult,
       state,
       transcriptHistory,
+      deduplicateChunks,
     });
     return { ok: true, transcript };
   } catch (error) {

@@ -95,12 +95,7 @@ export class ReciteBibleVerse extends LitElement {
   constructor() {
     super();
 
-    try {
-      this.speechRecognitionService = new SpeechRecognitionService();
-    } catch (error) {
-      this.speechRecognitionState = SPEECH_RECOGNITION_STATE.REJECTED;
-      console.error("Unable to use the SpeechRecognition API", error);
-    }
+    this.speechRecognitionService = new SpeechRecognitionService();
 
     this.handleSpeechRecognitionStateEvent =
       this.handleSpeechRecognitionStateEvent.bind(this);
@@ -133,6 +128,7 @@ export class ReciteBibleVerse extends LitElement {
   async #handleRecordButtonClick() {
     // reset state
     this.transcript = "";
+    this.speechRecognitionError = undefined;
     this.speechRecognitionState = SPEECH_RECOGNITION_STATE.INITIAL;
 
     if (window.scrollY < 200) {
@@ -152,8 +148,9 @@ export class ReciteBibleVerse extends LitElement {
     } catch (error) {
       if (error instanceof SpeechRecognitionError) {
         this.speechRecognitionError = error;
+      } else {
+        console.error("Unexpected speech recognition error", error);
       }
-      throw error;
     }
   }
 

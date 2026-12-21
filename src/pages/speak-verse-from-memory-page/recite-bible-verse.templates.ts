@@ -93,8 +93,10 @@ const STATE_VIEW_CONFIG: Record<SpeechRecognitionState, StateViewConfig> = {
   [REJECTED]: {
     alert: {
       type: "danger",
-      message: (error) =>
-        `Failed to use microphone input.${error ? ` (Error code: ${error.code})` : ""}`,
+      message: (error) => {
+        const baseMessage = `Failed to use microphone input.${error ? ` (Error code: ${error.code})` : ""}`;
+        return error?.hint ? `${baseMessage} ${error.hint}` : baseMessage;
+      },
     },
     button: { action: "record", label: "Try Recording Again" },
   },

@@ -1,4 +1,4 @@
-import { SpeechRecognitionError } from "./speech-recognition-error";
+import { SpeechRecognitionError } from "./speech-recognition-types";
 
 type PendingOutcome =
   | { status: "resolved"; transcript: string }
@@ -18,10 +18,12 @@ export class SpeechRecognitionDeferred {
   }
 
   deferResolve(transcript: string) {
+    if (this.#pending) return;
     this.#pending = { status: "resolved", transcript };
   }
 
   deferReject(error: Error) {
+    if (this.#pending) return;
     this.#pending = { status: "rejected", error };
   }
 

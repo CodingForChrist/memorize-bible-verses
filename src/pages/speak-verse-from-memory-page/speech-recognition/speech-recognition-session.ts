@@ -1,12 +1,19 @@
 import { logger } from "../../../services/logger";
-import { getSpeechRecognitionConstructor } from "./speech-recognition-platform";
+import {
+  DEFAULT_TEARDOWN_COOLDOWN_MS,
+  getSpeechRecognitionConstructor,
+} from "./speech-recognition-platform";
 
-const TEARDOWN_COOLDOWN_MS = 500;
 const TEARDOWN_FALLBACK_TIMEOUT_MS = 1500;
+
+export type SpeechRecognitionSessionOptions = {
+  teardownCooldownMs?: number;
+};
 
 export type SessionHandlers = {
   onStart: () => void;
-  onActivity?: () => void;
+  onActivity?: (eventName: string) => void;
+  onNoMatch?: () => void;
   onResult: (event: SpeechRecognitionEvent) => void;
   onError: (event: SpeechRecognitionErrorEvent) => void;
   onEnd: () => void;
@@ -16,7 +23,14 @@ export class SpeechRecognitionSession {
   #recognition?: SpeechRecognition;
   #abortController?: AbortController;
   #teardownPromise?: Promise<void>;
+  #finishTeardown?: () => void;
+  #teardownCooldownMs: number;
   #isAborting = false;
+
+  constructor(options: SpeechRecognitionSessionOptions = {}) {
+    this.#teardownCooldownMs =
+      options.teardownCooldownMs ?? DEFAULT_TEARDOWN_COOLDOWN_MS;
+  }
 
   get isAborting(): boolean {
     return this.#isAborting;
@@ -55,13 +69,29 @@ export class SpeechRecognitionSession {
     );
 
     if (handlers.onActivity) {
-      const handleActivity = () => {
-        if (this.#recognition === recognition) handlers.onActivity?.();
-      };
+      for (const eventName of ["audiostart", "soundstart", "speechstart"]) {
+        recognition.addEventListener(
+          eventName,
+          () => {
+            if (this.#recognition === recognition) {
+              handlers.onActivity?.(eventName);
+            }
+          },
+          { signal },
+        );
+      }
+    }
 
-      recognition.addEventListener("audiostart", handleActivity, { signal });
-      recognition.addEventListener("soundstart", handleActivity, { signal });
-      recognition.addEventListener("speechstart", handleActivity, { signal });
+    if (handlers.onNoMatch) {
+      recognition.addEventListener(
+        "nomatch",
+        () => {
+          if (this.#recognition === recognition) {
+            handlers.onNoMatch?.();
+          }
+        },
+        { signal },
+      );
     }
 
     recognition.addEventListener(
@@ -100,41 +130,6 @@ export class SpeechRecognitionSession {
     this.#recognition?.start();
   }
 
-  async resetAudioSession() {
-    const getUserMedia = navigator.mediaDevices?.getUserMedia?.bind(
-      navigator.mediaDevices,
-    );
-    if (!getUserMedia) {
-      return;
-    }
-
-    logger.info({
-      message: "Resetting audio session via getUserMedia before retry",
-    });
-
-    let stream: MediaStream | undefined;
-    try {
-      stream = await getUserMedia({ audio: true });
-    } catch (error) {
-      logger.warn({
-        message: "Failed to reset audio session via getUserMedia",
-        payload: {
-          errorName: error instanceof Error ? error.name : undefined,
-          errorMessage: error instanceof Error ? error.message : String(error),
-        },
-      });
-    } finally {
-      if (stream) {
-        for (const track of stream.getTracks()) {
-          track.stop();
-        }
-        logger.info({
-          message: "Stopped getUserMedia tracks after audio session reset",
-        });
-      }
-    }
-  }
-
   cleanup() {
     logger.debug({
       message: "speech-recognition-service cleanup",
@@ -151,6 +146,17 @@ export class SpeechRecognitionSession {
 
   teardown(action: "stop" | "abort") {
     if (this.#teardownPromise) {
+      if (action === "abort" && !this.#isAborting) {
+        this.#isAborting = true;
+        const current = this.#recognition;
+        if (current) {
+          try {
+            current.abort();
+          } catch {
+            this.#finishTeardown?.();
+          }
+        }
+      }
       return this.#teardownPromise;
     }
 
@@ -167,7 +173,9 @@ export class SpeechRecognitionSession {
       const finish = () => {
         if (isSettled) return;
         isSettled = true;
+        this.#finishTeardown = undefined;
         clearTimeout(fallbackTimer);
+        current.removeEventListener("end", finish);
 
         this.cleanup();
 
@@ -175,9 +183,10 @@ export class SpeechRecognitionSession {
           this.#isAborting = false;
           this.#teardownPromise = undefined;
           resolve();
-        }, TEARDOWN_COOLDOWN_MS);
+        }, this.#teardownCooldownMs);
       };
 
+      this.#finishTeardown = finish;
       const fallbackTimer = setTimeout(finish, TEARDOWN_FALLBACK_TIMEOUT_MS);
       current.addEventListener("end", finish, { once: true });
 

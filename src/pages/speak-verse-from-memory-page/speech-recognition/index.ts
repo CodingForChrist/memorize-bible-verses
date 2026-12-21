@@ -3,8 +3,7 @@ export { SpeechRecognitionService } from "./speech-recognition-service";
 export {
   SPEECH_RECOGNITION_STATE,
   SPEECH_RECOGNITION_CUSTOM_EVENT,
-} from "./speech-recognition-constants";
+  SpeechRecognitionError,
+} from "./speech-recognition-types";
 
-export { SpeechRecognitionError } from "./speech-recognition-error";
-
-export type { SpeechRecognitionState } from "./speech-recognition-constants";
+export type { SpeechRecognitionState } from "./speech-recognition-types";

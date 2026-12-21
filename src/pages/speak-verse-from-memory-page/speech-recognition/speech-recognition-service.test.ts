@@ -2,7 +2,8 @@ import { describe, expect, test, beforeEach, afterEach, vi } from "vitest";
 import { SpeechRecognition as SpeechRecognitionMock } from "corti";
 
 import { SpeechRecognitionService } from "./speech-recognition-service";
-import { SPEECH_RECOGNITION_STATE } from "./speech-recognition-constants";
+import { SPEECH_RECOGNITION_STATE } from "./speech-recognition-types";
+import type { SpeechPlatformPolicy } from "./speech-recognition-platform";
 
 const {
   WAITING_FOR_MICROPHONE_ACCESS,
@@ -16,11 +17,84 @@ const {
 
 class TrackedSpeechRecognitionMock extends SpeechRecognitionMock {
   static latestInstance?: TrackedSpeechRecognitionMock;
+  #listeners = new Map<string, Set<EventListener>>();
 
   constructor() {
     super();
     TrackedSpeechRecognitionMock.latestInstance = this;
   }
+
+  override addEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | AddEventListenerOptions,
+  ) {
+    super.addEventListener(type, listener, options);
+
+    if (typeof listener !== "function") {
+      return;
+    }
+
+    const listeners = this.#listeners.get(type) ?? new Set<EventListener>();
+    listeners.add(listener);
+    this.#listeners.set(type, listeners);
+
+    if (options && typeof options === "object" && options.signal) {
+      options.signal.addEventListener(
+        "abort",
+        () => {
+          listeners.delete(listener);
+        },
+        { once: true },
+      );
+    }
+  }
+
+  override removeEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | EventListenerOptions,
+  ) {
+    super.removeEventListener(type, listener, options);
+
+    if (typeof listener === "function") {
+      this.#listeners.get(type)?.delete(listener);
+    }
+  }
+
+  dispatchEvent(event: Event) {
+    const listeners = this.#listeners.get(event.type);
+    if (!listeners) {
+      return true;
+    }
+
+    for (const listener of listeners) {
+      listener.call(this, event);
+    }
+    return true;
+  }
+}
+
+function createServiceWithReloadHintPolicy(
+  shouldSuggestReloadOnFirstSpeechTimeout: boolean,
+): SpeechRecognitionService {
+  const platformPolicy: SpeechPlatformPolicy = {
+    autoRestartOnEnd: false,
+    deduplicateChunks: false,
+    shouldSuggestReloadOnFirstSpeechTimeout,
+    teardownCooldownMs: 500,
+  };
+  return new SpeechRecognitionService({ platformPolicy });
+}
+
+function createAndroidService(): SpeechRecognitionService {
+  const platformPolicy: SpeechPlatformPolicy = {
+    autoRestartOnEnd: true,
+    deduplicateChunks: true,
+    shouldSuggestReloadOnFirstSpeechTimeout: false,
+    teardownCooldownMs: 500,
+  };
+  return new SpeechRecognitionService({ platformPolicy });
 }
 
 describe("SpeechRecognitionService", () => {
@@ -379,182 +453,206 @@ describe("SpeechRecognitionService", () => {
     });
   });
 
-  describe("iOS/iPadOS audio session reset on retry", () => {
-    const originalUserAgent = navigator.userAgent;
-    const originalMaxTouchPoints = navigator.maxTouchPoints;
-    const originalMediaDevices = navigator.mediaDevices;
+  describe("iOS/iPadOS first-speech timeout reload hint", () => {
+    test("should include a reload hint when a retry times out waiting for first speech input on iOS/iPadOS", async () => {
+      const service = createServiceWithReloadHintPolicy(true);
 
-    const setIPadOS = (isEnabled: boolean) => {
-      Object.defineProperties(navigator, {
-        userAgent: {
-          get: () =>
-            isEnabled
-              ? "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"
-              : originalUserAgent,
-          configurable: true,
-        },
-        maxTouchPoints: {
-          get: () => (isEnabled ? 5 : originalMaxTouchPoints),
-          configurable: true,
-        },
-      });
-    };
-
-    const mockMediaDevices = (getUserMedia: ReturnType<typeof vi.fn>) => {
-      Object.defineProperty(navigator, "mediaDevices", {
-        value: { getUserMedia },
-        configurable: true,
-      });
-    };
-
-    afterEach(() => {
-      Object.defineProperties(navigator, {
-        userAgent: {
-          get: () => originalUserAgent,
-          configurable: true,
-        },
-        maxTouchPoints: {
-          get: () => originalMaxTouchPoints,
-          configurable: true,
-        },
-        mediaDevices: {
-          value: originalMediaDevices,
-          configurable: true,
-        },
-      });
-    });
-
-    test("should reset audio session via getUserMedia on retry attempts on iPadOS and stop tracks", async () => {
-      setIPadOS(true);
-      const stopTrack = vi.fn();
-      const getUserMedia = vi.fn().mockResolvedValue({
-        getTracks: () => [{ stop: stopTrack }],
-      });
-      mockMediaDevices(getUserMedia);
-
-      // Attempt 1 should NOT call getUserMedia
-      const firstListen = speechRecognitionService.listen();
-      const firstInstance = TrackedSpeechRecognitionMock.latestInstance!;
-      firstInstance.say("Romans 3:23");
-      const firstStop = speechRecognitionService.stop();
-      await vi.runAllTimersAsync();
-      await firstStop;
-      await firstListen;
-
-      expect(getUserMedia).not.toHaveBeenCalled();
-
-      // Attempt 2 SHOULD call getUserMedia, stop tracks, then start a fresh instance
-      TrackedSpeechRecognitionMock.latestInstance = undefined;
-      const secondListen = speechRecognitionService.listen();
-      await Promise.resolve();
-      await Promise.resolve();
-
-      expect(getUserMedia).toHaveBeenCalledTimes(1);
-      expect(getUserMedia).toHaveBeenCalledWith({ audio: true });
-      expect(stopTrack).toHaveBeenCalledTimes(1);
-      expect(TrackedSpeechRecognitionMock.latestInstance).toBeDefined();
-      expect(TrackedSpeechRecognitionMock.latestInstance).not.toBe(
-        firstInstance,
-      );
-
-      const abortPromise = speechRecognitionService.abort();
-      const secondRejection = expect(secondListen).rejects.toThrow(
-        "Speech recognition aborted",
-      );
-      await vi.runAllTimersAsync();
-      await Promise.all([abortPromise, secondRejection]);
-    });
-
-    test("should still start recognition if getUserMedia fails on retry", async () => {
-      setIPadOS(true);
-      const getUserMedia = vi
-        .fn()
-        .mockRejectedValue(new Error("Permission denied"));
-      mockMediaDevices(getUserMedia);
-
-      const firstListen = speechRecognitionService.listen();
+      // Complete attempt 1 normally
+      const firstListen = service.listen();
       TrackedSpeechRecognitionMock.latestInstance!.say("Romans 3:23");
-      const firstStop = speechRecognitionService.stop();
+      const firstStop = service.stop();
       await vi.runAllTimersAsync();
       await firstStop;
       await firstListen;
 
-      TrackedSpeechRecognitionMock.latestInstance = undefined;
-      const secondListen = speechRecognitionService.listen();
-      await Promise.resolve();
-      await Promise.resolve();
+      // Attempt 2 stalls in WAITING_FOR_FIRST_SPEECH_INPUT
+      const secondListen = service.listen();
+      expect(service.state).toBe(WAITING_FOR_FIRST_SPEECH_INPUT);
 
-      expect(getUserMedia).toHaveBeenCalledTimes(1);
-      expect(TrackedSpeechRecognitionMock.latestInstance).toBeDefined();
-      expect(speechRecognitionService.state).toBe(
-        WAITING_FOR_FIRST_SPEECH_INPUT,
-      );
-
-      const abortPromise = speechRecognitionService.abort();
-      const secondRejection = expect(secondListen).rejects.toThrow(
-        "Speech recognition aborted",
-      );
-      await vi.runAllTimersAsync();
-      await Promise.all([abortPromise, secondRejection]);
-    });
-
-    test("should not start recognition if stop() is called while getUserMedia is pending", async () => {
-      setIPadOS(true);
-      let resolveMedia!: (stream: {
-        getTracks: () => { stop: () => void }[];
-      }) => void;
-      const getUserMedia = vi.fn(
-        () =>
-          new Promise<{ getTracks: () => { stop: () => void }[] }>(
-            (resolve) => {
-              resolveMedia = resolve;
-            },
-          ),
-      );
-      mockMediaDevices(getUserMedia);
-
-      const firstListen = speechRecognitionService.listen();
-      TrackedSpeechRecognitionMock.latestInstance!.say("Romans 3:23");
-      const firstStop = speechRecognitionService.stop();
-      await vi.runAllTimersAsync();
-      await firstStop;
-      await firstListen;
-
-      TrackedSpeechRecognitionMock.latestInstance = undefined;
-      const secondListen = speechRecognitionService.listen();
-      expect(speechRecognitionService.state).toBe(
-        WAITING_FOR_MICROPHONE_ACCESS,
-      );
-
-      const secondStop = speechRecognitionService.stop();
       const secondRejection = expect(secondListen).rejects.toMatchObject({
-        code: "not-allowed",
+        code: "aborted",
+        message: "Speech recognition stalled due to inactivity",
+        hint: "Speech recognition may stop responding after the first recording on iOS/iPadOS. Please reload the page and try again.",
       });
 
-      const stopTrack = vi.fn();
-      resolveMedia({ getTracks: () => [{ stop: stopTrack }] });
+      await vi.advanceTimersByTimeAsync(10_000);
       await vi.runAllTimersAsync();
-      await Promise.all([secondStop, secondRejection]);
+      await secondRejection;
 
-      expect(stopTrack).toHaveBeenCalledTimes(1);
-      expect(TrackedSpeechRecognitionMock.latestInstance).toBeUndefined();
+      expect(service.state).toBe(REJECTED);
+      await service.destroy();
+    });
+
+    test("should not include a reload hint on the first attempt timeout", async () => {
+      const service = createServiceWithReloadHintPolicy(true);
+
+      const listenPromise = service.listen();
+      expect(service.state).toBe(WAITING_FOR_FIRST_SPEECH_INPUT);
+
+      const rejection = expect(listenPromise).rejects.toMatchObject({
+        code: "aborted",
+        message: "Speech recognition stalled due to inactivity",
+        hint: undefined,
+      });
+
+      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.runAllTimersAsync();
+      await rejection;
+
+      await service.destroy();
+    });
+
+    test("should not include a reload hint when the policy flag is disabled", async () => {
+      const service = createServiceWithReloadHintPolicy(false);
+
+      const firstListen = service.listen();
+      TrackedSpeechRecognitionMock.latestInstance!.say("Romans 3:23");
+      const firstStop = service.stop();
+      await vi.runAllTimersAsync();
+      await firstStop;
+      await firstListen;
+
+      const secondListen = service.listen();
+      const secondRejection = expect(secondListen).rejects.toMatchObject({
+        code: "aborted",
+        message: "Speech recognition stalled due to inactivity",
+        hint: undefined,
+      });
+
+      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.runAllTimersAsync();
+      await secondRejection;
+
+      await service.destroy();
+    });
+  });
+
+  describe("state guards and lifecycle edge cases", () => {
+    test("should reject with in-use when listen() is called while already active", async () => {
+      const firstListen = speechRecognitionService.listen();
+
+      await expect(speechRecognitionService.listen()).rejects.toMatchObject({
+        code: "in-use",
+      });
+
+      const abortPromise = speechRecognitionService.abort();
+      const firstRejection = expect(firstListen).rejects.toThrow(
+        "Speech recognition aborted",
+      );
+      await vi.runAllTimersAsync();
+      await Promise.all([abortPromise, firstRejection]);
+    });
+
+    test("should reject with destroyed when listen() is called after destroy()", async () => {
+      await speechRecognitionService.destroy();
+
+      await expect(speechRecognitionService.listen()).rejects.toMatchObject({
+        code: "destroyed",
+      });
+    });
+
+    test("should defer rejection when an error event arrives during STOPPING", async () => {
+      vi.spyOn(SpeechRecognitionMock.prototype, "stop").mockImplementation(
+        () => {},
+      );
+
+      const listenPromise = speechRecognitionService.listen();
+      const recognitionInstance = TrackedSpeechRecognitionMock.latestInstance!;
+      recognitionInstance.say("Romans 3:23");
+
+      const stopPromise = speechRecognitionService.stop();
+      expect(speechRecognitionService.state).toBe(STOPPING);
+
+      const errorEvent = new Event("error") as SpeechRecognitionErrorEvent;
+      Object.defineProperties(errorEvent, {
+        error: { value: "network" },
+        message: { value: "Network error" },
+      });
+      recognitionInstance.dispatchEvent(errorEvent);
+
+      // Should stay in STOPPING until teardown finishes
+      expect(speechRecognitionService.state).toBe(STOPPING);
+
+      const listenRejection = expect(listenPromise).rejects.toMatchObject({
+        code: "network",
+        message: "Network error",
+      });
+
+      await vi.runAllTimersAsync();
+      await Promise.all([stopPromise, listenRejection]);
+
       expect(speechRecognitionService.state).toBe(REJECTED);
     });
 
-    test("should not call getUserMedia on non-iOS platforms", async () => {
-      setIPadOS(false);
-      const getUserMedia = vi.fn();
-      mockMediaDevices(getUserMedia);
+    test("should escalate stop() teardown to abort() when destroy() is called while STOPPING", async () => {
+      vi.spyOn(SpeechRecognitionMock.prototype, "stop").mockImplementation(
+        () => {},
+      );
 
+      const listenPromise = speechRecognitionService.listen();
+      const recognitionInstance = TrackedSpeechRecognitionMock.latestInstance!;
+      recognitionInstance.say("Romans 3:23");
+
+      const abortSpy = vi.spyOn(recognitionInstance, "abort");
+      const stopPromise = speechRecognitionService.stop();
+      expect(speechRecognitionService.state).toBe(STOPPING);
+
+      const listenRejection = expect(listenPromise).rejects.toMatchObject({
+        code: "aborted",
+        message: "Speech recognition service destroyed",
+      });
+
+      const destroyPromise = speechRecognitionService.destroy();
+      expect(speechRecognitionService.state).toBe(DESTROYED);
+      expect(abortSpy).toHaveBeenCalledTimes(1);
+
+      await vi.runAllTimersAsync();
+      await Promise.all([stopPromise, destroyPromise, listenRejection]);
+
+      expect(speechRecognitionService.state).toBe(DESTROYED);
+      expect(speechRecognitionService.hasActiveSession).toBe(false);
+    });
+
+    test("should clear diagnostics across failed sessions and record activity/nomatch events", async () => {
+      const firstListen = speechRecognitionService.listen();
+      const firstInstance = TrackedSpeechRecognitionMock.latestInstance!;
+      firstInstance.dispatchEvent(new Event("audiostart"));
+      firstInstance.dispatchEvent(new Event("nomatch"));
+
+      const reportDuringFirst = JSON.parse(
+        speechRecognitionService.getEventsReport(),
+      ) as { events: { eventName: string }[] };
+      expect(reportDuringFirst.events.map((event) => event.eventName)).toEqual([
+        "start",
+        "soundstart",
+        "audiostart",
+        "nomatch",
+      ]);
+
+      const abortPromise = speechRecognitionService.abort();
+      const firstRejection = expect(firstListen).rejects.toThrow(
+        "Speech recognition aborted",
+      );
+      await vi.runAllTimersAsync();
+      await Promise.all([abortPromise, firstRejection]);
+
+      const reportAfterAbort = JSON.parse(
+        speechRecognitionService.getEventsReport(),
+      ) as { events: { eventName: string }[] };
+      expect(reportAfterAbort.events).toEqual([]);
+    });
+
+    test("should reset finalTranscript to undefined when starting a new listen()", async () => {
       const firstListen = speechRecognitionService.listen();
       TrackedSpeechRecognitionMock.latestInstance!.say("Romans 3:23");
       const firstStop = speechRecognitionService.stop();
       await vi.runAllTimersAsync();
       await firstStop;
       await firstListen;
+      expect(speechRecognitionService.finalTranscript).toBe("Romans 3:23");
 
       const secondListen = speechRecognitionService.listen();
-      expect(getUserMedia).not.toHaveBeenCalled();
+      expect(speechRecognitionService.finalTranscript).toBeUndefined();
 
       const abortPromise = speechRecognitionService.abort();
       const secondRejection = expect(secondListen).rejects.toThrow(
@@ -562,6 +660,78 @@ describe("SpeechRecognitionService", () => {
       );
       await vi.runAllTimersAsync();
       await Promise.all([abortPromise, secondRejection]);
+    });
+  });
+
+  describe("Android auto-restart safety", () => {
+    test("should restart on premature end and preserve transcript without duplicating stale results", async () => {
+      const service = createAndroidService();
+      const listenPromise = service.listen();
+      const recognitionInstance = TrackedSpeechRecognitionMock.latestInstance!;
+      const startSpy = vi
+        .spyOn(recognitionInstance, "start")
+        .mockImplementation(() => {});
+
+      recognitionInstance.say("Romans 3:23 for all have sinned");
+      recognitionInstance.dispatchEvent(new Event("end"));
+
+      expect(startSpy).toHaveBeenCalledTimes(1);
+      expect(service.state).toBe(LISTENING);
+
+      // Stop immediately with no new results after restart
+      const stopPromise = service.stop();
+      await vi.runAllTimersAsync();
+      await stopPromise;
+
+      await expect(listenPromise).resolves.toBe(
+        "Romans 3:23 for all have sinned",
+      );
+      await service.destroy();
+    });
+
+    test("should reject cleanly if restart() throws synchronously", async () => {
+      const service = createAndroidService();
+      const listenPromise = service.listen();
+      const recognitionInstance = TrackedSpeechRecognitionMock.latestInstance!;
+
+      vi.spyOn(recognitionInstance, "start").mockImplementation(() => {
+        throw new Error("InvalidStateError");
+      });
+
+      recognitionInstance.dispatchEvent(new Event("end"));
+
+      await expect(listenPromise).rejects.toMatchObject({
+        code: "aborted",
+        message: "Failed to restart speech recognition",
+      });
+      expect(service.state).toBe(REJECTED);
+      expect(service.hasActiveSession).toBe(false);
+      await service.destroy();
+    });
+
+    test("should reject after exceeding max Android auto-restarts", async () => {
+      const service = createAndroidService();
+      const listenPromise = service.listen();
+      const recognitionInstance = TrackedSpeechRecognitionMock.latestInstance!;
+      const startSpy = vi
+        .spyOn(recognitionInstance, "start")
+        .mockImplementation(() => {});
+
+      for (let index = 0; index < 5; index += 1) {
+        recognitionInstance.dispatchEvent(new Event("end"));
+      }
+      expect(startSpy).toHaveBeenCalledTimes(5);
+      expect(service.state).toBe(WAITING_FOR_FIRST_SPEECH_INPUT);
+
+      recognitionInstance.dispatchEvent(new Event("end"));
+
+      await expect(listenPromise).rejects.toMatchObject({
+        code: "aborted",
+        message: "Speech recognition stopped unexpectedly",
+      });
+      expect(startSpy).toHaveBeenCalledTimes(5);
+      expect(service.state).toBe(REJECTED);
+      await service.destroy();
     });
   });
 });
