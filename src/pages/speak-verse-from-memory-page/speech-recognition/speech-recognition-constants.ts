@@ -1,6 +1,7 @@
 export const SPEECH_RECOGNITION_STATE = {
   INITIAL: "initial",
   WAITING_FOR_MICROPHONE_ACCESS: "waiting-for-microphone-access",
+  WAITING_FOR_FIRST_SPEECH_INPUT: "waiting-for-first-speech-input",
   LISTENING: "listening",
   STOPPING: "stopping",
   RESOLVED: "resolved",

@@ -3,7 +3,10 @@ export type SpeechWatchdogOptions = {
   inactivityTimeoutMs?: number;
 };
 
-const DEFAULT_START_TIMEOUT_MS = 4000;
+// wait for microphone access
+const DEFAULT_START_TIMEOUT_MS = 15_000;
+
+// wait for speech input
 const DEFAULT_INACTIVITY_TIMEOUT_MS = 10_000;
 
 export class SpeechRecognitionWatchdog {

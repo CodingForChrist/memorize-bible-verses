@@ -1,7 +1,5 @@
-import { LitElement, css, html } from "lit";
+import { LitElement, css, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import { choose } from "lit/directives/choose.js";
-import { ifDefined } from "lit/directives/if-defined.js";
 
 import { CUSTOM_EVENT } from "../../constants";
 
@@ -14,6 +12,7 @@ import {
 } from "./speech-recognition";
 import { autoCorrectSpeechRecognitionInput } from "./auto-correct-spoken-bible-verse";
 import { buttonStyles } from "../../components/shared-styles";
+import { reciteBibleVerseTemplate } from "./recite-bible-verse.templates";
 
 import "./transcript-text";
 import "../../components/alert-message";
@@ -30,8 +29,18 @@ export class ReciteBibleVerse extends LitElement {
         justify-content: space-between;
         height: 100%;
       }
+      alert-message {
+        order: 1;
+      }
+      transcript-text {
+        order: 2;
+      }
       .button-container {
+        order: 3;
         text-align: center;
+      }
+      .button-container.above-transcript {
+        order: 1;
       }
       loading-spinner {
         margin: 0;
@@ -150,162 +159,18 @@ export class ReciteBibleVerse extends LitElement {
 
   render() {
     if (!this.verseReference || !this.verseTextContent) {
-      return;
+      return nothing;
     }
 
-    if (!this.#hasSupportForSpeechRecognition) {
-      return html`
-        <alert-message type="warning">
-          Your browser does not support the Web Speech API. Type in the verse
-          instead.
-        </alert-message>
-        <transcript-text
-          verse-reference=${this.verseReference}
-          transcript=${this.transcript}
-          ?no-speech-recognition-support=${true}
-        >
-        </transcript-text>
-      `;
-    }
-
-    const {
-      INITIAL,
-      LISTENING,
-      WAITING_FOR_MICROPHONE_ACCESS,
-      STOPPING,
-      RESOLVED,
-      REJECTED,
-    } = SPEECH_RECOGNITION_STATE;
-
-    return html` ${choose(this.speechRecognitionState, [
-      [
-        INITIAL,
-        () => html`
-          <div class="button-container">
-            <button
-              type="button"
-              class="secondary"
-              @click=${this.#handleRecordButtonClick}
-            >
-              <span class="circle-icon"></span>
-              <span>Record</span>
-            </button>
-            <transcript-text
-              verse-reference=${ifDefined(this.verseReference)}
-              transcript=${this.transcript}
-            >
-            </transcript-text>
-          </div>
-        `,
-      ],
-      [
-        WAITING_FOR_MICROPHONE_ACCESS,
-        () => html`
-          <alert-message type="warning">
-            Waiting for microphone access
-            <loading-spinner></loading-spinner>
-          </alert-message>
-          <transcript-text
-            verse-reference=${ifDefined(this.verseReference)}
-            transcript=${this.transcript}
-            ?disabled=${true}
-          >
-          </transcript-text>
-          <div class="button-container">
-            <button
-              type="button"
-              class="secondary"
-              @click=${this.#handleStopButtonClick}
-            >
-              <span class="square-icon"></span>
-              <span>Stop</span>
-            </button>
-          </div>
-        `,
-      ],
-      [
-        LISTENING,
-        () => html`
-          <alert-message type="info">
-            Recording in progress
-            <loading-spinner></loading-spinner>
-          </alert-message>
-          <transcript-text
-            verse-reference=${ifDefined(this.verseReference)}
-            transcript=${this.transcript}
-            ?disabled=${true}
-          ></transcript-text>
-          <div class="button-container">
-            <button
-              type="button"
-              class="secondary"
-              @click=${this.#handleStopButtonClick}
-            >
-              <span class="square-icon"></span>
-              <span>Stop</span>
-            </button>
-          </div>
-        `,
-      ],
-      [
-        STOPPING,
-        () => html`
-          <alert-message type="info">
-            Finalizing recording
-            <loading-spinner></loading-spinner>
-          </alert-message>
-
-          <transcript-text
-            verse-reference=${ifDefined(this.verseReference)}
-            transcript=${this.transcript}
-            ?disabled=${true}
-          ></transcript-text>
-        `,
-      ],
-      [
-        RESOLVED,
-        () => html`
-          <alert-message type="success"> Recording complete! </alert-message>
-          <transcript-text
-            verse-reference=${ifDefined(this.verseReference)}
-            transcript=${this.transcript}
-          ></transcript-text>
-          <div class="button-container">
-            <button
-              type="button"
-              class="secondary"
-              @click=${this.#handleRecordButtonClick}
-            >
-              <span class="circle-icon"></span>
-              <span>Try Recording Again</span>
-            </button>
-          </div>
-        `,
-      ],
-      [
-        REJECTED,
-        () => html`
-          <alert-message type="danger">
-            Failed to use microphone input.
-            ${this.speechRecognitionError ? `(Error code: ${this.speechRecognitionError.code})` : ""}
-          </alert-message>
-          <transcript-text
-            verse-reference=${ifDefined(this.verseReference)}
-            transcript=${this.transcript}
-          ></transcript-text>
-          <div class="button-container">
-            <button
-              type="button"
-              class="secondary"
-              @click=${this.#handleRecordButtonClick}
-            >
-              <span class="circle-icon"></span>
-              <span>Try Recording Again</span>
-            </button>
-          </div>
-        `,
-      ],
-    ])}`;
+    return reciteBibleVerseTemplate({
+      verseReference: this.verseReference,
+      transcript: this.transcript,
+      hasSpeechSupport: this.#hasSupportForSpeechRecognition,
+      speechRecognitionState: this.speechRecognitionState,
+      speechRecognitionError: this.speechRecognitionError,
+      onRecord: this.#handleRecordButtonClick,
+      onStop: this.#handleStopButtonClick,
+    });
   }
 
   handleSpeechRecognitionStateEvent(
