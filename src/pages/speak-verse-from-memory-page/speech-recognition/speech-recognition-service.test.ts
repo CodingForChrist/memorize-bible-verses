@@ -525,6 +525,33 @@ describe("SpeechRecognitionService", () => {
 
       await service.destroy();
     });
+
+    test("should include the iOS/iPadOS bug hint when stop() is called before any speech on a retry", async () => {
+      const service = createServiceWithReloadHintPolicy(true);
+
+      const firstListen = service.listen();
+      TrackedSpeechRecognitionMock.latestInstance!.say("Romans 3:23");
+      const firstStop = service.stop();
+      await vi.runAllTimersAsync();
+      await firstStop;
+      await firstListen;
+
+      const secondListen = service.listen();
+      expect(service.state).toBe(WAITING_FOR_FIRST_SPEECH_INPUT);
+
+      const secondStop = service.stop();
+      const secondRejection = expect(secondListen).rejects.toMatchObject({
+        code: "no-speech",
+        message: "Stopped before any speech was received",
+        hint: "Due to a known bug in iOS/iPadOS, the microphone stops working after the first recording. Please type in the verse below instead.",
+      });
+
+      await vi.runAllTimersAsync();
+      await Promise.all([secondStop, secondRejection]);
+
+      expect(service.state).toBe(REJECTED);
+      await service.destroy();
+    });
   });
 
   describe("state guards and lifecycle edge cases", () => {

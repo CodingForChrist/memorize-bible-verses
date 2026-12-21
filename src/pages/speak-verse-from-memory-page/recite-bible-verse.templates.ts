@@ -69,6 +69,13 @@ function getRejectedAlertContent(error?: SpeechRecognitionError): AlertContent {
       };
     }
     case "no-speech": {
+      if (error.hint) {
+        return {
+          type: "danger",
+          message: "Speech recognition stopped responding",
+          description: error.hint,
+        };
+      }
       return {
         type: "warning",
         message: "No speech detected",

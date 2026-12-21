@@ -61,6 +61,8 @@ const VALID_TRANSITIONS: Record<
 };
 
 const MAX_ANDROID_RESTARTS = 5;
+const IOS_RETRY_BUG_HINT =
+  "Due to a known bug in iOS/iPadOS, the microphone stops working after the first recording. Please type in the verse below instead.";
 
 export type SpeechRecognitionServiceOptions = {
   platformPolicy?: SpeechPlatformPolicy;
@@ -159,16 +161,21 @@ export class SpeechRecognitionService extends EventTarget {
     this.#deferred.reject(error);
   }
 
+  #getIOSBugHint() {
+    return this.#platformPolicy.shouldSuggestReloadOnFirstSpeechTimeout &&
+      this.#state === WAITING_FOR_FIRST_SPEECH_INPUT &&
+      this.#completedSessionCount > 0
+      ? IOS_RETRY_BUG_HINT
+      : undefined;
+  }
+
   async #handleWatchdogTimeout(errorMessage: string) {
     if (!this.#isActive() || this.#state === STOPPING) {
       return;
     }
 
     this.#diagnostics.record("error", "watchdog-timeout");
-    const shouldSuggestReload =
-      this.#platformPolicy.shouldSuggestReloadOnFirstSpeechTimeout &&
-      this.#state === WAITING_FOR_FIRST_SPEECH_INPUT &&
-      this.#completedSessionCount > 0;
+    const hint = this.#getIOSBugHint();
 
     logger.error({
       message: "Speech recognition watchdog timeout",
@@ -178,7 +185,7 @@ export class SpeechRecognitionService extends EventTarget {
         completedSessionCount: this.#completedSessionCount,
         shouldSuggestReloadOnFirstSpeechTimeout:
           this.#platformPolicy.shouldSuggestReloadOnFirstSpeechTimeout,
-        shouldSuggestReload,
+        shouldSuggestReload: Boolean(hint),
         userAgent: navigator.userAgent,
         maxTouchPoints: navigator.maxTouchPoints,
       },
@@ -188,9 +195,7 @@ export class SpeechRecognitionService extends EventTarget {
       new SpeechRecognitionError({
         code: "timeout",
         message: errorMessage,
-        hint: shouldSuggestReload
-          ? "Due to a known bug in iOS/iPadOS, the microphone stops working after the first recording. Please type in the verse below instead."
-          : undefined,
+        hint,
       }),
     );
   }
@@ -471,6 +476,7 @@ export class SpeechRecognitionService extends EventTarget {
         new SpeechRecognitionError({
           code: "no-speech",
           message: "Stopped before any speech was received",
+          hint: this.#getIOSBugHint(),
         }),
       );
     }
