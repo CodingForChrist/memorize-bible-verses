@@ -15,7 +15,20 @@ import "./recite-bible-verse";
 import "../verse-text-page-template";
 import "../../components/alert-message";
 
-const { INITIAL, LISTENING, STOPPING } = SPEECH_RECOGNITION_STATE;
+const {
+  INITIAL,
+  WAITING_FOR_MICROPHONE_ACCESS,
+  WAITING_FOR_FIRST_SPEECH_INPUT,
+  LISTENING,
+  STOPPING,
+  RESOLVED,
+} = SPEECH_RECOGNITION_STATE;
+
+const RECORDING_IN_PROGRESS_STATES = new Set<SpeechRecognitionState>([
+  WAITING_FOR_MICROPHONE_ACCESS,
+  WAITING_FOR_FIRST_SPEECH_INPUT,
+  LISTENING,
+]);
 
 @customElement("speak-verse-from-memory-page")
 export class SpeakVerseFromMemoryPage extends BasePage(LitElement) {
@@ -49,6 +62,12 @@ export class SpeakVerseFromMemoryPage extends BasePage(LitElement) {
   @state()
   speechRecognitionState: SpeechRecognitionState = INITIAL;
 
+  @state()
+  hasTranscript: boolean = false;
+
+  @state()
+  isForwardButtonHighlighted: boolean = false;
+
   pageTitle = "Speak";
 
   #handleBackButtonClick() {
@@ -67,14 +86,43 @@ export class SpeakVerseFromMemoryPage extends BasePage(LitElement) {
     event: CustomEventInit<{ state: SpeechRecognitionState }>,
   ) {
     const speechRecognitionState = event.detail?.state;
-    if (speechRecognitionState) {
-      this.speechRecognitionState = speechRecognitionState;
+    if (!speechRecognitionState) {
+      return;
     }
+
+    this.speechRecognitionState = speechRecognitionState;
+
+    if (RECORDING_IN_PROGRESS_STATES.has(speechRecognitionState)) {
+      this.hasTranscript = false;
+      this.isForwardButtonHighlighted = false;
+      return;
+    }
+
+    if (speechRecognitionState !== RESOLVED) {
+      return;
+    }
+
+    this.hasTranscript = true;
+    this.isForwardButtonHighlighted = true;
+  }
+
+  #handleTranscriptInput(event: CustomEventInit<{ hasTranscript: boolean }>) {
+    if (typeof event.detail?.hasTranscript === "boolean") {
+      this.hasTranscript = event.detail.hasTranscript;
+    }
+  }
+
+  #handleRecitedBibleVerseUpdated(
+    event: CustomEventInit<{ recitedBibleVerse: string }>,
+  ) {
+    this.hasTranscript = Boolean(event.detail?.recitedBibleVerse?.trim());
   }
 
   render() {
     return html`
       <verse-text-page-template
+        ?highlight-forward-button=${this.isForwardButtonHighlighted}
+        ?disable-forward-button=${!this.hasTranscript}
         ?should-hide-page-navigation=${
           this.speechRecognitionState === LISTENING ||
           this.speechRecognitionState === STOPPING
@@ -103,6 +151,10 @@ export class SpeakVerseFromMemoryPage extends BasePage(LitElement) {
                 verse-text-content="${ifDefined(this.verseTextContent)}"
                 transcript="${ifDefined(this.recitedBibleVerse)}"
                 @state-change=${this.#handleSpeechRecognitionStateChange}
+                @transcript-input=${this.#handleTranscriptInput}
+                @update-recited-bible-verse=${
+                  this.#handleRecitedBibleVerseUpdated
+                }
               ></recite-bible-verse>
             `,
             () => html`
@@ -122,6 +174,10 @@ export class SpeakVerseFromMemoryPage extends BasePage(LitElement) {
   willUpdate(changedProperties: PropertyValues<this>) {
     if (changedProperties.has("verseReference")) {
       this.pageTitle = `Speak ${this.verseReference ?? ""}`;
+    }
+
+    if (changedProperties.has("recitedBibleVerse")) {
+      this.hasTranscript = Boolean(this.recitedBibleVerse?.trim());
     }
   }
 }

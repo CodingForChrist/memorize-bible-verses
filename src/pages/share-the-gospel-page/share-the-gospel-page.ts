@@ -1,5 +1,5 @@
 import { LitElement, css, html, type PropertyValues } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { customElement, property, state } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 
 import { BasePage } from "../base-page-mixin";
@@ -26,6 +26,9 @@ export class ShareTheGospelPage extends BasePage(LitElement) {
   @property()
   verseReference?: string;
 
+  @state()
+  isForwardButtonHighlighted: boolean = false;
+
   pageTitle = ShareTheGospelPage.defaultPageTitle;
 
   #handleVerseReferenceChange(
@@ -33,11 +36,16 @@ export class ShareTheGospelPage extends BasePage(LitElement) {
   ) {
     const verseReference = event.detail?.verseReference;
 
-    if (!verseReference) {
+    if (!verseReference || verseReference === this.verseReference) {
       return;
     }
 
+    this.isForwardButtonHighlighted = false;
     this.verseReference = verseReference;
+  }
+
+  #handleBibleVerseUpdated() {
+    this.isForwardButtonHighlighted = true;
   }
 
   #handleBackButtonClick() {
@@ -54,6 +62,8 @@ export class ShareTheGospelPage extends BasePage(LitElement) {
   render() {
     return html`
       <verse-text-page-template
+        ?highlight-forward-button=${this.isForwardButtonHighlighted}
+        ?disable-forward-button=${!this.isForwardButtonHighlighted}
         @page-navigation-back-button-click=${this.#handleBackButtonClick}
         @page-navigation-forward-button-click=${this.#handleForwardButtonClick}
       >
@@ -77,6 +87,7 @@ export class ShareTheGospelPage extends BasePage(LitElement) {
           <bible-verse-fetch-result
             verse-reference=${ifDefined(this.verseReference)}
             bible-id=${ifDefined(this.bibleId)}
+            @update-bible-verse=${this.#handleBibleVerseUpdated}
           ></bible-verse-fetch-result>
         </div>
 

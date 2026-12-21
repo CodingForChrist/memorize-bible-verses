@@ -63,6 +63,20 @@ export class TranscriptText extends LitElement {
     }
   }
 
+  #handleInput(event: Event) {
+    this.#fieldSizingContentPolyfill();
+
+    const value = (event.target as HTMLTextAreaElement).value;
+    const hasTranscript = Boolean(value.trim());
+    this.dispatchEvent(
+      new CustomEvent<{ hasTranscript: boolean }>("transcript-input", {
+        detail: { hasTranscript },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
   #handleFocusout(event: FocusEvent) {
     this.transcript = (event.target as HTMLTextAreaElement).value;
     this.#sendEventForRecitedBibleVerse(this.transcript);
@@ -92,7 +106,7 @@ export class TranscriptText extends LitElement {
         ${ref(this.textareaElementReference)}
         placeholder=${ifDefined(this.#placeholderText)}
         .value=${this.transcript}
-        @input=${this.#fieldSizingContentPolyfill}
+        @input=${this.#handleInput}
         @focusout=${this.#handleFocusout}
         ?disabled=${this.disabled}
         style=${styleMap(dynamicStyles)}

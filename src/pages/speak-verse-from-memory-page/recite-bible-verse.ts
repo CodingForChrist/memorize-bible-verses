@@ -29,18 +29,8 @@ export class ReciteBibleVerse extends LitElement {
         justify-content: space-between;
         height: 100%;
       }
-      alert-message {
-        order: 1;
-      }
-      transcript-text {
-        order: 2;
-      }
       .button-container {
-        order: 3;
         text-align: center;
-      }
-      .button-container.above-transcript {
-        order: 1;
       }
       loading-spinner {
         margin: 0;

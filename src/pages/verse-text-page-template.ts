@@ -73,6 +73,27 @@ export class VerseTextPageTemplate extends LitElement {
       .page-navigation button {
         min-width: 6rem;
       }
+      @keyframes forward-button-pulse {
+        0%,
+        100% {
+          box-shadow: 0 0 0 0 rgba(var(--primary-box-shadow-color-rgb), 0.7);
+        }
+        50% {
+          box-shadow: 0 0 0 0.45rem rgba(var(--primary-box-shadow-color-rgb), 0);
+        }
+      }
+      #button-forward.highlight {
+        animation: forward-button-pulse 2.2s ease-in-out 3;
+      }
+      #button-forward.highlight:hover,
+      #button-forward.highlight:disabled {
+        animation: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #button-forward.highlight {
+          animation: none;
+        }
+      }
       .page-navigation.sticky {
         background-color: var(--color-primary-mint-cream);
         border-top: 2px solid rgba(0, 0, 0, 0.2);
@@ -96,6 +117,20 @@ export class VerseTextPageTemplate extends LitElement {
     reflect: true,
   })
   shouldHidePageNavigation: boolean = false;
+
+  @property({
+    type: Boolean,
+    attribute: "highlight-forward-button",
+    reflect: true,
+  })
+  highlightForwardButton: boolean = false;
+
+  @property({
+    type: Boolean,
+    attribute: "disable-forward-button",
+    reflect: true,
+  })
+  disableForwardButton: boolean = false;
 
   @state()
   isPageNavigationSticky: boolean = false;
@@ -170,7 +205,12 @@ export class VerseTextPageTemplate extends LitElement {
           <button
             id="button-forward"
             type="button"
-            class="primary"
+            ?disabled=${this.disableForwardButton}
+            class=${classMap({
+              primary: true,
+              highlight:
+                this.highlightForwardButton && !this.disableForwardButton,
+            })}
             @click=${() =>
               this.dispatchEvent(
                 new Event("page-navigation-forward-button-click"),
