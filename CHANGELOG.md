@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.43.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.42.0...v1.43.0) (2026-12-21)
+
+
+### Features
+
+* improve error message for iOS timeouts ([#496](https://github.com/CodingForChrist/memorize-bible-verses/issues/496)) ([01dab4a](https://github.com/CodingForChrist/memorize-bible-verses/commit/01dab4a21b47c449bfb293a4809be23291777269))
+
 ## [1.42.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.41.2...v1.42.0) (2026-12-21)
 
 
