@@ -16,6 +16,7 @@ export class LoadingSpinner extends LitElement {
       justify-content: center;
     }
     .loading-spinner {
+      box-sizing: border-box;
       height: var(--spinner-height);
       width: var(--spinner-width);
       border: var(--spinner-border-width) solid currentColor;
