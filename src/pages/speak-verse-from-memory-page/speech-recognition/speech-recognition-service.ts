@@ -1,18 +1,21 @@
 import { logger } from "../../../services/logger";
-import {
-  SPEECH_RECOGNITION_CUSTOM_EVENT,
-  SPEECH_RECOGNITION_STATE,
-  type SpeechRecognitionState,
-} from "./speech-recognition-constants";
 import { SpeechRecognitionDeferred } from "./speech-recognition-deferred";
 import { SpeechRecognitionDiagnostics } from "./speech-recognition-diagnostics";
-import { SpeechRecognitionError } from "./speech-recognition-error";
-import { isAndroid, isIOSOrIPadOS } from "./speech-recognition-platform";
+import {
+  getSpeechPlatformPolicy,
+  type SpeechPlatformPolicy,
+} from "./speech-recognition-platform";
 import { SpeechRecognitionSession } from "./speech-recognition-session";
 import {
   formatTranscriptFromResults,
   resolveFinalTranscript,
 } from "./speech-recognition-transcript";
+import {
+  SPEECH_RECOGNITION_CUSTOM_EVENT,
+  SPEECH_RECOGNITION_STATE,
+  SpeechRecognitionError,
+  type SpeechRecognitionState,
+} from "./speech-recognition-types";
 import { SpeechRecognitionWatchdog } from "./speech-recognition-watchdog";
 
 const {
@@ -26,32 +29,67 @@ const {
   DESTROYED,
 } = SPEECH_RECOGNITION_STATE;
 
-const ACTIVE_STATES = new Set<SpeechRecognitionState>([
+const ACTIVE_STATES: ReadonlySet<SpeechRecognitionState> = new Set([
   WAITING_FOR_MICROPHONE_ACCESS,
   WAITING_FOR_FIRST_SPEECH_INPUT,
   LISTENING,
   STOPPING,
 ]);
 
+const VALID_TRANSITIONS: Record<
+  SpeechRecognitionState,
+  ReadonlySet<SpeechRecognitionState>
+> = {
+  [INITIAL]: new Set([WAITING_FOR_MICROPHONE_ACCESS, DESTROYED]),
+  [WAITING_FOR_MICROPHONE_ACCESS]: new Set([
+    WAITING_FOR_FIRST_SPEECH_INPUT,
+    STOPPING,
+    REJECTED,
+    DESTROYED,
+  ]),
+  [WAITING_FOR_FIRST_SPEECH_INPUT]: new Set([
+    LISTENING,
+    STOPPING,
+    REJECTED,
+    DESTROYED,
+  ]),
+  [LISTENING]: new Set([STOPPING, REJECTED, DESTROYED]),
+  [STOPPING]: new Set([RESOLVED, REJECTED, DESTROYED]),
+  [RESOLVED]: new Set([WAITING_FOR_MICROPHONE_ACCESS, DESTROYED]),
+  [REJECTED]: new Set([WAITING_FOR_MICROPHONE_ACCESS, DESTROYED]),
+  [DESTROYED]: new Set(),
+};
+
+const MAX_ANDROID_RESTARTS = 5;
+
+export type SpeechRecognitionServiceOptions = {
+  platformPolicy?: SpeechPlatformPolicy;
+};
+
 export class SpeechRecognitionService extends EventTarget {
   #state: SpeechRecognitionState = INITIAL;
   #interimTranscript = "";
   #transcriptHistory: string[] = [];
   #lastResult?: SpeechRecognitionResultList;
-  #hasStartedBefore = false;
-  #listenAttemptId = 0;
+  #completedSessionCount = 0;
+  #androidRestartCount = 0;
   #visibilityAbortController = new AbortController();
 
+  #platformPolicy: SpeechPlatformPolicy;
   #deferred = new SpeechRecognitionDeferred();
-  #session = new SpeechRecognitionSession();
+  #session: SpeechRecognitionSession;
   #diagnostics = new SpeechRecognitionDiagnostics();
   #watchdog: SpeechRecognitionWatchdog;
 
   finalTranscript?: string;
 
-  constructor() {
+  constructor(options: SpeechRecognitionServiceOptions = {}) {
     super();
 
+    this.#platformPolicy = options.platformPolicy ?? getSpeechPlatformPolicy();
+    this.#session = new SpeechRecognitionSession({
+      teardownCooldownMs: this.#platformPolicy.teardownCooldownMs,
+    });
     this.#watchdog = new SpeechRecognitionWatchdog((errorMessage) =>
       this.#handleWatchdogTimeout(errorMessage),
     );
@@ -68,75 +106,126 @@ export class SpeechRecognitionService extends EventTarget {
   }
 
   #isActive() {
-    return ACTIVE_STATES.has(this.state);
+    return ACTIVE_STATES.has(this.#state);
   }
 
   #isDestroyed() {
-    return this.state === DESTROYED;
+    return this.#state === DESTROYED;
   }
 
-  #resetState() {
+  #transitionTo(nextState: SpeechRecognitionState) {
+    if (this.#state === nextState) {
+      return false;
+    }
+
+    if (!VALID_TRANSITIONS[this.#state].has(nextState)) {
+      logger.warn({
+        message: "Ignored invalid speech recognition state transition",
+        payload: { from: this.#state, to: nextState },
+      });
+      return false;
+    }
+
+    this.#state = nextState;
+    this.dispatchEvent(
+      new CustomEvent<{ state: SpeechRecognitionState }>(
+        SPEECH_RECOGNITION_CUSTOM_EVENT.UPDATE_STATE,
+        { detail: { state: nextState } },
+      ),
+    );
+    return true;
+  }
+
+  #resetSessionData() {
     this.#watchdog.clear();
     this.#deferred.clear();
+    this.#diagnostics.clear();
     this.#transcriptHistory = [];
+    this.#androidRestartCount = 0;
     this.interimTranscript = "";
-    this.finalTranscript = "";
+    this.finalTranscript = undefined;
     this.#lastResult = undefined;
-    this.state = INITIAL;
+  }
+
+  async #teardownAndReject(error: SpeechRecognitionError) {
+    this.#watchdog.clear();
+    this.#transitionTo(STOPPING);
+    await this.#session.teardown("abort");
+
+    if (this.#isDestroyed()) return;
+
+    this.#diagnostics.clear();
+    this.#transitionTo(REJECTED);
+    this.#deferred.reject(error);
   }
 
   async #handleWatchdogTimeout(errorMessage: string) {
-    if (!this.#isActive() || this.state === STOPPING) {
+    if (!this.#isActive() || this.#state === STOPPING) {
       return;
     }
 
     this.#diagnostics.record("error", "watchdog-timeout");
     logger.error({
       message: "Speech recognition watchdog timeout",
-      payload: { errorMessage, state: this.state },
+      payload: { errorMessage, state: this.#state },
     });
 
-    this.state = STOPPING;
-    await this.#session.teardown("abort");
+    const shouldSuggestReload =
+      this.#platformPolicy.shouldSuggestReloadOnFirstSpeechTimeout &&
+      this.#state === WAITING_FOR_FIRST_SPEECH_INPUT &&
+      this.#completedSessionCount > 0;
 
-    if (this.#isDestroyed()) return;
-
-    this.state = REJECTED;
-    this.#deferred.reject(
-      new SpeechRecognitionError({ code: "aborted", message: errorMessage }),
+    await this.#teardownAndReject(
+      new SpeechRecognitionError({
+        code: "aborted",
+        message: errorMessage,
+        hint: shouldSuggestReload
+          ? "Speech recognition may stop responding after the first recording on iOS/iPadOS. Please reload the page and try again."
+          : undefined,
+      }),
     );
   }
 
   #handleStart() {
     this.#diagnostics.record("start");
-    if (this.state !== WAITING_FOR_MICROPHONE_ACCESS) {
+    if (this.#state !== WAITING_FOR_MICROPHONE_ACCESS) {
       return;
     }
 
-    this.state = WAITING_FOR_FIRST_SPEECH_INPUT;
+    this.#transitionTo(WAITING_FOR_FIRST_SPEECH_INPUT);
     this.#watchdog.recordActivity();
   }
 
-  #handleActivity() {
+  #handleActivity(eventName?: string) {
+    if (eventName) {
+      this.#diagnostics.record(eventName);
+    }
+
     if (
-      this.state === WAITING_FOR_FIRST_SPEECH_INPUT ||
-      this.state === LISTENING
+      this.#state === WAITING_FOR_FIRST_SPEECH_INPUT ||
+      this.#state === LISTENING
     ) {
       this.#watchdog.recordActivity();
     }
   }
 
+  #handleNoMatch() {
+    this.#diagnostics.record("nomatch");
+  }
+
   #handleResult(event: SpeechRecognitionEvent) {
-    if (this.state === WAITING_FOR_FIRST_SPEECH_INPUT) {
-      this.state = LISTENING;
+    if (this.#state === WAITING_FOR_FIRST_SPEECH_INPUT) {
+      this.#transitionTo(LISTENING);
     }
 
+    this.#androidRestartCount = 0;
     this.#handleActivity();
     this.#diagnostics.recordResult(event.results);
     this.interimTranscript = formatTranscriptFromResults({
       results: event.results,
-      state: this.state,
+      state: this.#state,
       transcriptHistory: this.#transcriptHistory,
+      deduplicateChunks: this.#platformPolicy.deduplicateChunks,
     });
     this.#lastResult = event.results;
   }
@@ -155,16 +244,14 @@ export class SpeechRecognitionService extends EventTarget {
 
     // If stop() is already tearing down, defer the REJECTED transition and promise
     // settlement until stop() finishes awaiting teardown().
-    if (this.state === STOPPING) {
+    if (this.#state === STOPPING) {
       this.#deferred.deferReject(error);
       this.#session.cleanup();
       return;
     }
 
-    if (!this.#isDestroyed()) {
-      this.state = REJECTED;
-    }
-
+    this.#diagnostics.clear();
+    this.#transitionTo(REJECTED);
     this.#deferred.reject(error);
     this.#session.cleanup();
   }
@@ -173,27 +260,67 @@ export class SpeechRecognitionService extends EventTarget {
     this.#watchdog.clear();
     this.#diagnostics.record("end");
 
-    if (this.#session.isAborting) return;
+    if (this.#session.isAborting || this.#isDestroyed()) return;
 
-    // Auto-restart on Android Chrome when recognition stops prematurely
     if (
-      isAndroid() &&
-      (this.state === WAITING_FOR_FIRST_SPEECH_INPUT ||
-        this.state === LISTENING)
+      this.#platformPolicy.autoRestartOnEnd &&
+      (this.#state === WAITING_FOR_FIRST_SPEECH_INPUT ||
+        this.#state === LISTENING)
     ) {
+      if (this.#androidRestartCount >= MAX_ANDROID_RESTARTS) {
+        logger.error({
+          message: "Speech recognition exceeded max Android auto-restarts",
+          payload: { restartCount: this.#androidRestartCount },
+        });
+        this.#diagnostics.clear();
+        this.#transitionTo(REJECTED);
+        this.#deferred.reject(
+          new SpeechRecognitionError({
+            code: "aborted",
+            message: "Speech recognition stopped unexpectedly",
+          }),
+        );
+        this.#session.cleanup();
+        return;
+      }
+
       if (this.interimTranscript) {
         this.#transcriptHistory = [this.interimTranscript];
       }
+      this.#lastResult = undefined;
+      this.#androidRestartCount += 1;
       this.#watchdog.recordActivity();
-      this.#session.restart();
+
+      try {
+        this.#session.restart();
+      } catch (error) {
+        this.#watchdog.clear();
+        logger.error({
+          message: "Failed to restart speech recognition on Android",
+          payload: {
+            errorMessage:
+              error instanceof Error ? error.message : String(error),
+          },
+        });
+        this.#diagnostics.clear();
+        this.#transitionTo(REJECTED);
+        this.#deferred.reject(
+          new SpeechRecognitionError({
+            code: "aborted",
+            message: "Failed to restart speech recognition",
+          }),
+        );
+        this.#session.cleanup();
+      }
       return;
     }
 
-    if (this.state === STOPPING) {
+    if (this.#state === STOPPING) {
       const outcome = resolveFinalTranscript({
         lastResult: this.#lastResult,
-        state: this.state,
+        state: this.#state,
         transcriptHistory: this.#transcriptHistory,
+        deduplicateChunks: this.#platformPolicy.deduplicateChunks,
       });
 
       if (outcome.ok) {
@@ -203,7 +330,13 @@ export class SpeechRecognitionService extends EventTarget {
       } else {
         logger.error({
           message: "Failed to get final transcript",
-          payload: { errorMessage: outcome.error },
+          payload: {
+            code:
+              outcome.error instanceof SpeechRecognitionError
+                ? outcome.error.code
+                : undefined,
+            errorMessage: outcome.error.message,
+          },
         });
         this.#deferred.deferReject(outcome.error);
       }
@@ -213,30 +346,20 @@ export class SpeechRecognitionService extends EventTarget {
       return;
     }
 
-    // Natural/unexpected end while still LISTENING (not triggered by stop())
-    this.state = REJECTED;
+    // Natural/unexpected end while still active (not triggered by stop())
+    this.#diagnostics.clear();
+    this.#transitionTo(REJECTED);
     this.#deferred.reject(
       new SpeechRecognitionError({
         code: "no-speech",
         message: "Failed to get final transcript",
       }),
     );
-    this.#diagnostics.clear();
     this.#session.cleanup();
   }
 
   get state() {
     return this.#state;
-  }
-
-  set state(value: SpeechRecognitionState) {
-    this.#state = value;
-    this.dispatchEvent(
-      new CustomEvent<{ state: SpeechRecognitionState }>(
-        SPEECH_RECOGNITION_CUSTOM_EVENT.UPDATE_STATE,
-        { detail: { state: value } },
-      ),
-    );
   }
 
   get hasActiveSession() {
@@ -261,7 +384,7 @@ export class SpeechRecognitionService extends EventTarget {
     logger.info({
       message: "speech-recognition-service listen",
       payload: {
-        state: this.state,
+        state: this.#state,
         hasSpeechRecognitionInstance: this.#session.hasInstance,
       },
     });
@@ -287,46 +410,30 @@ export class SpeechRecognitionService extends EventTarget {
     if (this.#isActive()) {
       throw new SpeechRecognitionError({
         code: "in-use",
-        message: `SpeechRecognition API is actively being used (state: ${this.state})`,
+        message: `SpeechRecognition API is actively being used (state: ${this.#state})`,
       });
     }
 
     this.#session.cleanup();
-    this.#resetState();
+    this.#resetSessionData();
 
     const promise = this.#deferred.createPromise();
-    const attemptId = ++this.#listenAttemptId;
 
     try {
-      this.state = WAITING_FOR_MICROPHONE_ACCESS;
-
-      if (
-        this.#hasStartedBefore &&
-        isIOSOrIPadOS() &&
-        Boolean(navigator.mediaDevices?.getUserMedia)
-      ) {
-        await this.#session.resetAudioSession();
-        if (
-          attemptId !== this.#listenAttemptId ||
-          this.#isDestroyed() ||
-          this.state !== WAITING_FOR_MICROPHONE_ACCESS
-        ) {
-          return promise;
-        }
-      }
-
-      this.#hasStartedBefore = true;
+      this.#transitionTo(WAITING_FOR_MICROPHONE_ACCESS);
       this.#watchdog.armStartup();
       this.#session.start({
         onStart: () => this.#handleStart(),
-        onActivity: () => this.#handleActivity(),
+        onActivity: (eventName) => this.#handleActivity(eventName),
+        onNoMatch: () => this.#handleNoMatch(),
         onResult: (event) => this.#handleResult(event),
         onError: (event) => this.#handleError(event),
         onEnd: () => this.#handleEnd(),
       });
     } catch (error) {
       this.#watchdog.clear();
-      this.state = REJECTED;
+      this.#diagnostics.clear();
+      this.#transitionTo(REJECTED);
       this.#deferred.reject(
         error instanceof Error ? error : new Error(String(error)),
       );
@@ -337,11 +444,11 @@ export class SpeechRecognitionService extends EventTarget {
   }
 
   async stop() {
-    if (!this.#isActive() || this.state === STOPPING) {
+    if (!this.#isActive() || this.#state === STOPPING) {
       return this.#session.waitForTeardown();
     }
 
-    if (this.state === WAITING_FOR_MICROPHONE_ACCESS) {
+    if (this.#state === WAITING_FOR_MICROPHONE_ACCESS) {
       return this.abort(
         new SpeechRecognitionError({
           code: "not-allowed",
@@ -350,7 +457,7 @@ export class SpeechRecognitionService extends EventTarget {
       );
     }
 
-    if (this.state === WAITING_FOR_FIRST_SPEECH_INPUT) {
+    if (this.#state === WAITING_FOR_FIRST_SPEECH_INPUT) {
       return this.abort(
         new SpeechRecognitionError({
           code: "no-speech",
@@ -360,7 +467,7 @@ export class SpeechRecognitionService extends EventTarget {
     }
 
     this.#watchdog.clear();
-    this.state = STOPPING;
+    this.#transitionTo(STOPPING);
     await this.#session.teardown("stop");
 
     if (this.#isDestroyed()) {
@@ -372,27 +479,21 @@ export class SpeechRecognitionService extends EventTarget {
     const outcome = this.#deferred.consumePending();
 
     if (outcome.status === "resolved") {
-      this.state = RESOLVED;
+      this.#completedSessionCount += 1;
+      this.#transitionTo(RESOLVED);
       this.#deferred.resolve(outcome.transcript);
     } else {
-      this.state = REJECTED;
+      this.#transitionTo(REJECTED);
       this.#deferred.reject(outcome.error);
     }
   }
 
   async abort(customError?: SpeechRecognitionError) {
-    if (!this.#isActive() || this.state === STOPPING) {
+    if (!this.#isActive() || this.#state === STOPPING) {
       return this.#session.waitForTeardown();
     }
 
-    this.#watchdog.clear();
-    this.state = STOPPING;
-    await this.#session.teardown("abort");
-
-    if (this.#isDestroyed()) return;
-
-    this.state = REJECTED;
-    this.#deferred.reject(
+    await this.#teardownAndReject(
       customError ??
         new SpeechRecognitionError({
           code: "aborted",
@@ -404,7 +505,7 @@ export class SpeechRecognitionService extends EventTarget {
   async destroy() {
     logger.info({
       message: "speech-recognition-service destroy",
-      payload: { state: this.state },
+      payload: { state: this.#state },
     });
 
     if (this.#isDestroyed()) return;
@@ -413,7 +514,7 @@ export class SpeechRecognitionService extends EventTarget {
     this.#visibilityAbortController.abort();
 
     if (this.#isActive()) {
-      this.state = DESTROYED;
+      this.#transitionTo(DESTROYED);
       this.#deferred.reject(
         new SpeechRecognitionError({
           code: "aborted",
@@ -424,7 +525,7 @@ export class SpeechRecognitionService extends EventTarget {
       return;
     }
 
-    this.state = DESTROYED;
+    this.#transitionTo(DESTROYED);
     await this.#session.waitForTeardown();
     this.#session.cleanup();
   }
