@@ -165,22 +165,31 @@ export class SpeechRecognitionService extends EventTarget {
     }
 
     this.#diagnostics.record("error", "watchdog-timeout");
-    logger.error({
-      message: "Speech recognition watchdog timeout",
-      payload: { errorMessage, state: this.#state },
-    });
-
     const shouldSuggestReload =
       this.#platformPolicy.shouldSuggestReloadOnFirstSpeechTimeout &&
       this.#state === WAITING_FOR_FIRST_SPEECH_INPUT &&
       this.#completedSessionCount > 0;
 
+    logger.error({
+      message: "Speech recognition watchdog timeout",
+      payload: {
+        errorMessage,
+        state: this.#state,
+        completedSessionCount: this.#completedSessionCount,
+        shouldSuggestReloadOnFirstSpeechTimeout:
+          this.#platformPolicy.shouldSuggestReloadOnFirstSpeechTimeout,
+        shouldSuggestReload,
+        userAgent: navigator.userAgent,
+        maxTouchPoints: navigator.maxTouchPoints,
+      },
+    });
+
     await this.#teardownAndReject(
       new SpeechRecognitionError({
-        code: "aborted",
+        code: "timeout",
         message: errorMessage,
         hint: shouldSuggestReload
-          ? "Speech recognition may stop responding after the first recording on iOS/iPadOS. Please reload the page and try again."
+          ? "Due to a known bug in iOS/iPadOS, the microphone stops working after the first recording. Please type in the verse below instead."
           : undefined,
       }),
     );
