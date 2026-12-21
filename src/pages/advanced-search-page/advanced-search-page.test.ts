@@ -95,4 +95,42 @@ describe("<advanced-search-page>", () => {
       "John 3:16",
     );
   });
+
+  test("should keep Step 2 button enabled when re-submitting the same verse reference", async () => {
+    advancedSearchPageElement.setAttribute("bible-id", "bba9f40183526463-01");
+    document.body.append(advancedSearchPageElement);
+    await advancedSearchPageElement.updateComplete;
+
+    const searchForm =
+      advancedSearchPageElement.shadowRoot!.querySelector("search-form")!;
+    const fetchResult = advancedSearchPageElement.shadowRoot!.querySelector(
+      "bible-verse-fetch-result",
+    )!;
+    const pageTemplate = advancedSearchPageElement.shadowRoot!.querySelector(
+      "verse-text-page-template",
+    )!;
+
+    // Initial search loads the verse and enables Step 2
+    searchForm.dispatchEvent(
+      new CustomEvent("submit", { detail: { verseReference: "John 3:16" } }),
+    );
+    await advancedSearchPageElement.updateComplete;
+    fetchResult.dispatchEvent(
+      new CustomEvent("update-bible-verse", {
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    await advancedSearchPageElement.updateComplete;
+
+    expect(pageTemplate.hasAttribute("disable-forward-button")).toBe(false);
+
+    // Re-submitting the same verse should NOT disable Step 2
+    searchForm.dispatchEvent(
+      new CustomEvent("submit", { detail: { verseReference: "John 3:16" } }),
+    );
+    await advancedSearchPageElement.updateComplete;
+
+    expect(pageTemplate.hasAttribute("disable-forward-button")).toBe(false);
+  });
 });

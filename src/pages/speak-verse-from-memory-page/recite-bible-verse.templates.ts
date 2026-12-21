@@ -198,8 +198,15 @@ export function reciteBibleVerseTemplate(
   }
 
   const config = STATE_VIEW_CONFIG[properties.speechRecognitionState];
+  const isButtonAbove = Boolean(config.button?.aboveTranscript);
+  const button = actionButtonTemplate(
+    config.button,
+    properties.onRecord,
+    properties.onStop,
+  );
 
   return html` ${alertTemplate(config.alert, properties.speechRecognitionError)}
+    ${isButtonAbove ? button : nothing}
 
     <transcript-text
       verse-reference=${properties.verseReference}
@@ -207,7 +214,7 @@ export function reciteBibleVerseTemplate(
       ?disabled=${Boolean(config.disableTranscript)}
     ></transcript-text>
 
-    ${actionButtonTemplate(config.button, properties.onRecord, properties.onStop)}`;
+    ${isButtonAbove ? nothing : button}`;
 }
 
 function unsupportedBrowserTemplate(
@@ -263,11 +270,7 @@ function actionButtonTemplate(
 
   const isRecord = button.action === "record";
   return html`
-    <div
-      class="button-container ${
-        button.aboveTranscript ? "above-transcript" : ""
-      }"
-    >
+    <div class="button-container">
       <button
         type="button"
         class="secondary"

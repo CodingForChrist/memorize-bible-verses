@@ -72,6 +72,9 @@ export class VerseOfTheDayPage extends BasePage(LitElement) {
   @state()
   isDialogOpen: boolean = false;
 
+  @state()
+  isForwardButtonHighlighted: boolean = false;
+
   pageTitle = "Verse of the Day";
 
   #renderModalDialogContent() {
@@ -180,6 +183,8 @@ export class VerseOfTheDayPage extends BasePage(LitElement) {
 
     return html`
       <verse-text-page-template
+        ?highlight-forward-button=${this.isForwardButtonHighlighted}
+        ?disable-forward-button=${!this.isForwardButtonHighlighted}
         @page-navigation-back-button-click=${this.#handleBackButtonClick}
         @page-navigation-forward-button-click=${this.#handleForwardButtonClick}
       >
@@ -224,6 +229,9 @@ export class VerseOfTheDayPage extends BasePage(LitElement) {
           <bible-verse-of-the-day-fetch-result
             date=${dateShortFormat}
             bible-id=${ifDefined(this.bibleId)}
+            @update-bible-verse=${() => {
+              this.isForwardButtonHighlighted = true;
+            }}
           >
           </bible-verse-of-the-day-fetch-result>
 

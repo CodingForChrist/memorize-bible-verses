@@ -144,8 +144,12 @@ export const buttonStyles = css`
     border: 1px solid var(--primary-background-color);
     color: var(--primary-color);
   }
-  button.primary:hover,
-  button.primary:active {
+  button.primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  button.primary:hover:not(:disabled),
+  button.primary:active:not(:disabled) {
     color: var(--primary-color-hover);
     background-color: var(--primary-background-color-hover);
     border-color: var(--primary-border-color-hover);

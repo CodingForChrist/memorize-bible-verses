@@ -1,5 +1,5 @@
 import { LitElement, html } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { customElement, property, state } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 
 import { BasePage } from "../base-page-mixin";
@@ -13,6 +13,9 @@ import "../../components/bible-verse-fetch-result";
 export class Psalm23Page extends BasePage(LitElement) {
   @property({ attribute: "bible-id", reflect: true })
   bibleId?: string;
+
+  @state()
+  isForwardButtonHighlighted: boolean = false;
 
   pageTitle = "Psalm 23";
 
@@ -30,6 +33,8 @@ export class Psalm23Page extends BasePage(LitElement) {
   render() {
     return html`
       <verse-text-page-template
+        ?highlight-forward-button=${this.isForwardButtonHighlighted}
+        ?disable-forward-button=${!this.isForwardButtonHighlighted}
         @page-navigation-back-button-click=${this.#handleBackButtonClick}
         @page-navigation-forward-button-click=${this.#handleForwardButtonClick}
       >
@@ -47,6 +52,9 @@ export class Psalm23Page extends BasePage(LitElement) {
             ?include-titles=${true}
             ?include-chapter-labels=${true}
             bible-id=${ifDefined(this.bibleId)}
+            @update-bible-verse=${() => {
+              this.isForwardButtonHighlighted = true;
+            }}
           ></bible-verse-fetch-result>
         </span>
 

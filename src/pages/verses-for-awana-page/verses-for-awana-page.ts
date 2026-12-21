@@ -37,6 +37,9 @@ export class VersesForAwanaPage extends BasePage(LitElement) {
   @state()
   awanaBookId?: string;
 
+  @state()
+  isForwardButtonHighlighted: boolean = false;
+
   #handleBackButtonClick() {
     this.navigateToPage({ nextPage: PAGE_NAME.SEARCH_OPTIONS_PAGE });
   }
@@ -51,12 +54,13 @@ export class VersesForAwanaPage extends BasePage(LitElement) {
   #handleAwanaBookIdChange(event: CustomEventInit<{ awanaBookId: string }>) {
     const awanaBookId = event.detail?.awanaBookId;
 
-    if (!awanaBookId) {
+    if (!awanaBookId || awanaBookId === this.awanaBookId) {
       return;
     }
 
     this.awanaBookId = awanaBookId;
     this.verseReference = undefined;
+    this.isForwardButtonHighlighted = false;
   }
 
   #handleVerseReferenceChange(
@@ -64,16 +68,23 @@ export class VersesForAwanaPage extends BasePage(LitElement) {
   ) {
     const verseReference = event.detail?.verseReference;
 
-    if (!verseReference) {
+    if (!verseReference || verseReference === this.verseReference) {
       return;
     }
 
+    this.isForwardButtonHighlighted = false;
     this.verseReference = verseReference;
+  }
+
+  #handleBibleVerseUpdated() {
+    this.isForwardButtonHighlighted = true;
   }
 
   render() {
     return html`
       <verse-text-page-template
+        ?highlight-forward-button=${this.isForwardButtonHighlighted}
+        ?disable-forward-button=${!this.isForwardButtonHighlighted}
         @page-navigation-back-button-click=${this.#handleBackButtonClick}
         @page-navigation-forward-button-click=${this.#handleForwardButtonClick}
       >
@@ -100,6 +111,7 @@ export class VersesForAwanaPage extends BasePage(LitElement) {
           <bible-verse-fetch-result
             bible-id=${ifDefined(this.bibleId)}
             verse-reference=${ifDefined(this.verseReference)}
+            @update-bible-verse=${this.#handleBibleVerseUpdated}
           ></bible-verse-fetch-result>
         </span>
 

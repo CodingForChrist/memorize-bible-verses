@@ -26,6 +26,9 @@ export class AdvancedSearchPage extends BasePage(LitElement) {
   @state()
   verseReference?: string;
 
+  @state()
+  isForwardButtonHighlighted: boolean = false;
+
   pageTitle = AdvancedSearchPage.defaultPageTitle;
 
   #handleForwardButtonClick() {
@@ -38,9 +41,19 @@ export class AdvancedSearchPage extends BasePage(LitElement) {
   #handleFormSubmit(event: CustomEventInit<{ verseReference: string }>) {
     const verseReference = event.detail?.verseReference;
 
-    if (typeof verseReference === "string") {
-      this.verseReference = verseReference;
+    if (
+      typeof verseReference !== "string" ||
+      verseReference === this.verseReference
+    ) {
+      return;
     }
+
+    this.isForwardButtonHighlighted = false;
+    this.verseReference = verseReference;
+  }
+
+  #handleBibleVerseUpdated() {
+    this.isForwardButtonHighlighted = true;
   }
 
   #handleBackButtonClick() {
@@ -63,6 +76,8 @@ export class AdvancedSearchPage extends BasePage(LitElement) {
   render() {
     return html`
       <verse-text-page-template
+        ?highlight-forward-button=${this.isForwardButtonHighlighted}
+        ?disable-forward-button=${!this.isForwardButtonHighlighted}
         @page-navigation-back-button-click=${this.#handleBackButtonClick}
         @page-navigation-forward-button-click=${this.#handleForwardButtonClick}
       >
@@ -84,6 +99,7 @@ export class AdvancedSearchPage extends BasePage(LitElement) {
           <bible-verse-fetch-result
             bible-id=${ifDefined(this.bibleId)}
             verse-reference=${ifDefined(this.verseReference)}
+            @update-bible-verse=${this.#handleBibleVerseUpdated}
           ></bible-verse-fetch-result>
         </span>
 
