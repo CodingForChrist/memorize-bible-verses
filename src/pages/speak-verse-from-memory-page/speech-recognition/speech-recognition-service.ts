@@ -84,7 +84,7 @@ export class SpeechRecognitionService extends EventTarget {
   }
 
   async #handleWatchdogTimeout(errorMessage: string) {
-    if (ACTIVE_STATES.has(this.state) && this.state !== STOPPING) {
+    if (!this.#isActive() || this.state === STOPPING) {
       return;
     }
 
