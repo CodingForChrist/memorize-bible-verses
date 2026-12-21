@@ -84,7 +84,7 @@ function getRejectedAlertContent(error?: SpeechRecognitionError): AlertContent {
           "Speech recognition needs an internet connection. Check your connection and try again.",
       };
     }
-    case "aborted": {
+    case "timeout": {
       if (error.hint) {
         return {
           type: "danger",
@@ -92,6 +92,14 @@ function getRejectedAlertContent(error?: SpeechRecognitionError): AlertContent {
           description: error.hint,
         };
       }
+      return {
+        type: "danger",
+        message: "Speech recognition timed out",
+        description:
+          "No speech input was received in time. Please try again or type in the verse below.",
+      };
+    }
+    case "aborted": {
       return {
         type: "warning",
         message: "Recording stopped early",

@@ -17,7 +17,7 @@ export const SPEECH_RECOGNITION_CUSTOM_EVENT = {
   UPDATE_INTERIM_TRANSCRIPT: "update-interim-transcript",
 } as const;
 
-type CustomErrorCode = "not-supported" | "in-use" | "destroyed";
+type CustomErrorCode = "not-supported" | "in-use" | "destroyed" | "timeout";
 
 type SpeechRecognitionErrorOptions = {
   code: SpeechRecognitionErrorCode | CustomErrorCode;

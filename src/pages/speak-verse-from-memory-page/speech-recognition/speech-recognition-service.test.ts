@@ -380,7 +380,7 @@ describe("SpeechRecognitionService", () => {
       );
 
       const listenRejection = expect(listenPromise).rejects.toMatchObject({
-        code: "aborted",
+        code: "timeout",
         message: "Speech recognition timed out waiting to start",
       });
 
@@ -406,7 +406,7 @@ describe("SpeechRecognitionService", () => {
       );
 
       const listenRejection = expect(listenPromise).rejects.toMatchObject({
-        code: "aborted",
+        code: "timeout",
         message: "Speech recognition stalled due to inactivity",
       });
 
@@ -436,7 +436,7 @@ describe("SpeechRecognitionService", () => {
       expect(abortSpy).not.toHaveBeenCalled();
 
       const listenRejection = expect(listenPromise).rejects.toMatchObject({
-        code: "aborted",
+        code: "timeout",
         message: "Speech recognition stalled due to inactivity",
       });
 
@@ -470,9 +470,9 @@ describe("SpeechRecognitionService", () => {
       expect(service.state).toBe(WAITING_FOR_FIRST_SPEECH_INPUT);
 
       const secondRejection = expect(secondListen).rejects.toMatchObject({
-        code: "aborted",
+        code: "timeout",
         message: "Speech recognition stalled due to inactivity",
-        hint: "Speech recognition may stop responding after the first recording on iOS/iPadOS. Please reload the page and try again.",
+        hint: "Due to a known bug in iOS/iPadOS, the microphone stops working after the first recording. Please type in the verse below instead.",
       });
 
       await vi.advanceTimersByTimeAsync(10_000);
@@ -490,7 +490,7 @@ describe("SpeechRecognitionService", () => {
       expect(service.state).toBe(WAITING_FOR_FIRST_SPEECH_INPUT);
 
       const rejection = expect(listenPromise).rejects.toMatchObject({
-        code: "aborted",
+        code: "timeout",
         message: "Speech recognition stalled due to inactivity",
         hint: undefined,
       });
@@ -514,7 +514,7 @@ describe("SpeechRecognitionService", () => {
 
       const secondListen = service.listen();
       const secondRejection = expect(secondListen).rejects.toMatchObject({
-        code: "aborted",
+        code: "timeout",
         message: "Speech recognition stalled due to inactivity",
         hint: undefined,
       });
