@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.41.1](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.41.0...v1.41.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* ensure watchdog runs for active states ([#489](https://github.com/CodingForChrist/memorize-bible-verses/issues/489)) ([3140e69](https://github.com/CodingForChrist/memorize-bible-verses/commit/3140e69c665ddcc847fe62d15a5b78ba378be1e5))
+
 ## [1.41.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.40.0...v1.41.0) (2026-12-21)
 
 
