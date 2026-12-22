@@ -10,9 +10,7 @@ import { breakpointsREM, buttonStyles } from "../../components/shared-styles";
 
 import "./verse-reference-input";
 import type { VerseReferenceInput } from "./verse-reference-input";
-import "../verse-text-page-template";
 import "../../components/bible-translation-drop-down-list";
-import "../../components/bible-verse-fetch-result";
 
 @customElement("search-form")
 export class SearchForm extends LitElement {

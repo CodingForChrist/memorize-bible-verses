@@ -141,7 +141,7 @@ export class SpeakVerseFromMemoryPage extends BasePage(LitElement) {
           Once you have a recording you like go to Step 3 and get your score.
         </p>
 
-        <span slot="page-content">
+        <div slot="page-content">
           ${when(
             this.verseReference && this.verseTextContent,
             () => html`
@@ -163,7 +163,7 @@ export class SpeakVerseFromMemoryPage extends BasePage(LitElement) {
               </alert-message>
             `,
           )}
-        </span>
+        </div>
 
         <span slot="page-navigation-back-button">&lt; Back</span>
         <span slot="page-navigation-forward-button">Step 3 &gt;</span>

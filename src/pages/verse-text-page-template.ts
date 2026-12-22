@@ -66,9 +66,12 @@ export class VerseTextPageTemplate extends LitElement {
       .page-navigation {
         display: flex;
         justify-content: space-between;
-        height: 2.5rem;
+        align-items: center;
+        box-sizing: border-box;
+        min-height: 2.5rem;
         position: sticky;
         bottom: 0;
+        z-index: 10;
       }
       .page-navigation button {
         min-width: 6rem;
@@ -99,7 +102,7 @@ export class VerseTextPageTemplate extends LitElement {
         border-top: 2px solid rgba(0, 0, 0, 0.2);
         box-shadow: 0 -5px 10px rgba(0, 0, 0, 0.2);
         padding: 0.5rem;
-        margin: inherit 0;
+        margin-inline: 0;
       }
       .page-navigation.sticky button {
         --primary-box-shadow-color-rgb: var(--color-primary-bright-pink-rgb);
@@ -110,6 +113,9 @@ export class VerseTextPageTemplate extends LitElement {
       }
     `,
   ];
+
+  #navigationStickyElementReference: Ref<HTMLDivElement> = createRef();
+  #observer?: IntersectionObserver;
 
   @property({
     type: Boolean,
@@ -135,44 +141,54 @@ export class VerseTextPageTemplate extends LitElement {
   @state()
   isPageNavigationSticky: boolean = false;
 
-  navigationStickyElementReference: Ref<HTMLDivElement> = createRef();
-  observer: IntersectionObserver | undefined;
-
   #setupIntersectionObserver() {
-    if (!this.navigationStickyElementReference.value) {
+    if (this.#observer || !this.#navigationStickyElementReference.value) {
       return;
     }
 
-    this.observer = new IntersectionObserver(
+    this.#observer = new IntersectionObserver(
       this.#handleIntersection.bind(this),
     );
-    this.observer.observe(this.navigationStickyElementReference.value);
+    this.#observer.observe(this.#navigationStickyElementReference.value);
   }
 
   #disconnectIntersectionObserver() {
-    if (!this.observer) {
+    if (!this.#observer) {
       return;
     }
 
-    this.observer.disconnect();
-    this.observer = undefined;
+    this.#observer.disconnect();
+    this.#observer = undefined;
   }
 
   #handleIntersection(entries: IntersectionObserverEntry[]) {
-    for (const { isIntersecting } of entries) {
-      this.isPageNavigationSticky = !isIntersecting;
+    const latestEntry = entries.at(-1);
+    if (!latestEntry) {
+      return;
     }
+
+    this.isPageNavigationSticky = !latestEntry.isIntersecting;
+  }
+
+  #handleBackClick() {
+    this.dispatchEvent(new Event("page-navigation-back-button-click"));
+  }
+
+  #handleForwardClick() {
+    this.dispatchEvent(new Event("page-navigation-forward-button-click"));
   }
 
   render() {
     return html`
-      <h1><slot name="page-heading">PAGE HEADING MISSING</slot></h1>
+      <header>
+        <h1><slot name="page-heading">PAGE HEADING MISSING</slot></h1>
 
-      <div class="page-description">
-        <slot name="page-description">PAGE DESCRIPTION MISSING</slot>
-      </div>
+        <div class="page-description">
+          <slot name="page-description">PAGE DESCRIPTION MISSING</slot>
+        </div>
+      </header>
 
-      <div
+      <main
         class=${classMap({
           sticky: this.isPageNavigationSticky,
           "main-content-container": true,
@@ -182,7 +198,8 @@ export class VerseTextPageTemplate extends LitElement {
           <slot name="page-content">PAGE CONTENT MISSING</slot>
         </div>
 
-        <div
+        <nav
+          aria-label="Step navigation"
           class=${classMap({
             sticky: this.isPageNavigationSticky,
             hide: this.shouldHidePageNavigation,
@@ -193,10 +210,7 @@ export class VerseTextPageTemplate extends LitElement {
             id="button-back"
             type="button"
             class="secondary"
-            @click=${() =>
-              this.dispatchEvent(
-                new Event("page-navigation-back-button-click"),
-              )}
+            @click=${this.#handleBackClick}
           >
             <slot name="page-navigation-back-button">
               PAGE NAVIGATION BACK BUTTON MISSING
@@ -211,21 +225,23 @@ export class VerseTextPageTemplate extends LitElement {
               highlight:
                 this.highlightForwardButton && !this.disableForwardButton,
             })}
-            @click=${() =>
-              this.dispatchEvent(
-                new Event("page-navigation-forward-button-click"),
-              )}
+            @click=${this.#handleForwardClick}
           >
             <slot name="page-navigation-forward-button">
               PAGE NAVIGATION FORWARD BUTTON MISSING
             </slot>
           </button>
-        </div>
+        </nav>
 
         <!-- used to track when page-navigation element becomes sticky -->
-        <div ${ref(this.navigationStickyElementReference)}></div>
-      </div>
+        <div ${ref(this.#navigationStickyElementReference)}></div>
+      </main>
     `;
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.#setupIntersectionObserver();
   }
 
   firstUpdated() {

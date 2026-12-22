@@ -95,7 +95,7 @@ export class VersesForAwanaPage extends BasePage(LitElement) {
           When you have the verse memorized go to Step 2.
         </p>
 
-        <span slot="page-content">
+        <div slot="page-content">
           <bible-translation-drop-down-list></bible-translation-drop-down-list>
 
           <awana-book-drop-down-list
@@ -113,7 +113,7 @@ export class VersesForAwanaPage extends BasePage(LitElement) {
             verse-reference=${ifDefined(this.verseReference)}
             @update-bible-verse=${this.#handleBibleVerseUpdated}
           ></bible-verse-fetch-result>
-        </span>
+        </div>
 
         <span slot="page-navigation-back-button">&lt; Back</span>
         <span slot="page-navigation-forward-button">Step 2 &gt;</span>
