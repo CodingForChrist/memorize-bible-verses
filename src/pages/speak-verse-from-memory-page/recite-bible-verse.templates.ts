@@ -25,6 +25,7 @@ type AlertContent = {
   type: AlertType;
   message: string;
   description?: string;
+  details?: string;
   showSpinner?: boolean;
 };
 
@@ -50,6 +51,13 @@ const {
 } = SPEECH_RECOGNITION_STATE;
 
 function getRejectedAlertContent(error?: SpeechRecognitionError): AlertContent {
+  const content = getBaseRejectedAlertContent(error);
+  return error?.details ? { ...content, details: error.details } : content;
+}
+
+function getBaseRejectedAlertContent(
+  error?: SpeechRecognitionError,
+): AlertContent {
   switch (error?.code) {
     case "not-allowed":
     case "service-not-allowed": {
@@ -69,13 +77,6 @@ function getRejectedAlertContent(error?: SpeechRecognitionError): AlertContent {
       };
     }
     case "no-speech": {
-      if (error.hint) {
-        return {
-          type: "danger",
-          message: "Speech recognition stopped responding",
-          description: error.hint,
-        };
-      }
       return {
         type: "warning",
         message: "No speech detected",
@@ -92,13 +93,6 @@ function getRejectedAlertContent(error?: SpeechRecognitionError): AlertContent {
       };
     }
     case "timeout": {
-      if (error.hint) {
-        return {
-          type: "danger",
-          message: "Speech recognition stopped responding",
-          description: error.hint,
-        };
-      }
       return {
         type: "danger",
         message: "Speech recognition timed out",
@@ -106,12 +100,20 @@ function getRejectedAlertContent(error?: SpeechRecognitionError): AlertContent {
           "No speech input was received in time. Please try again or type in the verse below.",
       };
     }
+    case "ios-retry-bug": {
+      return {
+        type: "danger",
+        message: "Speech recognition stopped responding",
+        description:
+          "Due to a known bug in iOS/iPadOS, the microphone stops working after the first recording. Please type in the verse below instead.",
+      };
+    }
     case "aborted": {
       return {
-        type: "warning",
-        message: "Recording stopped early",
+        type: "danger",
+        message: "Speech recognition was interrupted",
         description:
-          "Keep this tab open while recording, then try again when you're ready.",
+          "Your device stopped speech recognition unexpectedly. Please try again or type in the verse below.",
       };
     }
     case "not-supported": {
@@ -250,6 +252,14 @@ function alertTemplate(
     return html` <alert-message type=${content.type}>
       <p><strong>${content.message}</strong></p>
       <p>${content.description}</p>
+      ${
+        content.details
+          ? html`<details>
+              <summary>Error details</summary>
+              <p>${content.details}</p>
+            </details>`
+          : nothing
+      }
     </alert-message>`;
   }
 
