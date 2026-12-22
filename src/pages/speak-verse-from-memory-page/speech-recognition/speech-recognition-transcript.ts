@@ -54,6 +54,84 @@ export function formatTranscriptFromResults({
   return transcriptArray.join(" ");
 }
 
+type TranscriptBufferOptions = {
+  deduplicateChunks?: boolean;
+  onInterimChange: (value: string) => void;
+};
+
+export class SpeechRecognitionTranscriptBuffer {
+  #interim = "";
+  #final?: string;
+  #history: string[] = [];
+  #lastResult?: SpeechRecognitionResultList;
+  #deduplicateChunks: boolean;
+  #onInterimChange: (value: string) => void;
+
+  constructor({
+    deduplicateChunks = false,
+    onInterimChange,
+  }: TranscriptBufferOptions) {
+    this.#deduplicateChunks = deduplicateChunks;
+    this.#onInterimChange = onInterimChange;
+  }
+
+  get interim() {
+    return this.#interim;
+  }
+
+  set interim(value: string) {
+    this.#interim = value;
+    this.#onInterimChange(value);
+  }
+
+  get final() {
+    return this.#final;
+  }
+
+  reset() {
+    this.#history = [];
+    this.#lastResult = undefined;
+    this.#final = undefined;
+    this.interim = "";
+  }
+
+  recordResult(
+    results: SpeechRecognitionResultList,
+    state: SpeechRecognitionState,
+  ) {
+    this.interim = formatTranscriptFromResults({
+      results,
+      state,
+      transcriptHistory: this.#history,
+      deduplicateChunks: this.#deduplicateChunks,
+    });
+    this.#lastResult = results;
+  }
+
+  saveHistoryForRestart() {
+    if (this.#interim) {
+      this.#history = [this.#interim];
+    }
+    this.#lastResult = undefined;
+  }
+
+  resolveFinal(state: SpeechRecognitionState): ResolveFinalTranscriptOutcome {
+    const outcome = resolveFinalTranscript({
+      lastResult: this.#lastResult,
+      state,
+      transcriptHistory: this.#history,
+      deduplicateChunks: this.#deduplicateChunks,
+    });
+
+    if (outcome.ok) {
+      this.interim = outcome.transcript;
+      this.#final = outcome.transcript;
+    }
+
+    return outcome;
+  }
+}
+
 export function resolveFinalTranscript({
   lastResult,
   state,

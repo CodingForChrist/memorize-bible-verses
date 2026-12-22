@@ -35,6 +35,20 @@ export default defineConfig([
       // Promise.withResolvers() was added to ES2024
       // current target is ES2022
       "unicorn/prefer-promise-with-resolvers": "off",
+      "max-lines": [
+        "error",
+        {
+          max: 400,
+          skipBlankLines: true,
+          skipComments: true,
+        },
+      ],
+    },
+  },
+  {
+    files: ["**/*.test.ts"],
+    rules: {
+      "max-lines": "off",
     },
   },
 ]);
