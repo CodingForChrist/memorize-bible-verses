@@ -32,6 +32,10 @@ type PageNavigation = {
   previousPage?: PageName;
 };
 
+function formatErrorMessage(error: unknown) {
+  return error instanceof Error ? error.message : String(error);
+}
+
 @customElement("app-state-provider")
 export class AppStateProvider extends LitElement {
   static styles = css`
@@ -43,6 +47,97 @@ export class AppStateProvider extends LitElement {
   `;
 
   #activeViewTransition?: ViewTransition;
+  #listenersAbortController?: AbortController;
+
+  #handlePopState = () => {
+    const nextPage = this.#getPageNameFromURLWithFallback();
+    this.#goto({ nextPage });
+  };
+
+  #handleNavigateToPage = async (
+    event: CustomEventInit<{ pageNavigation: PageNavigation }>,
+  ) => {
+    const pageNavigation = event.detail?.pageNavigation;
+    if (!pageNavigation) {
+      return;
+    }
+
+    logger.info({
+      message: `${CUSTOM_EVENT.NAVIGATE_TO_PAGE} event`,
+      payload: pageNavigation,
+    });
+    await this.#viewTransitionForPageNavigation(pageNavigation);
+  };
+
+  #handleUpdateBibleTranslation = (
+    event: CustomEventInit<{ bibleTranslation: BibleTranslation }>,
+  ) => {
+    const bibleTranslation = event.detail?.bibleTranslation;
+    if (!bibleTranslation) {
+      return;
+    }
+
+    this.selectedBibleTranslation = bibleTranslation;
+    const { id, abbreviation } = bibleTranslation;
+    setStateInURL({
+      pageName: this.currentPage,
+      translation: abbreviation,
+      verse: getStateFromURL()?.verse,
+      shouldUpdateBrowserHistory: false,
+    });
+    setBibleTranslationInLocalStorage({
+      id,
+      abbreviation,
+    });
+    logger.info({
+      message: `${CUSTOM_EVENT.UPDATE_BIBLE_TRANSLATION} event`,
+      payload: {
+        id,
+        abbreviation,
+      },
+    });
+  };
+
+  #handleUpdateBibleVerse = (
+    event: CustomEventInit<{ bibleVerse: BibleVerse }>,
+  ) => {
+    const bibleVerse = event.detail?.bibleVerse;
+    if (!bibleVerse) {
+      return;
+    }
+
+    this.selectedBibleVerse = bibleVerse;
+    this.recitedBibleVerse = undefined;
+    setStateInURL({
+      pageName: this.currentPage,
+      verse: bibleVerse.reference,
+      shouldUpdateBrowserHistory: false,
+    });
+    logger.info({
+      message: `${CUSTOM_EVENT.UPDATE_BIBLE_VERSE} event`,
+      payload: {
+        verse: bibleVerse.reference,
+        bibleId: bibleVerse.bibleId,
+      },
+    });
+  };
+
+  #handleUpdateRecitedBibleVerse = (
+    event: CustomEventInit<{ recitedBibleVerse: string }>,
+  ) => {
+    const recitedBibleVerse = event.detail?.recitedBibleVerse;
+    if (typeof recitedBibleVerse !== "string") {
+      return;
+    }
+
+    this.recitedBibleVerse = recitedBibleVerse;
+    logger.info({
+      message: `${CUSTOM_EVENT.UPDATE_RECITED_BIBLE_VERSE} event`,
+      payload: {
+        recitedBibleVerse,
+      },
+    });
+  };
 
   @state()
   selectedBibleTranslation?: BibleTranslation;
@@ -54,7 +149,7 @@ export class AppStateProvider extends LitElement {
   recitedBibleVerse?: string;
 
   @state()
-  currentPage: PageName = this.#getPageNameFromURLWithFallback();
+  currentPage: PageName = PAGE_NAME.INSTRUCTIONS_PAGE;
 
   // previousPage is used to keep track of the search page used
   // so the back button will return to it
@@ -66,99 +161,7 @@ export class AppStateProvider extends LitElement {
 
     history.scrollRestoration = "manual";
     deleteUnknownParametersInURL();
-
-    addEventListener("popstate", () => {
-      const nextPage = this.#getPageNameFromURLWithFallback();
-      this.#goto({ nextPage });
-    });
-
-    this.addEventListener(
-      CUSTOM_EVENT.NAVIGATE_TO_PAGE,
-      async (event: CustomEventInit<{ pageNavigation: PageNavigation }>) => {
-        const pageNavigation = event.detail?.pageNavigation;
-        if (!pageNavigation) {
-          return;
-        }
-
-        await this.#viewTransitionForPageNavigation(pageNavigation);
-        logger.info({
-          message: `${CUSTOM_EVENT.NAVIGATE_TO_PAGE} event`,
-          payload: pageNavigation,
-        });
-      },
-    );
-
-    this.addEventListener(
-      CUSTOM_EVENT.UPDATE_BIBLE_TRANSLATION,
-      (event: CustomEventInit<{ bibleTranslation: BibleTranslation }>) => {
-        const bibleTranslation = event.detail?.bibleTranslation;
-        if (!bibleTranslation) {
-          return;
-        }
-        this.selectedBibleTranslation = bibleTranslation;
-        const { id, abbreviation } = bibleTranslation;
-        setStateInURL({
-          pageName: this.currentPage,
-          translation: abbreviation,
-          verse: this.selectedBibleVerse?.reference ?? getStateFromURL()?.verse,
-          shouldUpdateBrowserHistory: false,
-        });
-        setBibleTranslationInLocalStorage({
-          id,
-          abbreviation,
-        });
-        logger.info({
-          message: `${CUSTOM_EVENT.UPDATE_BIBLE_TRANSLATION} event`,
-          payload: {
-            id,
-            abbreviation,
-          },
-        });
-      },
-    );
-
-    this.addEventListener(
-      CUSTOM_EVENT.UPDATE_BIBLE_VERSE,
-      (event: CustomEventInit<{ bibleVerse: BibleVerse }>) => {
-        const bibleVerse = event.detail?.bibleVerse;
-        if (!bibleVerse) {
-          return;
-        }
-
-        this.selectedBibleVerse = bibleVerse;
-        this.recitedBibleVerse = undefined;
-        setStateInURL({
-          pageName: this.currentPage,
-          verse: bibleVerse.reference,
-          shouldUpdateBrowserHistory: false,
-        });
-        logger.info({
-          message: `${CUSTOM_EVENT.UPDATE_BIBLE_VERSE} event`,
-          payload: {
-            verse: bibleVerse.reference,
-            bibleId: bibleVerse.bibleId,
-          },
-        });
-      },
-    );
-
-    this.addEventListener(
-      CUSTOM_EVENT.UPDATE_RECITED_BIBLE_VERSE,
-      (event: CustomEventInit<{ recitedBibleVerse: string }>) => {
-        const recitedBibleVerse = event.detail?.recitedBibleVerse;
-        if (!recitedBibleVerse) {
-          return;
-        }
-
-        this.recitedBibleVerse = recitedBibleVerse;
-        logger.info({
-          message: `${CUSTOM_EVENT.UPDATE_RECITED_BIBLE_VERSE} event`,
-          payload: {
-            recitedBibleVerse,
-          },
-        });
-      },
-    );
+    this.currentPage = this.#getPageNameFromURLWithFallback();
   }
 
   #getPageNameFromURLWithFallback() {
@@ -189,27 +192,27 @@ export class AppStateProvider extends LitElement {
       return;
     }
 
-    // View Transition API
-    const transition = document.startViewTransition(() => {
-      this.#goto(pageNavigation);
-    });
-    this.#activeViewTransition = transition;
+    let transition: ViewTransition | undefined;
     document.documentElement.dataset.viewTransition = "";
 
     try {
+      transition = document.startViewTransition(() => {
+        this.#goto(pageNavigation);
+      });
+      this.#activeViewTransition = transition;
       await transition.ready;
       // scroll to the top of the page
       window.scrollTo({ top: 0, behavior: "instant" });
       await transition.finished;
     } catch (error) {
       logger.error({
-        message: `Transition API promise rejected`,
+        message: "Transition API promise rejected",
         payload: {
-          errorMessage: error,
+          errorMessage: formatErrorMessage(error),
         },
       });
     } finally {
-      if (this.#activeViewTransition === transition) {
+      if (!transition || this.#activeViewTransition === transition) {
         this.#activeViewTransition = undefined;
         delete document.documentElement.dataset.viewTransition;
       }
@@ -306,6 +309,43 @@ export class AppStateProvider extends LitElement {
     );
   }
 
+  connectedCallback() {
+    super.connectedCallback();
+
+    this.#listenersAbortController?.abort();
+    this.#listenersAbortController = new AbortController();
+    const { signal } = this.#listenersAbortController;
+
+    addEventListener("popstate", this.#handlePopState, { signal });
+    this.addEventListener(
+      CUSTOM_EVENT.NAVIGATE_TO_PAGE,
+      this.#handleNavigateToPage,
+      { signal },
+    );
+    this.addEventListener(
+      CUSTOM_EVENT.UPDATE_BIBLE_TRANSLATION,
+      this.#handleUpdateBibleTranslation,
+      { signal },
+    );
+    this.addEventListener(
+      CUSTOM_EVENT.UPDATE_BIBLE_VERSE,
+      this.#handleUpdateBibleVerse,
+      { signal },
+    );
+    this.addEventListener(
+      CUSTOM_EVENT.UPDATE_RECITED_BIBLE_VERSE,
+      this.#handleUpdateRecitedBibleVerse,
+      { signal },
+    );
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+
+    this.#listenersAbortController?.abort();
+    this.#listenersAbortController = undefined;
+  }
+
   async firstUpdated() {
     logger.info({
       message: "app-state-provider firstUpdated",
@@ -324,7 +364,7 @@ export class AppStateProvider extends LitElement {
     } catch (error) {
       logger.warn({
         message: "health check failed",
-        payload: { errorMessage: error },
+        payload: { errorMessage: formatErrorMessage(error) },
       });
     }
   }
