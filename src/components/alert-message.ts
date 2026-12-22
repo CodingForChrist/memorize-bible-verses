@@ -7,22 +7,6 @@ type AlertType = "success" | "info" | "warning" | "danger";
 export class AlertMessage extends LitElement {
   static styles = css`
     :host {
-      --success-color: #084a22;
-      --success-background-color: #d0f1dd;
-      --success-border-color: #a1e3bb;
-
-      --info-color: #003e58;
-      --info-background-color: #ccebf8;
-      --info-border-color: #99d7f1;
-
-      --warning-color: #60410c;
-      --warning-background-color: #fcedd2;
-      --warning-border-color: #f9daa5;
-
-      --danger-color: #651717;
-      --danger-background-color: #fed7d7;
-      --danger-border-color: #feb0b0;
-
       display: block;
     }
     .alert-container {
@@ -33,7 +17,7 @@ export class AlertMessage extends LitElement {
       line-height: 1.5;
       border-radius: 1.5rem;
       padding: 1rem 1.25rem;
-      border: 1px solid var(--info-border-color);
+      border: 1px solid var(--status-info-border-color);
     }
     .alert-container svg {
       width: 1.5rem;
@@ -57,24 +41,24 @@ export class AlertMessage extends LitElement {
       transform: translateY(calc((1.5em - var(--spinner-height, 1rem)) / 2));
     }
     .alert-success {
-      color: var(--success-color);
-      background-color: var(--success-background-color);
-      border-color: var(--success-border-color);
+      color: var(--status-success-color);
+      background-color: var(--status-success-background-color);
+      border-color: var(--status-success-border-color);
     }
     .alert-info {
-      color: var(--info-color);
-      background-color: var(--info-background-color);
-      border-color: var(--info-border-color);
+      color: var(--status-info-color);
+      background-color: var(--status-info-background-color);
+      border-color: var(--status-info-border-color);
     }
     .alert-warning {
-      color: var(--warning-color);
-      background-color: var(--warning-background-color);
-      border-color: var(--warning-border-color);
+      color: var(--status-warning-color);
+      background-color: var(--status-warning-background-color);
+      border-color: var(--status-warning-border-color);
     }
     .alert-danger {
-      color: var(--danger-color);
-      background-color: var(--danger-background-color);
-      border-color: var(--danger-border-color);
+      color: var(--status-danger-color);
+      background-color: var(--status-danger-background-color);
+      border-color: var(--status-danger-border-color);
     }
   `;
 

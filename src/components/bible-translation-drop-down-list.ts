@@ -10,9 +10,6 @@ import {
   findBibleTranslationByAbbreviation,
 } from "../data/bible-translation-model";
 
-import "./alert-message";
-import "./loading-spinner";
-
 import type { BibleTranslation } from "../schemas/bible-translation-schema";
 
 @customElement("bible-translation-drop-down-list")

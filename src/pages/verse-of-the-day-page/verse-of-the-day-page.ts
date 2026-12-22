@@ -77,18 +77,18 @@ export class VerseOfTheDayPage extends BasePage(LitElement) {
 
   pageTitle = "Verse of the Day";
 
-  #renderModalDialogContent() {
+  #renderModalDialogContent(selectedYear: string) {
     if (!this.isDialogOpen) {
       return;
     }
     return html`
-      <span slot="heading">2026 Verse List</span>
-      <span slot="body">
+      <span slot="heading">${selectedYear} Verse List</span>
+      <div slot="body">
         <verse-list-fetch-result
-          year="2026"
+          year=${selectedYear}
           @change=${this.#handleVerseListChangeEvent}
         ></verse-list-fetch-result>
-      </span>
+      </div>
     `;
   }
 
@@ -175,6 +175,7 @@ export class VerseOfTheDayPage extends BasePage(LitElement) {
   }
 
   render() {
+    const selectedYear = this.dateForVerseOfTheDay.getFullYear().toString();
     const dateShortFormat = formatDate(this.dateForVerseOfTheDay, "YYYY-MM-DD");
     const dateLongFormat = formatDate(
       this.dateForVerseOfTheDay,
@@ -241,7 +242,7 @@ export class VerseOfTheDayPage extends BasePage(LitElement) {
               this.isDialogOpen = false;
             }}
           >
-            ${this.#renderModalDialogContent()}
+            ${this.#renderModalDialogContent(selectedYear)}
           </modal-dialog>
 
           <div class="verse-list-container">
@@ -250,7 +251,7 @@ export class VerseOfTheDayPage extends BasePage(LitElement) {
               class="secondary"
               @click=${this.#handleButtonClickToShowDialog}
             >
-              Verse List for 2026
+              Verse List for ${selectedYear}
             </button>
           </div>
         </div>

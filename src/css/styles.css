@@ -59,6 +59,22 @@
   --color-light-gray: #b3b3b3;
   --color-lighter-gray: #e9ecef;
 
+  --status-success-color: #084a22;
+  --status-success-background-color: #d0f1dd;
+  --status-success-border-color: #a1e3bb;
+
+  --status-info-color: #003e58;
+  --status-info-background-color: #ccebf8;
+  --status-info-border-color: #99d7f1;
+
+  --status-warning-color: #60410c;
+  --status-warning-background-color: #fcedd2;
+  --status-warning-border-color: #f9daa5;
+
+  --status-danger-color: #651717;
+  --status-danger-background-color: #fed7d7;
+  --status-danger-border-color: #feb0b0;
+
   --font-body: "PT Sans", ui-sans-serif, system-ui, sans-serif;
   --font-heading: "Bebas Neue", ui-sans-serif, system-ui, sans-serif;
 }

@@ -3,49 +3,43 @@ import { customElement, property } from "lit/decorators.js";
 import { map } from "lit/directives/map.js";
 import { diffWords } from "diff";
 
+import { visuallyHiddenStyles } from "../../components/shared-styles";
+
 @customElement("score-recited-bible-verse")
 export class ScoreRecitedBibleVerse extends LitElement {
-  static styles = css`
-    :host {
-      --text-added-color: #aceebb;
-      --text-removed-color: #ffcecb;
-    }
-    .added {
-      background-color: var(--text-added-color);
-      text-decoration: underline;
-    }
-    .removed {
-      background-color: var(--text-removed-color);
-      text-decoration: line-through;
-    }
-    .sr-only {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border-width: 0;
-    }
-    .legend-container {
-      margin-top: 1.5rem;
-      font-size: 85%;
-    }
-    .legend-container > div {
-      display: flex;
-      gap: 0.5rem;
-      align-items: center;
-      margin-bottom: 0.5rem;
-    }
-    .legend-container .added,
-    .legend-container .removed {
-      width: 1.25rem;
-      height: 1.25rem;
-      border-radius: 0.25rem;
-    }
-  `;
+  static styles = [
+    visuallyHiddenStyles,
+    css`
+      :host {
+        --text-added-color: #aceebb;
+        --text-removed-color: #ffcecb;
+      }
+      .added {
+        background-color: var(--text-added-color);
+        text-decoration: underline;
+      }
+      .removed {
+        background-color: var(--text-removed-color);
+        text-decoration: line-through;
+      }
+      .legend-container {
+        margin-top: 1.5rem;
+        font-size: 85%;
+      }
+      .legend-container > div {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        margin-bottom: 0.5rem;
+      }
+      .legend-container .added,
+      .legend-container .removed {
+        width: 1.25rem;
+        height: 1.25rem;
+        border-radius: 0.25rem;
+      }
+    `,
+  ];
 
   @property({ attribute: "original-bible-verse-text", reflect: true })
   originalBibleVerseText?: string;

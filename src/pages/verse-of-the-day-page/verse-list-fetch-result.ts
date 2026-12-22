@@ -24,7 +24,6 @@ export class VerseListFetchResult extends LitElement {
         display: block;
       }
       h2 {
-        margin: 1rem 0;
         padding: 2rem 0;
         margin: 2rem 0;
         font-size: 2rem;
@@ -53,10 +52,13 @@ export class VerseListFetchResult extends LitElement {
   ];
 
   #verseListTask = new Task(this, {
-    task: async ([year]) => {
+    task: async ([year], { signal }) => {
       const verseListData = await fetchVerseOfTheDayVerseListWithCache({
         year,
       });
+      if (signal.aborted || !this.isConnected) {
+        return;
+      }
       return verseListData;
     },
     args: () => [this.year],
@@ -110,6 +112,9 @@ export class VerseListFetchResult extends LitElement {
     return this.#verseListTask.render({
       pending: () => html`<loading-spinner></loading-spinner>`,
       complete: (verseListData) => {
+        if (!verseListData) {
+          return;
+        }
         return this.#groupByMonth(verseListData).map(
           ([monthName, verseSet]) => html`
             <h2>${monthName}</h2>
