@@ -323,7 +323,7 @@ describe("getVerseSuggestions", () => {
   });
 
   describe("suggestion cap", () => {
-    test("truncates suggestions at 150 items", () => {
+    test("returns all 176 verses of Psalm 119 without truncation", () => {
       const psalm119Verses = createChapterVerses({
         bookId: "PSA",
         bookName: "Psalm",
@@ -337,9 +337,28 @@ describe("getVerseSuggestions", () => {
         chapterVerses: psalm119Verses,
       });
 
-      expect(results).toHaveLength(150);
+      expect(results).toHaveLength(176);
       expect(results[0]).toBe("Psalm 119:1");
-      expect(results[149]).toBe("Psalm 119:150");
+      expect(results[175]).toBe("Psalm 119:176");
+    });
+
+    test("truncates suggestions at 200 items", () => {
+      const longChapterVerses = createChapterVerses({
+        bookId: "PSA",
+        bookName: "Psalm",
+        chapter: 119,
+        verseCount: 220,
+      });
+
+      const results = getVerseSuggestions({
+        rawInput: "Psalm 119:",
+        books: SAMPLE_BOOKS,
+        chapterVerses: longChapterVerses,
+      });
+
+      expect(results).toHaveLength(200);
+      expect(results[0]).toBe("Psalm 119:1");
+      expect(results[199]).toBe("Psalm 119:200");
     });
   });
 });

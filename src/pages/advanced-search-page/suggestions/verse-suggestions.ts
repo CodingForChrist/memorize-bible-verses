@@ -2,7 +2,7 @@ import {
   buildChapterVerseSuggestions,
   isMatchingChapterVerses,
 } from "./chapter-verse-suggestions";
-import { findMatchedBook } from "./reference-parser";
+import { findMatchedBook, parseReferenceInput } from "./reference-parser";
 
 import type { Book } from "../../../schemas/book-list-schema";
 import type { ChapterVerse } from "../../../schemas/chapter-verse-list-schema";
@@ -23,7 +23,7 @@ export const POPULAR_VERSES = [
 ];
 
 const DEFAULT_RANGE_OFFSETS = [1, 2, 3, 4, 5, 7, 9];
-const MAX_SUGGESTIONS = 150;
+const MAX_SUGGESTIONS = 200;
 
 export type GetVerseSuggestionsOptions = {
   rawInput: string;
@@ -85,11 +85,10 @@ function buildBookAndChapterSuggestions({
   const chapterNumbers = (matchedBook.chapters ?? []).map((chapter) =>
     String(chapter.number),
   );
-  const chapterMatch = input.match(/\s+(\d+(?::\d*(?:-\d*)?)?)$/);
-  const remainder = chapterMatch?.[1] ?? "";
+  const parsed = parseReferenceInput(input);
 
   // Book matched with no chapter digits yet (e.g., "John" or "Jo")
-  if (!remainder) {
+  if (!parsed?.chapter) {
     const chapters = chapterNumbers.map(
       (number_) => `${matchedBook.name} ${number_}`,
     );
@@ -101,9 +100,9 @@ function buildBookAndChapterSuggestions({
   }
 
   // Partial chapter digits entered without verses yet (e.g., "Genesis 1")
-  return /^\d+$/.test(remainder)
-    ? chapterNumbers
-        .filter((number_) => number_.startsWith(remainder))
-        .map((number_) => `${matchedBook.name} ${number_}`)
-    : [];
+  return parsed.hasVerseColon
+    ? []
+    : chapterNumbers
+        .filter((number_) => number_.startsWith(parsed.chapter!))
+        .map((number_) => `${matchedBook.name} ${number_}`);
 }

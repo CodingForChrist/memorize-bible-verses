@@ -1,4 +1,8 @@
-import { findMatchedBook, findMatchedChapterId } from "./reference-parser";
+import {
+  findMatchedBook,
+  findMatchedChapterId,
+  parseReferenceInput,
+} from "./reference-parser";
 import type { Book } from "../../../schemas/book-list-schema";
 import type { ChapterVerse } from "../../../schemas/chapter-verse-list-schema";
 
@@ -33,32 +37,29 @@ export function buildChapterVerseSuggestions({
   rangeOffsets: readonly number[];
 }) {
   const bookName = findMatchedBook(input, books)?.name;
+  const parsed = parseReferenceInput(input);
   const normalizedReferences = normalizeChapterReferences(
     chapterVerses,
     bookName,
   );
 
   // 1. Trailing hyphen or partial range entered (e.g., "John 1:1-" or "John 1:1-1")
-  const rangeMatch = /(\d+):(\d+)-(\d*)$/.exec(input);
-  if (bookName && rangeMatch) {
-    const [, chapter, startDigits, endVersePrefix] = rangeMatch;
+  if (bookName && parsed?.chapter && parsed.verse && parsed.hasRangeHyphen) {
     return buildRangeCompletionSuggestions({
       bookName,
-      chapter,
-      startVerse: Number(startDigits),
-      endVersePrefix,
+      chapter: parsed.chapter,
+      startVerse: Number(parsed.verse),
+      endVersePrefix: parsed.endVerse ?? "",
       verseNumbers: parseVerseNumbers(chapterVerses),
     });
   }
 
   // 2. Book + chapter + single verse entered (e.g., "John 1:1")
-  const chapterVerseMatch = /(\d+):(\d+)$/.exec(input);
-  if (bookName && chapterVerseMatch) {
-    const [, chapter, verseDigits] = chapterVerseMatch;
+  if (bookName && parsed?.chapter && parsed.verse && !parsed.hasRangeHyphen) {
     const expanded = buildExpandedVerseSuggestions({
       bookName,
-      chapter,
-      verse: Number(verseDigits),
+      chapter: parsed.chapter,
+      verse: Number(parsed.verse),
       chapterVerses,
       normalizedReferences,
       rangeOffsets,
@@ -70,9 +71,11 @@ export function buildChapterVerseSuggestions({
   }
 
   // 3. Chapter entered with optional colon (e.g., "John 1" or "John 1:")
-  const inputChapterAndVerse = input.match(/\d+(?::\d*)?$/)?.[0] ?? "";
+  const chapterAndColon = parsed?.chapter
+    ? `${parsed.chapter}${parsed.hasVerseColon ? ":" : ""}${parsed.verse ?? ""}`
+    : "";
   const normalizedInput = bookName
-    ? `${bookName} ${inputChapterAndVerse}`.trim()
+    ? `${bookName} ${chapterAndColon}`.trim()
     : input;
   const lowerInput = normalizedInput.toLowerCase();
 

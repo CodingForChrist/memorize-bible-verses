@@ -4,6 +4,7 @@ import type { Book } from "../../../schemas/book-list-schema";
 export type ParsedReference = {
   rawBookPart: string;
   chapter?: string;
+  hasVerseColon: boolean;
   verse?: string;
   endVerse?: string;
   hasRangeHyphen: boolean;
@@ -12,7 +13,7 @@ export type ParsedReference = {
 // Matches leading book name (e.g., "1 John", "III John", "Song of Songs")
 // plus optional chapter, ":verse", and "-endVerse"
 const REFERENCE_INPUT_REGEX =
-  /^((?:[1-3]|i{1,3})?\s*[a-zA-Z\s]+?)(?:\s+(\d+)(?::(\d*)(?:(-)(\d*))?)?)?$/i;
+  /^((?:[1-3]|i{1,3})?\s*[a-zA-Z\s]+?)(?:\s+(\d+)(?:(:)(\d*)(?:(-)(\d*))?)?)?$/i;
 
 export function parseReferenceInput(rawInput: string) {
   const input = rawInput.trim();
@@ -25,10 +26,11 @@ export function parseReferenceInput(rawInput: string) {
     return;
   }
 
-  const [, rawBookPart, chapter, verse, hyphen, endVerse] = match;
+  const [, rawBookPart, chapter, colon, verse, hyphen, endVerse] = match;
   return {
     rawBookPart: rawBookPart.trim(),
     chapter,
+    hasVerseColon: Boolean(colon),
     verse: verse || undefined,
     endVerse: endVerse || undefined,
     hasRangeHyphen: Boolean(hyphen),
