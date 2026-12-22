@@ -27,10 +27,6 @@ export class ModalDialog extends LitElement {
         overflow: hidden;
       }
       dialog::backdrop {
-        background-color: transparent;
-        border: 2px inset var(--color-light-gray);
-      }
-      dialog::backdrop {
         background-color: rgba(0, 0, 0, 0.7);
       }
       .modal-container {
@@ -58,7 +54,7 @@ export class ModalDialog extends LitElement {
         border-bottom: 1px solid var(--color-light-gray);
         padding: 1rem;
       }
-      .modal-header h1 {
+      .modal-header h2 {
         font-size: 1.25rem;
         font-weight: 400;
         margin: 0;
@@ -83,12 +79,13 @@ export class ModalDialog extends LitElement {
     `,
   ];
 
+  #dialogElementReference: Ref<HTMLDialogElement> = createRef();
+
   @property({
     type: Boolean,
     reflect: true,
   })
   open: boolean = false;
-  dialogElementReference: Ref<HTMLDialogElement> = createRef();
 
   get #xMarkIcon() {
     // x-mark from https://heroicons.com/
@@ -99,7 +96,7 @@ export class ModalDialog extends LitElement {
         viewBox="0 0 24 24"
         stroke-width="1.5"
         stroke="currentColor"
-        class="size-6"
+        aria-hidden="true"
       >
         <path
           stroke-linecap="round"
@@ -111,9 +108,14 @@ export class ModalDialog extends LitElement {
   }
 
   #handleBackdropClick(event: Event) {
-    if (event.target === this.dialogElementReference.value) {
+    if (event.target === this.#dialogElementReference.value) {
       this.#handleClose();
     }
+  }
+
+  #handleCancel(event: Event) {
+    event.preventDefault();
+    this.#handleClose();
   }
 
   #handleClose() {
@@ -130,15 +132,16 @@ export class ModalDialog extends LitElement {
   render() {
     return html`
       <dialog
+        aria-labelledby="modal-dialog-heading"
         @click=${this.#handleBackdropClick}
-        @cancel=${this.#handleClose}
-        ${ref(this.dialogElementReference)}
+        @cancel=${this.#handleCancel}
+        ${ref(this.#dialogElementReference)}
       >
         <div class="modal-container">
           <div class="modal-header">
-            <h1>
+            <h2 id="modal-dialog-heading">
               <slot name="heading">MODAL DIALOG HEADING CONTENT MISSING</slot>
-            </h1>
+            </h2>
             <button
               type="button"
               class="svg-icon-container"
@@ -157,12 +160,27 @@ export class ModalDialog extends LitElement {
   }
 
   updated() {
-    if (this.open) {
-      this.dialogElementReference.value?.showModal();
-      document.body.classList.add("no-scroll");
-    } else {
-      this.dialogElementReference.value?.close();
-      document.body.classList.remove("no-scroll");
+    const dialog = this.#dialogElementReference.value;
+    if (!dialog) {
+      return;
     }
+
+    if (this.open) {
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+      document.body.classList.add("no-scroll");
+      return;
+    }
+
+    if (dialog.open) {
+      dialog.close();
+    }
+    document.body.classList.remove("no-scroll");
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    document.body.classList.remove("no-scroll");
   }
 }
