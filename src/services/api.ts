@@ -13,21 +13,22 @@ const APPLICATION_USER_ID =
   import.meta.env.VITE_MEMORIZE_BIBLE_VERSES_API_APPLICATION_USER_ID ??
   "memorize_bible_verses_web_app";
 
-const cache = new Map<string, Promise<Response>>();
+const REQUEST_TIMEOUT_MS = 15_000;
 
-async function resolveResponseToJSON(responsePromise: Promise<Response>) {
-  const response = await responsePromise;
-  if (!response.ok) {
-    if ([400, 404].includes(response.status)) {
-      const { errorDescription } = await response.clone().json();
-      throw new Error(errorDescription);
-    }
-    throw new Error(`response status: ${response.status}`);
-  }
+const cache = new Map<string, Promise<unknown>>();
 
-  const json = await response.clone().json();
-  return json as unknown;
-}
+type QueryParameters = Record<string, string | string[] | number | boolean>;
+
+type BuildGetRequestURLOptions = {
+  pathname: string;
+  queryParameters?: QueryParameters;
+};
+
+type FetchJSONWithCacheOptions<T> = {
+  pathname: string;
+  queryParameters?: QueryParameters;
+  parse: (jsonData: unknown) => T;
+};
 
 function assert(
   condition: unknown,
@@ -38,15 +39,10 @@ function assert(
   }
 }
 
-type buildGetRequestURLOptions = {
-  pathname: string;
-  queryParameters: Record<string, string | string[] | number | boolean>;
-};
-
 function buildGetRequestURL({
   pathname,
   queryParameters = {},
-}: buildGetRequestURLOptions) {
+}: BuildGetRequestURLOptions) {
   const urlObject = new URL(pathname, API_BASE_URL);
   for (const [key, value] of Object.entries(queryParameters)) {
     if (Array.isArray(value)) {
@@ -61,50 +57,113 @@ function buildGetRequestURL({
   return urlObject;
 }
 
+async function fetchWithTimeout(url: URL, headers?: HeadersInit) {
+  const abortController = new AbortController();
+  const timeoutId = setTimeout(() => {
+    abortController.abort();
+  }, REQUEST_TIMEOUT_MS);
+
+  try {
+    return await fetch(url, { headers, signal: abortController.signal });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new Error("Request timed out. Please try again.", { cause: error });
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+async function parseErrorDescription(response: Response) {
+  try {
+    const errorBody = (await response.json()) as unknown;
+    if (
+      errorBody &&
+      typeof errorBody === "object" &&
+      "errorDescription" in errorBody &&
+      typeof errorBody.errorDescription === "string" &&
+      errorBody.errorDescription.trim()
+    ) {
+      return errorBody.errorDescription;
+    }
+  } catch {
+    // Non-JSON or empty error body falls back to HTTP status message
+  }
+}
+
+async function resolveResponseToJSON(response: Response) {
+  if (!response.ok) {
+    if (response.status === 400 || response.status === 404) {
+      const errorDescription = await parseErrorDescription(response);
+      if (errorDescription) {
+        throw new Error(errorDescription);
+      }
+    }
+    throw new Error(`response status: ${response.status}`);
+  }
+
+  return (await response.json()) as unknown;
+}
+
+function extractDataField(jsonData: unknown, apiName: string) {
+  assert(
+    jsonData && typeof jsonData === "object" && "data" in jsonData,
+    `expected ${apiName} API to return an object containing a "data" key`,
+  );
+  return jsonData.data;
+}
+
+async function fetchJSONWithCache<T>({
+  pathname,
+  queryParameters,
+  parse,
+}: FetchJSONWithCacheOptions<T>): Promise<T> {
+  const url = buildGetRequestURL({ pathname, queryParameters });
+
+  let requestPromise = cache.get(url.href) as Promise<T> | undefined;
+  if (!requestPromise) {
+    requestPromise = (async () => {
+      const response = await fetchWithTimeout(url, {
+        "Application-User-Id": APPLICATION_USER_ID,
+      });
+      const jsonData = await resolveResponseToJSON(response);
+      return parse(jsonData);
+    })();
+    cache.set(url.href, requestPromise);
+  }
+
+  try {
+    return await requestPromise;
+  } catch (error) {
+    if (cache.get(url.href) === requestPromise) {
+      cache.delete(url.href);
+    }
+    throw error;
+  }
+}
+
+export function clearApiCache() {
+  cache.clear();
+}
+
 type FetchBookListOptions = {
   bibleId: string;
-  includeChapters: boolean;
-  includeChaptersAndSections: boolean;
+  includeChapters?: boolean;
+  includeChaptersAndSections?: boolean;
 };
 
-export async function fetchBookListWithCache({
+export function fetchBookListWithCache({
   bibleId,
   includeChapters = false,
   includeChaptersAndSections = false,
 }: FetchBookListOptions) {
-  const url = buildGetRequestURL({
-    pathname: `/api/v1/bibles/${bibleId}/books`,
+  return fetchJSONWithCache({
+    pathname: `/api/v1/bibles/${encodeURIComponent(bibleId)}/books`,
     queryParameters: { includeChapters, includeChaptersAndSections },
+    parse: (jsonData) =>
+      BookListSchema.parse(extractDataField(jsonData, "Books")),
   });
-
-  const cacheResult = cache.get(url.href);
-  let responsePromise: Promise<Response>;
-
-  if (cacheResult) {
-    responsePromise = cacheResult;
-  } else {
-    responsePromise = fetch(url, {
-      headers: {
-        "Content-Type": "application/json",
-        "Application-User-Id": APPLICATION_USER_ID,
-      },
-    });
-
-    cache.set(url.href, responsePromise);
-  }
-
-  try {
-    const jsonData = await resolveResponseToJSON(responsePromise);
-    assert(
-      jsonData && typeof jsonData === "object" && "data" in jsonData,
-      'expected Books API to return an object containing a "data" key',
-    );
-
-    return BookListSchema.parse(jsonData.data);
-  } catch (error) {
-    cache.delete(url.href);
-    throw error;
-  }
 }
 
 type FetchChapterVerseListOptions = {
@@ -112,43 +171,15 @@ type FetchChapterVerseListOptions = {
   chapterId: string;
 };
 
-export async function fetchChapterVerseListWithCache({
+export function fetchChapterVerseListWithCache({
   bibleId,
   chapterId,
 }: FetchChapterVerseListOptions) {
-  const url = buildGetRequestURL({
-    pathname: `/api/v1/bibles/${bibleId}/chapters/${chapterId}/verses`,
-    queryParameters: {},
+  return fetchJSONWithCache({
+    pathname: `/api/v1/bibles/${encodeURIComponent(bibleId)}/chapters/${encodeURIComponent(chapterId)}/verses`,
+    parse: (jsonData) =>
+      ChapterVerseListSchema.parse(extractDataField(jsonData, "Chapter")),
   });
-
-  const cacheResult = cache.get(url.href);
-  let responsePromise: Promise<Response>;
-
-  if (cacheResult) {
-    responsePromise = cacheResult;
-  } else {
-    responsePromise = fetch(url, {
-      headers: {
-        "Content-Type": "application/json",
-        "Application-User-Id": APPLICATION_USER_ID,
-      },
-    });
-
-    cache.set(url.href, responsePromise);
-  }
-
-  try {
-    const jsonData = await resolveResponseToJSON(responsePromise);
-    assert(
-      jsonData && typeof jsonData === "object" && "data" in jsonData,
-      'expected Chapter API to return an object containing a "data" key',
-    );
-
-    return ChapterVerseListSchema.parse(jsonData.data);
-  } catch (error) {
-    cache.delete(url.href);
-    throw error;
-  }
 }
 
 type FetchBibleVerseOptions = {
@@ -157,42 +188,17 @@ type FetchBibleVerseOptions = {
   includeTitles: boolean;
 };
 
-export async function fetchBibleVerseWithCache({
+export function fetchBibleVerseWithCache({
   bibleId,
   verseReference,
   includeTitles,
 }: FetchBibleVerseOptions) {
-  const url = buildGetRequestURL({
-    pathname: `/api/v1/bibles/${bibleId}/passages/verse-reference`,
+  return fetchJSONWithCache({
+    pathname: `/api/v1/bibles/${encodeURIComponent(bibleId)}/passages/verse-reference`,
     queryParameters: { verseReference, includeTitles },
+    parse: (jsonData) =>
+      BibleVerseSchema.parse(extractDataField(jsonData, "Bible Verse")),
   });
-
-  const cacheResult = cache.get(url.href);
-  let responsePromise: Promise<Response>;
-
-  if (cacheResult) {
-    responsePromise = cacheResult;
-  } else {
-    responsePromise = fetch(url, {
-      headers: {
-        "Content-Type": "application/json",
-        "Application-User-Id": APPLICATION_USER_ID,
-      },
-    });
-
-    cache.set(url.href, responsePromise);
-  }
-  try {
-    const jsonData = await resolveResponseToJSON(responsePromise);
-    assert(
-      jsonData && typeof jsonData === "object" && "data" in jsonData,
-      "expected Bible Verse API to return an object",
-    );
-    return BibleVerseSchema.parse(jsonData.data);
-  } catch (error) {
-    cache.delete(url.href);
-    throw error;
-  }
 }
 
 type FetchBibleVerseOfTheDayOptions = {
@@ -201,133 +207,63 @@ type FetchBibleVerseOfTheDayOptions = {
   date: string;
 };
 
-export async function fetchBibleVerseOfTheDayWithCache({
+export function fetchBibleVerseOfTheDayWithCache({
   bibleId,
   date,
 }: FetchBibleVerseOfTheDayOptions) {
-  const url = buildGetRequestURL({
-    pathname: `/api/v1/bibles/${bibleId}/verse-of-the-day`,
+  return fetchJSONWithCache({
+    pathname: `/api/v1/bibles/${encodeURIComponent(bibleId)}/verse-of-the-day`,
     queryParameters: { date },
+    parse: (jsonData) =>
+      BibleVerseSchema.parse(extractDataField(jsonData, "Verse of the Day")),
   });
-
-  const cacheResult = cache.get(url.href);
-  let responsePromise: Promise<Response>;
-
-  if (cacheResult) {
-    responsePromise = cacheResult;
-  } else {
-    responsePromise = fetch(url, {
-      headers: {
-        "Content-Type": "application/json",
-        "Application-User-Id": APPLICATION_USER_ID,
-      },
-    });
-
-    cache.set(url.href, responsePromise);
-  }
-
-  try {
-    const jsonData = await resolveResponseToJSON(responsePromise);
-    assert(
-      jsonData && typeof jsonData === "object" && "data" in jsonData,
-      'expected Verse of the Day API to return an object containing a "data" key',
-    );
-
-    return BibleVerseSchema.parse(jsonData.data);
-  } catch (error) {
-    cache.delete(url.href);
-    throw error;
-  }
 }
 
 type FetchVerseOfTheDayVerseListOptions = {
   year: string;
 };
 
-export async function fetchVerseOfTheDayVerseListWithCache({
+export function fetchVerseOfTheDayVerseListWithCache({
   year,
 }: FetchVerseOfTheDayVerseListOptions) {
-  const url = buildGetRequestURL({
-    pathname: `/api/v1/verse-of-the-day/verse-list`,
+  return fetchJSONWithCache({
+    pathname: "/api/v1/verse-of-the-day/verse-list",
     queryParameters: { year },
+    parse: (jsonData) => {
+      assert(
+        Array.isArray(jsonData),
+        "expected Verse of the Day List API to return an array",
+      );
+      return VerseOfTheDayListSchema.parse(jsonData);
+    },
   });
-
-  const cacheResult = cache.get(url.href);
-  let responsePromise: Promise<Response>;
-
-  if (cacheResult) {
-    responsePromise = cacheResult;
-  } else {
-    responsePromise = fetch(url, {
-      headers: {
-        "Content-Type": "application/json",
-        "Application-User-Id": APPLICATION_USER_ID,
-      },
-    });
-
-    cache.set(url.href, responsePromise);
-  }
-  try {
-    const jsonData = await resolveResponseToJSON(responsePromise);
-    assert(
-      jsonData && Array.isArray(jsonData),
-      "expected Verse of the Day List API to return an array",
-    );
-    return VerseOfTheDayListSchema.parse(jsonData);
-  } catch (error) {
-    cache.delete(url.href);
-    throw error;
-  }
 }
 
 type FetchAwanaBookOptions = {
   awanaBookId: string;
 };
 
-export async function fetchAwanaBookVerseListWithCache({
+export function fetchAwanaBookVerseListWithCache({
   awanaBookId,
 }: FetchAwanaBookOptions) {
-  const url = buildGetRequestURL({
-    pathname: `/api/v1/awana-books/${awanaBookId}`,
+  return fetchJSONWithCache({
+    pathname: `/api/v1/awana-books/${encodeURIComponent(awanaBookId)}`,
     queryParameters: { includeVerses: true },
+    parse: (jsonData) => {
+      assert(
+        jsonData && typeof jsonData === "object",
+        "expected Awana Book Verse List API to return an object",
+      );
+      return AwanaBookVerseListSchema.parse(jsonData);
+    },
   });
-
-  const cacheResult = cache.get(url.href);
-  let responsePromise: Promise<Response>;
-
-  if (cacheResult) {
-    responsePromise = cacheResult;
-  } else {
-    responsePromise = fetch(url, {
-      headers: {
-        "Content-Type": "application/json",
-        "Application-User-Id": APPLICATION_USER_ID,
-      },
-    });
-
-    cache.set(url.href, responsePromise);
-  }
-  try {
-    const jsonData = await resolveResponseToJSON(responsePromise);
-    assert(
-      jsonData && typeof jsonData === "object",
-      "expected Awana Book Verse List API to return an object",
-    );
-    return AwanaBookVerseListSchema.parse(jsonData);
-  } catch (error) {
-    cache.delete(url.href);
-    throw error;
-  }
 }
 
 export async function fetchHealthCheck() {
   try {
-    const responsePromise = fetch(`${API_BASE_URL}/health`, {
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-    const jsonData = await resolveResponseToJSON(responsePromise);
+    const url = buildGetRequestURL({ pathname: "/health" });
+    const response = await fetchWithTimeout(url);
+    const jsonData = await resolveResponseToJSON(response);
     assert(
       jsonData && typeof jsonData === "object" && "status" in jsonData,
       "unexpected JSON",
