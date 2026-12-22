@@ -327,6 +327,7 @@ export class VerseReferenceInput extends LitElement {
         id="input-verse-reference"
         role="combobox"
         aria-label=${this.label}
+        aria-invalid=${this.invalid}
         aria-autocomplete="list"
         aria-expanded=${isExpanded}
         aria-controls=${ifDefined(

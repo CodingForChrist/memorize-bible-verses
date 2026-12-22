@@ -149,6 +149,7 @@ export class SearchForm extends LitElement {
             ${ref(this.inputElementReference)}
           ></verse-reference-input>
           <div
+            role="alert"
             class=${classMap({
               "invalid-feedback": true,
               hidden: this.isValidVerseReference,
