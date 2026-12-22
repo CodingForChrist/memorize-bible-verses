@@ -56,10 +56,6 @@ export const formControlStyles = css`
     box-shadow: inset 0 0 0 2rem var(--color-primary-mint-cream);
     -webkit-text-fill-color: var(--color-gray);
   }
-  /* hide datalist drop-down arrow */
-  input[list]::-webkit-calendar-picker-indicator {
-    display: none !important;
-  }
   input[type="date"] {
     padding-top: 0.375rem;
     padding-bottom: 0.375rem;
@@ -163,8 +159,12 @@ export const buttonStyles = css`
     border: 2px solid var(--secondary-border-color);
     color: var(--secondary-color);
   }
-  button.secondary:hover,
-  button.secondary:active {
+  button.secondary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  button.secondary:hover:not(:disabled),
+  button.secondary:active:not(:disabled) {
     color: var(--secondary-color-hover);
     background-color: var(--secondary-background-color-hover);
     border-color: var(--secondary-border-color-hover);
@@ -173,8 +173,8 @@ export const buttonStyles = css`
     outline: 0;
     box-shadow: 0 0 0 0.25rem rgba(var(--secondary-box-shadow-color-rgb), 0.5);
   }
-  button.primary:active,
-  button.secondary:active {
+  button.primary:active:not(:disabled),
+  button.secondary:active:not(:disabled) {
     scale: 95% 95%;
     transition-property: scale;
     transition-timing-function: ease-out;
@@ -215,5 +215,19 @@ export const hyperlinkStyles = css`
   a:hover {
     background-color: var(--color-primary-bright-pink);
     color: var(--color-primary-mint-cream);
+  }
+`;
+
+export const visuallyHiddenStyles = css`
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
   }
 `;

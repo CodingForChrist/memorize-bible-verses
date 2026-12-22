@@ -29,7 +29,12 @@ type BibleTranslationForLocalStorage = {
 export function getBibleTranslationFromLocalStorage() {
   const data = getItem(bibleTranslationLocalStorageKey);
 
-  if (typeof data === "object" && data.id && data.abbreviation) {
+  if (
+    data !== null &&
+    typeof data === "object" &&
+    data.id &&
+    data.abbreviation
+  ) {
     return data as BibleTranslationForLocalStorage;
   }
 }
@@ -48,7 +53,7 @@ type AwanaBookForLocalStorage = {
 export function getAwanaBookFromLocalStorage() {
   const data = getItem(awanaBookLocalStorageKey);
 
-  if (typeof data === "object" && data.awanaBookId) {
+  if (data !== null && typeof data === "object" && data.awanaBookId) {
     return data as AwanaBookForLocalStorage;
   }
 }

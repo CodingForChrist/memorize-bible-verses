@@ -13,18 +13,6 @@ export class ConsoleLogger extends LitElement {
       --debug-background-color: var(--color-gray);
       --debug-border-color: var(--color-light-gray);
 
-      --info-color: #003e58;
-      --info-background-color: #ccebf8;
-      --info-border-color: #99d7f1;
-
-      --warn-color: #60410c;
-      --warn-background-color: #fcedd2;
-      --warn-border-color: #f9daa5;
-
-      --error-color: #651717;
-      --error-background-color: #fed7d7;
-      --error-border-color: #feb0b0;
-
       display: block;
       font-size: 0.875rem;
     }
@@ -49,19 +37,19 @@ export class ConsoleLogger extends LitElement {
       border-color: var(--debug-border-color);
     }
     .pill-info {
-      color: var(--info-color);
-      background-color: var(--info-background-color);
-      border-color: var(--info-border-color);
+      color: var(--status-info-color);
+      background-color: var(--status-info-background-color);
+      border-color: var(--status-info-border-color);
     }
     .pill-warn {
-      color: var(--warn-color);
-      background-color: var(--warn-background-color);
-      border-color: var(--warn-border-color);
+      color: var(--status-warning-color);
+      background-color: var(--status-warning-background-color);
+      border-color: var(--status-warning-border-color);
     }
     .pill-error {
-      color: var(--error-color);
-      background-color: var(--error-background-color);
-      border-color: var(--error-border-color);
+      color: var(--status-danger-color);
+      background-color: var(--status-danger-background-color);
+      border-color: var(--status-danger-border-color);
     }
   `;
 
@@ -114,7 +102,7 @@ export class ConsoleLogger extends LitElement {
         <span>${this.#formatTime(time)}</span>
         <span class="pill pill-${level}">${level}</span>
         <span>${message}</span>
-        <pre>${this.#stringifyPayload(payload)}</pre>
+        ${payload ? html`<pre>${this.#stringifyPayload(payload)}</pre>` : ""}
       </div>
     `;
   }
@@ -140,6 +128,7 @@ export class ConsoleLogger extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
+    this.logEntries = new Map(logger.logEntries);
     addEventListener(CUSTOM_EVENT.LOG_ENTRY, this.#handleLogEntryEvent);
   }
 

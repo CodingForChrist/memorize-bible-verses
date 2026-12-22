@@ -1,0 +1,133 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import "./verse-list-fetch-result";
+import type { VerseListFetchResult } from "./verse-list-fetch-result";
+import { fetchVerseOfTheDayVerseListWithCache } from "../../services/api";
+
+vi.mock("../../services/api", () => ({
+  fetchVerseOfTheDayVerseListWithCache: vi.fn(),
+}));
+
+const mockedFetchVerseList = vi.mocked(fetchVerseOfTheDayVerseListWithCache);
+
+function createDeferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise;
+    reject = rejectPromise;
+  });
+  return { promise, resolve, reject };
+}
+
+describe("<verse-list-fetch-result>", () => {
+  let element: VerseListFetchResult;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    element = document.createElement(
+      "verse-list-fetch-result",
+    ) as VerseListFetchResult;
+  });
+
+  afterEach(() => {
+    element.remove();
+  });
+
+  test("groups verses by month and emits change event with selected date", async () => {
+    mockedFetchVerseList.mockResolvedValue([
+      {
+        date: "2026-01-01",
+        formattedDate: "Thu, Jan 01, 2026",
+        verse: "Genesis 1:1",
+      },
+      {
+        date: "2026-02-14",
+        formattedDate: "Sat, Feb 14, 2026",
+        verse: "1 Corinthians 13:4",
+      },
+    ]);
+    document.body.append(element);
+
+    await vi.waitFor(async () => {
+      await element.updateComplete;
+      const headings = [...element.shadowRoot!.querySelectorAll("h2")].map(
+        (heading) => heading.textContent,
+      );
+      expect(headings).toEqual(["January", "February"]);
+    });
+
+    const selectedDates: string[] = [];
+    element.addEventListener(
+      "change",
+      (event: CustomEventInit<{ date: string }>) => {
+        if (event.detail?.date) {
+          selectedDates.push(event.detail.date);
+        }
+      },
+    );
+
+    const button = element.shadowRoot!.querySelector(
+      'button[data-date="2026-02-14"]',
+    ) as HTMLButtonElement;
+    button.click();
+
+    expect(selectedDates).toEqual(["2026-02-14"]);
+  });
+
+  test("ignores stale response when year changes", async () => {
+    const first =
+      createDeferred<
+        { date: string; formattedDate: string; verse: string }[]
+      >();
+    const second =
+      createDeferred<
+        { date: string; formattedDate: string; verse: string }[]
+      >();
+
+    mockedFetchVerseList
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise);
+
+    element.year = "2025";
+    document.body.append(element);
+    await element.updateComplete;
+
+    element.year = "2026";
+    await element.updateComplete;
+
+    first.resolve([
+      {
+        date: "2025-01-01",
+        formattedDate: "Wed, Jan 01, 2025",
+        verse: "Stale Verse",
+      },
+    ]);
+    await Promise.resolve();
+    await element.updateComplete;
+    expect(element.shadowRoot!.textContent).not.toContain("Stale Verse");
+
+    second.resolve([
+      {
+        date: "2026-01-01",
+        formattedDate: "Thu, Jan 01, 2026",
+        verse: "Fresh Verse",
+      },
+    ]);
+    await vi.waitFor(async () => {
+      await element.updateComplete;
+      expect(element.shadowRoot!.textContent).toContain("Fresh Verse");
+    });
+  });
+
+  test("renders danger alert on fetch error", async () => {
+    mockedFetchVerseList.mockRejectedValue(new Error("Network failure"));
+    document.body.append(element);
+
+    await vi.waitFor(async () => {
+      await element.updateComplete;
+      const alert = element.shadowRoot!.querySelector("alert-message");
+      expect(alert?.getAttribute("type")).toBe("danger");
+      expect(alert?.textContent).toContain("Network failure");
+    });
+  });
+});

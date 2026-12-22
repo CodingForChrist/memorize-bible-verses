@@ -64,14 +64,13 @@ export class CollapsibleContent extends LitElement {
     }
   `;
 
+  #contentId = `content-${crypto.randomUUID()}`;
+
   @property({ reflect: true, type: Boolean })
   expanded: boolean = false;
 
   @property({ reflect: true })
-  title = "Default title";
-
-  @property({ reflect: true })
-  id = crypto.randomUUID();
+  heading = "Default heading";
 
   get #chevronUpIcon() {
     // chevron-up from https://heroicons.com/
@@ -123,14 +122,14 @@ export class CollapsibleContent extends LitElement {
         <button
           type="button"
           aria-expanded="${this.expanded}"
-          aria-controls="content-${this.id}"
+          aria-controls=${this.#contentId}
           @click="${this.#toggle}"
         >
-          ${this.title}
+          ${this.heading}
           ${this.expanded ? this.#chevronUpIcon : this.#chevronDownIcon}
         </button>
       </h2>
-      <div id="content-${this.id}" class="content" ?hidden=${!this.expanded}>
+      <div id=${this.#contentId} class="content" ?hidden=${!this.expanded}>
         <slot></slot>
       </div>
     `;

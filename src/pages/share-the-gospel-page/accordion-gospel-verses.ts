@@ -197,19 +197,19 @@ export class AccordionGospelVerses extends LitElement {
     }
     return html`
       <collapsible-content
-        title="All have sinned"
+        heading="All have sinned"
         ?expanded=${this.#hasSelectedBibleVerse(0)}
       >
         ${this.#renderButtonGroup(accordionVerses[0])}
       </collapsible-content>
       <collapsible-content
-        title="Jesus paid for our sins"
+        heading="Jesus paid for our sins"
         ?expanded=${this.#hasSelectedBibleVerse(1)}
       >
         ${this.#renderButtonGroup(accordionVerses[1])}
       </collapsible-content>
       <collapsible-content
-        title="Believe in Jesus and be saved"
+        heading="Believe in Jesus and be saved"
         ?expanded=${this.#hasSelectedBibleVerse(2)}
       >
         ${this.#renderButtonGroup(accordionVerses[2])}

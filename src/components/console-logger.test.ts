@@ -87,4 +87,25 @@ describe("<console-logger>", () => {
 
     expect(element.logEntries.has("entry-3")).toBe(false);
   });
+
+  test("omits pre element when payload is undefined and re-syncs entries on reconnect", async () => {
+    element = document.createElement("console-logger") as ConsoleLogger;
+    document.body.append(element);
+    await element.updateComplete;
+
+    element.remove();
+
+    logger.logEntries.set("entry-4", {
+      level: "info",
+      time: Date.now(),
+      message: "Logged while disconnected",
+    });
+
+    document.body.append(element);
+    await element.updateComplete;
+
+    const entry = element.shadowRoot!.querySelector(".log-entry")!;
+    expect(entry.textContent).toContain("Logged while disconnected");
+    expect(entry.querySelector("pre")).toBeNull();
+  });
 });
