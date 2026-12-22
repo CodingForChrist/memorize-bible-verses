@@ -61,8 +61,6 @@ const VALID_TRANSITIONS: Record<
 };
 
 const MAX_ANDROID_RESTARTS = 5;
-const IOS_RETRY_BUG_HINT =
-  "Due to a known bug in iOS/iPadOS, the microphone stops working after the first recording. Please type in the verse below instead.";
 
 export type SpeechRecognitionServiceOptions = {
   platformPolicy?: SpeechPlatformPolicy;
@@ -161,12 +159,12 @@ export class SpeechRecognitionService extends EventTarget {
     this.#deferred.reject(error);
   }
 
-  #getIOSBugHint() {
-    return this.#platformPolicy.shouldSuggestReloadOnFirstSpeechTimeout &&
+  #isIOSRetryBug() {
+    return (
+      this.#platformPolicy.shouldSuggestReloadOnFirstSpeechTimeout &&
       this.#state === WAITING_FOR_FIRST_SPEECH_INPUT &&
       this.#completedSessionCount > 0
-      ? IOS_RETRY_BUG_HINT
-      : undefined;
+    );
   }
 
   async #handleWatchdogTimeout(errorMessage: string) {
@@ -175,7 +173,7 @@ export class SpeechRecognitionService extends EventTarget {
     }
 
     this.#diagnostics.record("error", "watchdog-timeout");
-    const hint = this.#getIOSBugHint();
+    const isIOSRetryBug = this.#isIOSRetryBug();
 
     logger.error({
       message: "Speech recognition watchdog timeout",
@@ -185,7 +183,7 @@ export class SpeechRecognitionService extends EventTarget {
         completedSessionCount: this.#completedSessionCount,
         shouldSuggestReloadOnFirstSpeechTimeout:
           this.#platformPolicy.shouldSuggestReloadOnFirstSpeechTimeout,
-        shouldSuggestReload: Boolean(hint),
+        shouldSuggestReload: isIOSRetryBug,
         userAgent: navigator.userAgent,
         maxTouchPoints: navigator.maxTouchPoints,
       },
@@ -193,9 +191,8 @@ export class SpeechRecognitionService extends EventTarget {
 
     await this.#teardownAndReject(
       new SpeechRecognitionError({
-        code: "timeout",
+        code: isIOSRetryBug ? "ios-retry-bug" : "timeout",
         message: errorMessage,
-        hint,
       }),
     );
   }
@@ -250,7 +247,12 @@ export class SpeechRecognitionService extends EventTarget {
 
     if (code === "aborted" && this.#session.isAborting) return;
 
-    const error = new SpeechRecognitionError({ code, message });
+    const trimmedMessage = message?.trim();
+    const error = new SpeechRecognitionError({
+      code,
+      message,
+      details: trimmedMessage || undefined,
+    });
     logger.error({
       message: "Speech recognition error",
       payload: { code, message },
@@ -474,9 +476,8 @@ export class SpeechRecognitionService extends EventTarget {
     if (this.#state === WAITING_FOR_FIRST_SPEECH_INPUT) {
       return this.abort(
         new SpeechRecognitionError({
-          code: "no-speech",
+          code: this.#isIOSRetryBug() ? "ios-retry-bug" : "no-speech",
           message: "Stopped before any speech was received",
-          hint: this.#getIOSBugHint(),
         }),
       );
     }

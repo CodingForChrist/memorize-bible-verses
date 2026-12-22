@@ -17,23 +17,24 @@ export const SPEECH_RECOGNITION_CUSTOM_EVENT = {
   UPDATE_INTERIM_TRANSCRIPT: "update-interim-transcript",
 } as const;
 
-type CustomErrorCode = "not-supported" | "in-use" | "destroyed" | "timeout";
+type CustomErrorCode =
+  "not-supported" | "in-use" | "destroyed" | "timeout" | "ios-retry-bug";
 
 type SpeechRecognitionErrorOptions = {
   code: SpeechRecognitionErrorCode | CustomErrorCode;
   message?: string;
-  hint?: string;
+  details?: string;
 };
 
 export class SpeechRecognitionError extends Error {
   public readonly code: SpeechRecognitionErrorOptions["code"];
-  public readonly hint?: string;
+  public readonly details?: string;
 
-  constructor({ code, message, hint }: SpeechRecognitionErrorOptions) {
+  constructor({ code, message, details }: SpeechRecognitionErrorOptions) {
     super(message || `Speech recognition failed with error: ${code}`);
     this.name = "SpeechRecognitionError";
     this.code = code;
-    this.hint = hint;
+    this.details = details;
     Object.setPrototypeOf(this, SpeechRecognitionError.prototype);
   }
 }

@@ -328,6 +328,51 @@ describe("SpeechRecognitionService", () => {
       expect(speechRecognitionService.hasActiveSession).toBe(false);
     });
 
+    test("should clean up and reject when the browser/device emits an unexpected aborted error", async () => {
+      const listenPromise = speechRecognitionService.listen();
+      const recognitionInstance = TrackedSpeechRecognitionMock.latestInstance!;
+
+      const errorEvent = new Event("error") as SpeechRecognitionErrorEvent;
+      Object.defineProperties(errorEvent, {
+        error: { value: "aborted" },
+        message: {
+          value:
+            "The operation couldn't be completed. (kAFAssistantErrorDomain error 1107.)",
+        },
+      });
+
+      recognitionInstance.dispatchEvent(errorEvent);
+
+      await expect(listenPromise).rejects.toMatchObject({
+        code: "aborted",
+        message:
+          "The operation couldn't be completed. (kAFAssistantErrorDomain error 1107.)",
+        details:
+          "The operation couldn't be completed. (kAFAssistantErrorDomain error 1107.)",
+      });
+      expect(speechRecognitionService.state).toBe(REJECTED);
+      expect(speechRecognitionService.hasActiveSession).toBe(false);
+    });
+
+    test("should leave details undefined when the error event message is empty", async () => {
+      const listenPromise = speechRecognitionService.listen();
+      const recognitionInstance = TrackedSpeechRecognitionMock.latestInstance!;
+
+      const errorEvent = new Event("error") as SpeechRecognitionErrorEvent;
+      Object.defineProperties(errorEvent, {
+        error: { value: "aborted" },
+        message: { value: " ".repeat(3) },
+      });
+
+      recognitionInstance.dispatchEvent(errorEvent);
+
+      await expect(listenPromise).rejects.toMatchObject({
+        code: "aborted",
+        details: undefined,
+      });
+      expect(speechRecognitionService.state).toBe(REJECTED);
+    });
+
     test("should abort and release microphone when page becomes hidden (visibilitychange)", async () => {
       const listenPromise = speechRecognitionService.listen();
 
@@ -453,8 +498,8 @@ describe("SpeechRecognitionService", () => {
     });
   });
 
-  describe("iOS/iPadOS first-speech timeout reload hint", () => {
-    test("should include a reload hint when a retry times out waiting for first speech input on iOS/iPadOS", async () => {
+  describe("iOS/iPadOS first-speech retry bug error code", () => {
+    test("should reject with ios-retry-bug when a retry times out waiting for first speech input on iOS/iPadOS", async () => {
       const service = createServiceWithReloadHintPolicy(true);
 
       // Complete attempt 1 normally
@@ -470,9 +515,8 @@ describe("SpeechRecognitionService", () => {
       expect(service.state).toBe(WAITING_FOR_FIRST_SPEECH_INPUT);
 
       const secondRejection = expect(secondListen).rejects.toMatchObject({
-        code: "timeout",
+        code: "ios-retry-bug",
         message: "Speech recognition stalled due to inactivity",
-        hint: "Due to a known bug in iOS/iPadOS, the microphone stops working after the first recording. Please type in the verse below instead.",
       });
 
       await vi.advanceTimersByTimeAsync(10_000);
@@ -483,7 +527,7 @@ describe("SpeechRecognitionService", () => {
       await service.destroy();
     });
 
-    test("should not include a reload hint on the first attempt timeout", async () => {
+    test("should reject with timeout on the first attempt timeout", async () => {
       const service = createServiceWithReloadHintPolicy(true);
 
       const listenPromise = service.listen();
@@ -492,7 +536,6 @@ describe("SpeechRecognitionService", () => {
       const rejection = expect(listenPromise).rejects.toMatchObject({
         code: "timeout",
         message: "Speech recognition stalled due to inactivity",
-        hint: undefined,
       });
 
       await vi.advanceTimersByTimeAsync(10_000);
@@ -502,7 +545,7 @@ describe("SpeechRecognitionService", () => {
       await service.destroy();
     });
 
-    test("should not include a reload hint when the policy flag is disabled", async () => {
+    test("should reject with timeout when the policy flag is disabled", async () => {
       const service = createServiceWithReloadHintPolicy(false);
 
       const firstListen = service.listen();
@@ -516,7 +559,6 @@ describe("SpeechRecognitionService", () => {
       const secondRejection = expect(secondListen).rejects.toMatchObject({
         code: "timeout",
         message: "Speech recognition stalled due to inactivity",
-        hint: undefined,
       });
 
       await vi.advanceTimersByTimeAsync(10_000);
@@ -526,7 +568,7 @@ describe("SpeechRecognitionService", () => {
       await service.destroy();
     });
 
-    test("should include the iOS/iPadOS bug hint when stop() is called before any speech on a retry", async () => {
+    test("should reject with ios-retry-bug when stop() is called before any speech on a retry", async () => {
       const service = createServiceWithReloadHintPolicy(true);
 
       const firstListen = service.listen();
@@ -541,9 +583,8 @@ describe("SpeechRecognitionService", () => {
 
       const secondStop = service.stop();
       const secondRejection = expect(secondListen).rejects.toMatchObject({
-        code: "no-speech",
+        code: "ios-retry-bug",
         message: "Stopped before any speech was received",
-        hint: "Due to a known bug in iOS/iPadOS, the microphone stops working after the first recording. Please type in the verse below instead.",
       });
 
       await vi.runAllTimersAsync();

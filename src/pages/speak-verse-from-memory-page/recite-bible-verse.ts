@@ -32,6 +32,21 @@ export class ReciteBibleVerse extends LitElement {
       .button-container {
         text-align: center;
       }
+      alert-message details {
+        margin-top: 0.5rem;
+        font-size: 0.875rem;
+      }
+      alert-message summary {
+        cursor: pointer;
+        font-weight: 600;
+        opacity: 0.9;
+      }
+      alert-message details p {
+        margin: 0.375rem 0 0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.8125rem;
+        opacity: 0.85;
+      }
       loading-spinner {
         margin: 0;
         margin-left: 0.75rem;
