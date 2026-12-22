@@ -62,9 +62,6 @@ export class CollapsibleContent extends LitElement {
     .content {
       padding: 1rem 1.25rem;
     }
-    .content[aria-hidden="true"] {
-      display: none;
-    }
   `;
 
   @property({ reflect: true, type: Boolean })
@@ -85,7 +82,7 @@ export class CollapsibleContent extends LitElement {
         viewBox="0 0 24 24"
         stroke-width="1.5"
         stroke="currentColor"
-        class="size-6"
+        aria-hidden="true"
       >
         <path
           stroke-linecap="round"
@@ -105,7 +102,7 @@ export class CollapsibleContent extends LitElement {
         viewBox="0 0 24 24"
         stroke-width="1.5"
         stroke="currentColor"
-        class="size-6"
+        aria-hidden="true"
       >
         <path
           stroke-linecap="round"
@@ -133,11 +130,7 @@ export class CollapsibleContent extends LitElement {
           ${this.expanded ? this.#chevronUpIcon : this.#chevronDownIcon}
         </button>
       </h2>
-      <div
-        id="content-${this.id}"
-        class="content"
-        aria-hidden="${!this.expanded}"
-      >
+      <div id="content-${this.id}" class="content" ?hidden=${!this.expanded}>
         <slot></slot>
       </div>
     `;

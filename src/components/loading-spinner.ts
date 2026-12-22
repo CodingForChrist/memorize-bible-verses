@@ -40,12 +40,17 @@ export class LoadingSpinner extends LitElement {
         transform: rotate(360deg);
       }
     }
+    @media (prefers-reduced-motion: reduce) {
+      .loading-spinner {
+        animation: none;
+      }
+    }
   `;
 
   render() {
     return html`
       <div class="loading-spinner-container">
-        <div class="loading-spinner" role="status" aria-label="loading">
+        <div class="loading-spinner" role="status">
           <span class="sr-only">Loading...</span>
         </div>
       </div>

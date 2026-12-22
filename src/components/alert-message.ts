@@ -151,8 +151,9 @@ export class AlertMessage extends LitElement {
   }
 
   render() {
+    const role = this.type === "danger" ? "alert" : "status";
     return html`
-      <div role="alert" class="alert-container alert-${this.type}">
+      <div role=${role} class="alert-container alert-${this.type}">
         ${this.#icon}
         <div class="alert-content">
           <slot>ALERT MESSAGE MISSING</slot>

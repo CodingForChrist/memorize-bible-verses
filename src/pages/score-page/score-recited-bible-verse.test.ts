@@ -32,14 +32,14 @@ describe("<score-recited-bible-verse>", () => {
     await scoreRecitedBibleVerseElement.updateComplete;
 
     expect(
-      scoreRecitedBibleVerseElement.shadowRoot!.querySelector<HTMLSpanElement>(
-        "span.added",
+      scoreRecitedBibleVerseElement.shadowRoot!.querySelector<HTMLElement>(
+        "ins.added",
       )?.textContent,
     ).toContain("therefore");
 
     expect(
-      scoreRecitedBibleVerseElement.shadowRoot!.querySelector<HTMLSpanElement>(
-        "span.removed",
+      scoreRecitedBibleVerseElement.shadowRoot!.querySelector<HTMLElement>(
+        "del.removed",
       )?.textContent,
     ).toContain("brand");
   });

@@ -1,6 +1,5 @@
 import { LitElement, css, html } from "lit";
 import { customElement, property } from "lit/decorators.js";
-import { classMap } from "lit/directives/class-map.js";
 import { map } from "lit/directives/map.js";
 import { diffWords } from "diff";
 
@@ -13,9 +12,22 @@ export class ScoreRecitedBibleVerse extends LitElement {
     }
     .added {
       background-color: var(--text-added-color);
+      text-decoration: underline;
     }
     .removed {
       background-color: var(--text-removed-color);
+      text-decoration: line-through;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border-width: 0;
     }
     .legend-container {
       margin-top: 1.5rem;
@@ -100,20 +112,28 @@ export class ScoreRecitedBibleVerse extends LitElement {
 
     return html`
       <div class="text-difference-container">
-        ${map(
-          differenceParts,
-          ({ text, added, removed }) =>
-            html`<span class=${classMap({ added, removed })}>${text}</span>`,
-        )}
+        ${map(differenceParts, ({ text, added, removed }) => {
+          if (added) {
+            return html`<ins class="added"
+              ><span class="sr-only">Missed: </span>${text}</ins
+            >`;
+          }
+          if (removed) {
+            return html`<del class="removed"
+              ><span class="sr-only">Extra: </span>${text}</del
+            >`;
+          }
+          return html`<span>${text}</span>`;
+        })}
       </div>
       <div class="legend-container">
         <div>
-          <span class="added"></span>
-          <span>Missed words in the verse</span>
+          <span class="added" aria-hidden="true"></span>
+          <span>Missed words in the verse (underlined)</span>
         </div>
         <div>
-          <span class="removed"></span>
-          <span>Extra words not in the verse</span>
+          <span class="removed" aria-hidden="true"></span>
+          <span>Extra words not in the verse (strikethrough)</span>
         </div>
       </div>
     `;

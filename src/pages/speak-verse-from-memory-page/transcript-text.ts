@@ -103,6 +103,7 @@ export class TranscriptText extends LitElement {
     return html`
       <textarea
         id="transcript-textarea"
+        aria-label=${`Your recited text for ${this.verseReference ?? "the verse"}`}
         ${ref(this.textareaElementReference)}
         placeholder=${ifDefined(this.#placeholderText)}
         .value=${this.transcript}
