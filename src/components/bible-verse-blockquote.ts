@@ -3,9 +3,8 @@ import { customElement, property } from "lit/decorators.js";
 import { map } from "lit/directives/map.js";
 import { classMap } from "lit/directives/class-map.js";
 import { ifDefined } from "lit/directives/if-defined.js";
-import { animate, fadeIn } from "@lit-labs/motion";
 
-import scriptureStyles from "scripture-styles/dist/css/scripture-styles.css?inline";
+import scriptureStyles from "./scripture-styles.css?inline";
 
 import { findBibleTranslationByAbbreviation } from "../data/bible-translation-model";
 import { hyperlinkStyles } from "./shared-styles";
@@ -27,25 +26,34 @@ export class BibleVerseBlockquote extends LitElement {
         display: block;
       }
       blockquote {
-        background-color: transparent;
-        border: 0;
-        padding: 0;
         margin: 0;
-      }
-      .scripture-styles {
-        color: var(--color-dark-gray);
-        line-height: 1.5;
       }
       .citation {
         font-size: 0.75rem;
         margin-top: 3rem;
         margin-bottom: 0;
       }
-      .hidden {
-        display: none;
+      @keyframes fade-in {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      .fade-in {
+        animation: fade-in 1000ms ease-in-out both;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .fade-in {
+          animation: none;
+        }
       }
     `,
   ];
+
+  #hasRenderedContent = false;
+  #skipFadeIn = false;
 
   @property({ attribute: "bible-id", reflect: true })
   bibleId?: string;
@@ -94,7 +102,7 @@ export class BibleVerseBlockquote extends LitElement {
     if (name === "para") {
       const shouldHideParagraph =
         className === "cl" && !this.includeChapterLabels;
-      const classes = shouldHideParagraph ? `hidden ${className}` : className;
+      const classes = shouldHideParagraph ? `${className} hidden` : className;
 
       return html`<p class=${classes}>${this.#renderItems(items)}</p>`;
     }
@@ -199,22 +207,21 @@ export class BibleVerseBlockquote extends LitElement {
     const trimmedContent = this.#trimContent(this.content);
 
     return html`
-      <div
-        ${animate({
-          properties: ["opacity"],
-          keyframeOptions: {
-            duration: 1000,
-            easing: "ease-in-out",
-            fill: "both",
-          },
-          in: fadeIn,
-        })}
-      >
+      <div class=${classMap({ "fade-in": !this.#skipFadeIn })}>
         <blockquote class="scripture-styles">
           ${map(trimmedContent, (itemTag) => this.#renderItemTag(itemTag))}
         </blockquote>
         ${this.#renderCitation()}
       </div>
     `;
+  }
+
+  willUpdate() {
+    if (this.#hasRenderedContent || !this.content) {
+      return;
+    }
+
+    this.#hasRenderedContent = true;
+    this.#skipFadeIn = "viewTransition" in document.documentElement.dataset;
   }
 }
