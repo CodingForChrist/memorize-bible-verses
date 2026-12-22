@@ -30,19 +30,22 @@ export class BibleVerseFetchResult extends LitElement {
   ];
 
   #bibleVerseTask = new Task(this, {
-    task: async ([bibleId, verseReference]) => {
+    task: async ([bibleId, verseReference, includeTitles], { signal }) => {
       if (!bibleId || !verseReference) {
         return;
       }
       const bibleVerse = await fetchBibleVerseWithCache({
         bibleId,
         verseReference,
-        includeTitles: this.includeTitles,
+        includeTitles,
       });
+      if (signal.aborted || !this.isConnected) {
+        return;
+      }
       this.#sendEventForSelectedBibleVerse(bibleVerse);
       return bibleVerse;
     },
-    args: () => [this.bibleId, this.verseReference],
+    args: () => [this.bibleId, this.verseReference, this.includeTitles],
   });
 
   @property({ attribute: "bible-id", reflect: true })
@@ -108,7 +111,8 @@ export class BibleVerseFetchResult extends LitElement {
           error instanceof Error ? error.message : "Internal Server Error";
         return html`
           <alert-message type="danger">
-            Failed to load bible verse reference. <br />${errorMessage}
+            <p><strong>Failed to load bible verse reference</strong></p>
+            <p>${errorMessage}</p>
           </alert-message>
         `;
       },

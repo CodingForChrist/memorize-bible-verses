@@ -36,7 +36,7 @@ export class BibleVerseOfTheDayFetchResult extends LitElement {
   ];
 
   #bibleVerseOfTheDayTask = new Task(this, {
-    task: async ([bibleId, date]) => {
+    task: async ([bibleId, date], { signal }) => {
       if (!bibleId || !date) {
         return;
       }
@@ -48,6 +48,9 @@ export class BibleVerseOfTheDayFetchResult extends LitElement {
         bibleId,
         date: dateISOStringWithTimezoneOffset,
       });
+      if (signal.aborted || !this.isConnected) {
+        return;
+      }
       this.#sendEventForSelectedBibleVerse(bibleVerse);
       return bibleVerse;
     },
@@ -111,7 +114,8 @@ export class BibleVerseOfTheDayFetchResult extends LitElement {
           error instanceof Error ? error.message : "Internal Server Error";
         return html`
           <alert-message type="danger">
-            Failed to load verse of the day. <br />${errorMessage}
+            <p><strong>Failed to load verse of the day</strong></p>
+            <p>${errorMessage}</p>
           </alert-message>
         `;
       },
