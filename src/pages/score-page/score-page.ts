@@ -65,18 +65,19 @@ export class ScorePage extends BasePage(LitElement) {
     });
   }
 
-  #renderReport() {
-    if (
-      !this.bibleAbbreviation ||
-      !this.verseReference ||
-      !this.verseTextContent ||
-      !this.recitedBibleVerse
-    ) {
-      return;
-    }
-
+  #renderReport({
+    bibleAbbreviation,
+    verseReference,
+    verseTextContent,
+    recitedBibleVerse,
+  }: {
+    bibleAbbreviation: string;
+    verseReference: string;
+    verseTextContent: string;
+    recitedBibleVerse: string;
+  }) {
     // add reference
-    const verseText = `${this.verseReference} ${this.verseTextContent} ${this.verseReference}`;
+    const verseText = `${verseReference} ${verseTextContent} ${verseReference}`;
 
     return html`
       <table>
@@ -87,7 +88,7 @@ export class ScorePage extends BasePage(LitElement) {
               <score-recited-bible-verse
                 type="grade"
                 original-bible-verse-text=${verseText}
-                recited-bible-verse-text=${this.recitedBibleVerse}
+                recited-bible-verse-text=${recitedBibleVerse}
               ></score-recited-bible-verse>
             </td>
           </tr>
@@ -97,25 +98,25 @@ export class ScorePage extends BasePage(LitElement) {
               <score-recited-bible-verse
                 type="diff"
                 original-bible-verse-text=${verseText}
-                recited-bible-verse-text=${this.recitedBibleVerse}
+                recited-bible-verse-text=${recitedBibleVerse}
               ></score-recited-bible-verse>
             </td>
           </tr>
           <tr>
             <td>Bible</td>
-            <td>${this.bibleAbbreviation}</td>
+            <td>${bibleAbbreviation}</td>
           </tr>
           <tr>
             <td>Verse Reference</td>
-            <td>${this.verseReference}</td>
+            <td>${verseReference}</td>
           </tr>
           <tr>
             <td>Actual Verse</td>
-            <td>${this.verseTextContent}</td>
+            <td>${verseTextContent}</td>
           </tr>
           <tr>
             <td>Recited Verse</td>
-            <td>${this.recitedBibleVerse}</td>
+            <td>${recitedBibleVerse}</td>
           </tr>
         </tbody>
       </table>
@@ -123,6 +124,12 @@ export class ScorePage extends BasePage(LitElement) {
   }
 
   render() {
+    const hasCompleteReport =
+      this.bibleAbbreviation &&
+      this.verseReference &&
+      this.verseTextContent &&
+      this.recitedBibleVerse?.trim();
+
     return html`
       <verse-text-page-template
         @page-navigation-back-button-click=${this.#handleBackButtonClick}
@@ -131,20 +138,23 @@ export class ScorePage extends BasePage(LitElement) {
         <span slot="page-heading">Score</span>
         <p slot="page-description">Your results are below.</p>
 
-        <span slot="page-content">
+        <div slot="page-content">
           ${when(
-            this.bibleAbbreviation &&
-              this.verseReference &&
-              this.verseTextContent &&
-              this.recitedBibleVerse,
-            () => this.#renderReport(),
+            hasCompleteReport,
+            () =>
+              this.#renderReport({
+                bibleAbbreviation: this.bibleAbbreviation!,
+                verseReference: this.verseReference!,
+                verseTextContent: this.verseTextContent!,
+                recitedBibleVerse: this.recitedBibleVerse!,
+              }),
             () => html`
               <alert-message type="danger">
                 Unable to display report. Complete Step 1 and Step 2 first.
               </alert-message>
             `,
           )}
-        </span>
+        </div>
 
         <span slot="page-navigation-back-button">&lt; Back</span>
         <span slot="page-navigation-forward-button">New Verse</span>

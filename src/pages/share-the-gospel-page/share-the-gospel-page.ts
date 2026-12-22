@@ -76,7 +76,7 @@ export class ShareTheGospelPage extends BasePage(LitElement) {
           When you have the verse memorized go to Step 2.
         </p>
 
-        <div class="page-content" slot="page-content">
+        <div slot="page-content">
           <bible-translation-drop-down-list></bible-translation-drop-down-list>
 
           <accordion-gospel-verses

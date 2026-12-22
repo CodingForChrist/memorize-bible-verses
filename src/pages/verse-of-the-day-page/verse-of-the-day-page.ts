@@ -196,7 +196,7 @@ export class VerseOfTheDayPage extends BasePage(LitElement) {
         </p>
         <p slot="page-description">When you have it memorized go to Step 2.</p>
 
-        <span slot="page-content">
+        <div slot="page-content">
           <div class="date-picker-container">
             <button
               type="button"
@@ -253,7 +253,7 @@ export class VerseOfTheDayPage extends BasePage(LitElement) {
               Verse List for 2026
             </button>
           </div>
-        </span>
+        </div>
 
         <span slot="page-navigation-back-button">&lt; Back</span>
         <span slot="page-navigation-forward-button">Step 2 &gt;</span>
