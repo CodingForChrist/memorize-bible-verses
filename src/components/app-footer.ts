@@ -4,9 +4,9 @@ import { customElement, state } from "lit/decorators.js";
 import logoURL from "../images/logo.svg";
 import { hyperlinkStyles, buttonStyles } from "./shared-styles";
 
-import "../components/modal-dialog";
-import "../components/console-logger";
-import "../components/collapsible-content";
+import "./modal-dialog";
+import "./console-logger";
+import "./collapsible-content";
 
 @customElement("app-footer")
 export class AppFooter extends LitElement {
@@ -73,7 +73,7 @@ export class AppFooter extends LitElement {
 
   version = import.meta.env.PACKAGE_VERSION;
 
-  get #infomationCircleIcon() {
+  get #informationCircleIcon() {
     // information-circle from https://heroicons.com/
     return html`
       <svg
@@ -97,13 +97,15 @@ export class AppFooter extends LitElement {
     this.isDialogOpen = true;
   }
 
+  #handleCloseDialog() {
+    this.isDialogOpen = false;
+  }
+
   render() {
     return html`
       <modal-dialog
         ?open=${this.isDialogOpen}
-        @close=${() => {
-          this.isDialogOpen = false;
-        }}
+        @close=${this.#handleCloseDialog}
       >
         <span slot="heading">About the app</span>
         <div slot="body" class="dialog-content">
@@ -132,7 +134,7 @@ export class AppFooter extends LitElement {
             >
           </p>
           <p>app version ${this.version}</p>
-          <collapsible-content title="Debug Logging">
+          <collapsible-content heading="Debug Logging">
             <console-logger></console-logger>
           </collapsible-content>
         </div>
@@ -144,7 +146,7 @@ export class AppFooter extends LitElement {
           class="svg-icon-container"
           @click=${this.#handleButtonClickToShowDialog}
         >
-          ${this.#infomationCircleIcon}
+          ${this.#informationCircleIcon}
         </button>
       </footer>
     `;

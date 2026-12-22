@@ -9,7 +9,7 @@ describe("<collapsible-content>", () => {
     element = document.createElement(
       "collapsible-content",
     ) as CollapsibleContent;
-    element.title = "Section";
+    element.heading = "Section";
     document.body.append(element);
   });
 

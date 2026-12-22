@@ -118,8 +118,8 @@ export class InstructionsPage extends BasePage(LitElement) {
         Get Started
       </button>
       <video-player
-        id="oVg6cT8aDH8"
-        title="How-to video for bible verse memorization app"
+        video-id="oVg6cT8aDH8"
+        video-title="How-to video for bible verse memorization app"
       ></video-player>
     `;
   }
