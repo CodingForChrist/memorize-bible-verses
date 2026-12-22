@@ -42,6 +42,8 @@ export class AppStateProvider extends LitElement {
     }
   `;
 
+  #activeViewTransition?: ViewTransition;
+
   @state()
   selectedBibleTranslation?: BibleTranslation;
 
@@ -191,18 +193,26 @@ export class AppStateProvider extends LitElement {
     const transition = document.startViewTransition(() => {
       this.#goto(pageNavigation);
     });
+    this.#activeViewTransition = transition;
+    document.documentElement.dataset.viewTransition = "";
 
     try {
       await transition.ready;
       // scroll to the top of the page
       window.scrollTo({ top: 0, behavior: "instant" });
+      await transition.finished;
     } catch (error) {
       logger.error({
-        message: `Transition API ready promise rejected`,
+        message: `Transition API promise rejected`,
         payload: {
           errorMessage: error,
         },
       });
+    } finally {
+      if (this.#activeViewTransition === transition) {
+        this.#activeViewTransition = undefined;
+        delete document.documentElement.dataset.viewTransition;
+      }
     }
   }
 

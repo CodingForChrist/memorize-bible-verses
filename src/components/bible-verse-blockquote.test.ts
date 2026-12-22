@@ -954,7 +954,7 @@ describe("<bible-verse-blockquote>", () => {
         includeChapterLabels: false,
         content,
         expectedHtml:
-          '<p class="hidden cl"><span>Psalm 1</span></p><p class="q1"><span class=" v hidden " data-number="1" data-sid="PSA 1:1">1</span><span>Blessed is the one</span></p><p class="q2"><span>who does not walk in step with the wicked</span></p><p class="q1"><span>or stand in the way that sinners take</span></p><p class="q2"><span>or sit in the company of mockers,</span></p>',
+          '<p class="cl hidden"><span>Psalm 1</span></p><p class="q1"><span class=" v hidden " data-number="1" data-sid="PSA 1:1">1</span><span>Blessed is the one</span></p><p class="q2"><span>who does not walk in step with the wicked</span></p><p class="q1"><span>or stand in the way that sinners take</span></p><p class="q2"><span>or sit in the company of mockers,</span></p>',
         expectedText:
           "Blessed is the one who does not walk in step with the wicked or stand in the way that sinners take or sit in the company of mockers,",
       });
