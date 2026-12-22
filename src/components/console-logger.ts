@@ -40,6 +40,7 @@ export class ConsoleLogger extends LitElement {
     .pill {
       font-size: 0.6rem;
       padding: 0.25rem;
+      border: 1px solid transparent;
       border-radius: 0.5rem;
     }
     .pill-debug {
@@ -64,31 +65,47 @@ export class ConsoleLogger extends LitElement {
     }
   `;
 
-  @state()
-  logEntries: Map<string, LogEntry> = structuredClone(logger.logEntries);
+  #handleLogEntryEvent = (
+    event: CustomEventInit<{ uuid: string; logEntry: LogEntry }>,
+  ) => {
+    if (event.detail === undefined) {
+      return;
+    }
+    const { uuid, logEntry } = event.detail;
+    this.logEntries.set(uuid, logEntry);
+    this.requestUpdate();
+  };
 
-  constructor() {
-    super();
-    this.handleLogEntryEvent = this.handleLogEntryEvent.bind(this);
-  }
+  @state()
+  logEntries: Map<string, LogEntry> = new Map(logger.logEntries);
 
   #stringifyPayload(payload: Record<string, unknown> | undefined) {
     if (!payload) {
       return "";
     }
 
-    return JSON.stringify(
-      payload,
-      (_key: string, value: unknown) => {
-        if (value instanceof Error) {
-          return {
-            message: value.message,
-          };
-        }
-        return value;
-      },
-      2,
-    );
+    const seen = new WeakSet<object>();
+
+    try {
+      return JSON.stringify(
+        payload,
+        (_key: string, value: unknown) => {
+          if (value instanceof Error) {
+            return { message: value.message };
+          }
+          if (typeof value === "object" && value !== null) {
+            if (seen.has(value)) {
+              return "[Circular]";
+            }
+            seen.add(value);
+          }
+          return value;
+        },
+        2,
+      );
+    } catch {
+      return "[Unserializable payload]";
+    }
   }
 
   #renderLogEntry({ level, time, message, payload }: LogEntry) {
@@ -113,17 +130,6 @@ export class ConsoleLogger extends LitElement {
     });
   }
 
-  handleLogEntryEvent(
-    event: CustomEventInit<{ uuid: string; logEntry: LogEntry }>,
-  ) {
-    if (event.detail === undefined) {
-      return;
-    }
-    const { uuid, logEntry } = event.detail;
-    this.logEntries.set(uuid, logEntry);
-    this.requestUpdate();
-  }
-
   render() {
     return html`
       <div>
@@ -134,11 +140,11 @@ export class ConsoleLogger extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    addEventListener(CUSTOM_EVENT.LOG_ENTRY, this.handleLogEntryEvent);
+    addEventListener(CUSTOM_EVENT.LOG_ENTRY, this.#handleLogEntryEvent);
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
-    removeEventListener(CUSTOM_EVENT.LOG_ENTRY, this.handleLogEntryEvent);
+    removeEventListener(CUSTOM_EVENT.LOG_ENTRY, this.#handleLogEntryEvent);
   }
 }
