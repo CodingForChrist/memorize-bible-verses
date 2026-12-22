@@ -65,15 +65,15 @@ export class ComboboxController implements ReactiveController {
       return;
     }
 
-    const suggestions = this.#options.getSuggestions();
-
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      if (!this.isOpen) {
+      if (this.isOpen) {
+        const visible = this.visibleSuggestions;
+        this.activeIndex =
+          visible.length > 0 ? (this.activeIndex + 1) % visible.length : -1;
+      } else {
         this.isOpen = true;
-        this.activeIndex = suggestions.length > 0 ? 0 : -1;
-      } else if (suggestions.length > 0) {
-        this.activeIndex = (this.activeIndex + 1) % suggestions.length;
+        this.activeIndex = this.visibleSuggestions.length > 0 ? 0 : -1;
       }
       this.#host.requestUpdate();
       return;
@@ -81,9 +81,10 @@ export class ComboboxController implements ReactiveController {
 
     if (event.key === "ArrowUp") {
       event.preventDefault();
-      if (this.isOpen && suggestions.length > 0) {
+      const visible = this.visibleSuggestions;
+      if (this.isOpen && visible.length > 0) {
         this.activeIndex =
-          (this.activeIndex <= 0 ? suggestions.length : this.activeIndex) - 1;
+          (this.activeIndex <= 0 ? visible.length : this.activeIndex) - 1;
         this.#host.requestUpdate();
       }
       return;
