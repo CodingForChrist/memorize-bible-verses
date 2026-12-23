@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.46.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.45.0...v1.46.0) (2026-12-23)
+
+
+### Features
+
+* improve verse rendering performance ([#506](https://github.com/CodingForChrist/memorize-bible-verses/issues/506)) ([f1608bf](https://github.com/CodingForChrist/memorize-bible-verses/commit/f1608bf782bb3048c84b6be9867d9919c8bd04f9))
+
+
+### Bug Fixes
+
+* accessibility fixes ([#512](https://github.com/CodingForChrist/memorize-bible-verses/issues/512)) ([35befcb](https://github.com/CodingForChrist/memorize-bible-verses/commit/35befcbea9760a606835d9078cbecfc93e409f66))
+* improve components and services ([#513](https://github.com/CodingForChrist/memorize-bible-verses/issues/513)) ([5a09402](https://github.com/CodingForChrist/memorize-bible-verses/commit/5a09402d6493d2300033c7deda979bee7b86e676))
+* improve console-logger safety and pill borders ([#511](https://github.com/CodingForChrist/memorize-bible-verses/issues/511)) ([444453c](https://github.com/CodingForChrist/memorize-bible-verses/commit/444453c2d6e04852546f1134d6cd818ed9ba66d4))
+* improve modal-dialog lifecycle and accessibility ([#510](https://github.com/CodingForChrist/memorize-bible-verses/issues/510)) ([ed32cae](https://github.com/CodingForChrist/memorize-bible-verses/commit/ed32caed69951f57a949387554fa8bc2e6593812))
+* improve verse-text-page-template and page slot markup ([#509](https://github.com/CodingForChrist/memorize-bible-verses/issues/509)) ([40a1934](https://github.com/CodingForChrist/memorize-bible-verses/commit/40a1934d61870181a902f42cdb1f529257dd4d82))
+* misc improvements for auto-suggest combobox ([#504](https://github.com/CodingForChrist/memorize-bible-verses/issues/504)) ([647509f](https://github.com/CodingForChrist/memorize-bible-verses/commit/647509fad84029f0edc0f9a6d6bfb60d489755bf))
+
 ## [1.45.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.44.0...v1.45.0) (2026-12-22)
 
 
