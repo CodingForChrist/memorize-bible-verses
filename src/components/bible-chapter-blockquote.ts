@@ -15,6 +15,9 @@ export class BibleChapterBlockquote extends BibleVerseBlockquote {
   static override styles = [
     ...BibleVerseBlockquote.styles,
     css`
+      .scripture-styles p.p {
+        text-indent: 1em;
+      }
       .highlighted-verse {
         background-color: rgba(254, 240, 138, 0.5);
         border-radius: 0.15rem;
