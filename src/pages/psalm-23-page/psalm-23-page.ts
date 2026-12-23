@@ -51,6 +51,7 @@ export class Psalm23Page extends BasePage(LitElement) {
             verse-reference="Psalm 23:1-6"
             ?include-titles=${true}
             ?include-chapter-labels=${true}
+            ?hide-link-for-read-full-chapter=${true}
             bible-id=${ifDefined(this.bibleId)}
             @update-bible-verse=${() => {
               this.isForwardButtonHighlighted = true;

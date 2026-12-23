@@ -16,6 +16,12 @@ import type {
 
 const { id: bibleIdNKJV } = findBibleTranslationByAbbreviation("NKJV");
 
+export type RenderVerseNumberOptions = {
+  type: BibleVerseContentItem["type"];
+  items: BibleVerseContentItem[];
+  attributes: BibleVerseContentItem["attrs"];
+};
+
 @customElement("bible-verse-blockquote")
 export class BibleVerseBlockquote extends LitElement {
   static styles = [
@@ -92,91 +98,6 @@ export class BibleVerseBlockquote extends LitElement {
     return content;
   }
 
-  #renderItemTag({ type, name, attrs, items }: BibleVerseContentItem) {
-    if (type !== "tag" || !items || !attrs) {
-      throw new Error('unexpected data for item type "tag"');
-    }
-
-    const { style: className = "" } = attrs;
-
-    if (name === "para") {
-      const shouldHideParagraph =
-        className === "cl" && !this.includeChapterLabels;
-      const classes = shouldHideParagraph ? `${className} hidden` : className;
-
-      return html`<p class=${classes}>${this.#renderItems(items)}</p>`;
-    }
-
-    if (
-      typeof name === "string" &&
-      ["char", "ref", "verse-span"].includes(name)
-    ) {
-      return html`<span class=${className}>${this.#renderItems(items)}</span>`;
-    }
-
-    if (name === "verse") {
-      return this.#renderVerseNumberText({ type, items, attributes: attrs });
-    }
-
-    throw new Error(`Unexpected item type name: ${name}`);
-  }
-
-  #renderItems(items: BibleVerseContentItem[]): TemplateResult[] {
-    return items.map((item) => {
-      if (item.type === "tag") {
-        return this.#renderItemTag(item);
-      }
-      if (item.type === "text") {
-        return this.#renderItemText(item);
-      }
-      throw new Error("Unexpected item type");
-    });
-  }
-
-  #renderItemText({ type, text }: BibleVerseContentItem) {
-    if (type !== "text") {
-      throw new Error('unexpected data for item type "text"');
-    }
-
-    if (this.bibleId === bibleIdNKJV && !text?.endsWith(" ")) {
-      const whitespace = " ";
-      return html`<span>${text}${whitespace}</span>`;
-    }
-
-    return html`<span>${text}</span>`;
-  }
-
-  #renderVerseNumberText({
-    type,
-    items,
-    attributes,
-  }: {
-    type: BibleVerseContentItem["type"];
-    items: BibleVerseContentItem[];
-    attributes: BibleVerseContentItem["attrs"];
-  }) {
-    if (type !== "tag" || !attributes?.style) {
-      throw new Error('unexpected data for item type "tag"');
-    }
-    const { style: dynamicClassName, number, sid } = attributes;
-
-    const classes = {
-      [dynamicClassName]: true,
-      hidden: !this.displayVerseNumbers,
-    };
-
-    if (items.length === 1 && items[0].type === "text") {
-      return html`<span
-        class=${classMap(classes)}
-        data-number=${ifDefined(number)}
-        data-sid=${ifDefined(sid)}
-        >${items[0].text}</span
-      >`;
-    }
-
-    throw new Error("Unexpected format for items array for verse numbers");
-  }
-
   #renderCitation() {
     if (!this.citationText) {
       return;
@@ -199,6 +120,95 @@ export class BibleVerseBlockquote extends LitElement {
     return html`<p class="citation">${this.citationText}</p>`;
   }
 
+  protected renderItemTag({
+    type,
+    name,
+    attrs,
+    items,
+  }: BibleVerseContentItem): TemplateResult {
+    if (type !== "tag" || !items || !attrs) {
+      throw new Error('unexpected data for item type "tag"');
+    }
+
+    const { style: className = "" } = attrs;
+
+    if (name === "para") {
+      const shouldHideParagraph =
+        className === "cl" && !this.includeChapterLabels;
+      const classes = shouldHideParagraph ? `${className} hidden` : className;
+
+      return html`<p class=${classes}>${this.renderItems(items)}</p>`;
+    }
+
+    if (
+      typeof name === "string" &&
+      ["char", "ref", "verse-span"].includes(name)
+    ) {
+      return html`<span class=${className}>${this.renderItems(items)}</span>`;
+    }
+
+    if (name === "verse") {
+      return this.renderVerseNumberText({ type, items, attributes: attrs });
+    }
+
+    throw new Error(`Unexpected item type name: ${name}`);
+  }
+
+  protected renderItems(items: BibleVerseContentItem[]): TemplateResult[] {
+    return items.map((item) => {
+      if (item.type === "tag") {
+        return this.renderItemTag(item);
+      }
+      if (item.type === "text") {
+        return this.renderItemText(item);
+      }
+      throw new Error("Unexpected item type");
+    });
+  }
+
+  protected renderItemText({
+    type,
+    text,
+  }: BibleVerseContentItem): TemplateResult {
+    if (type !== "text") {
+      throw new Error('unexpected data for item type "text"');
+    }
+
+    if (this.bibleId === bibleIdNKJV && !text?.endsWith(" ")) {
+      const whitespace = " ";
+      return html`<span>${text}${whitespace}</span>`;
+    }
+
+    return html`<span>${text}</span>`;
+  }
+
+  protected renderVerseNumberText({
+    type,
+    items,
+    attributes,
+  }: RenderVerseNumberOptions): TemplateResult {
+    if (type !== "tag" || !attributes?.style) {
+      throw new Error('unexpected data for item type "tag"');
+    }
+    const { style: dynamicClassName, number, sid } = attributes;
+
+    const classes = {
+      [dynamicClassName]: true,
+      hidden: !this.displayVerseNumbers,
+    };
+
+    if (items.length === 1 && items[0].type === "text") {
+      return html`<span
+        class=${classMap(classes)}
+        data-number=${ifDefined(number)}
+        data-sid=${ifDefined(sid)}
+        >${items[0].text}</span
+      >`;
+    }
+
+    throw new Error("Unexpected format for items array for verse numbers");
+  }
+
   render() {
     if (!this.content) {
       return;
@@ -209,8 +219,9 @@ export class BibleVerseBlockquote extends LitElement {
     return html`
       <div class=${classMap({ "fade-in": !this.#skipFadeIn })}>
         <blockquote class="scripture-styles">
-          ${map(trimmedContent, (itemTag) => this.#renderItemTag(itemTag))}
+          ${map(trimmedContent, (itemTag) => this.renderItemTag(itemTag))}
         </blockquote>
+        <slot></slot>
         ${this.#renderCitation()}
       </div>
     `;

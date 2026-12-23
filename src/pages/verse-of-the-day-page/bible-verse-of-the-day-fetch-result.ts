@@ -10,6 +10,7 @@ import { CUSTOM_EVENT } from "../../constants";
 import "../../components/alert-message";
 import "../../components/loading-spinner";
 import "../../components/bible-verse-blockquote";
+import "../../components/read-full-chapter";
 
 import type { BibleVerse } from "../../schemas/bible-verse-schema";
 
@@ -23,6 +24,9 @@ export class BibleVerseOfTheDayFetchResult extends LitElement {
       bible-verse-blockquote,
       alert-message {
         margin-top: 3rem;
+      }
+      read-full-chapter {
+        margin-top: 1.5rem;
       }
       alert-message {
         margin-bottom: 2rem;
@@ -86,6 +90,7 @@ export class BibleVerseOfTheDayFetchResult extends LitElement {
         citation-text=${citationText}
         citation-link=${ifDefined(citationLink)}
       >
+        <read-full-chapter .bibleVerse=${bibleVerse}></read-full-chapter>
       </bible-verse-blockquote>
     `;
   }

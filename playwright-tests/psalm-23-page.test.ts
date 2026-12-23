@@ -30,6 +30,9 @@ test("loads Psalm 23, switches translation, and navigates back", async ({
     /For God so loved the world/,
   );
   await expect(page.locator(".citation")).toHaveText(/New King James Version/);
+  await expect(
+    page.getByRole("button", { name: /Read the full chapter/ }),
+  ).toBeHidden();
 
   await page
     .getByRole("combobox", { name: "Bible Translation Selection" })
