@@ -34,6 +34,9 @@ export class BibleVerseBlockquote extends LitElement {
       blockquote {
         margin: 0;
       }
+      .scripture-styles p.p {
+        text-indent: 0;
+      }
       .citation {
         font-size: 0.75rem;
         margin-top: 3rem;
