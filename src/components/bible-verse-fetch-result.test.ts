@@ -134,4 +134,21 @@ describe("<bible-verse-fetch-result>", () => {
       expect(alert?.textContent).toContain("Verse not found");
     });
   });
+
+  test("hides read-full-chapter when hideLinkForReadFullChapter is true", async () => {
+    mockedFetchVerse.mockResolvedValue(createVerse("Psalm 23:1-6"));
+
+    element.bibleId = "bible-1";
+    element.verseReference = "Psalm 23:1-6";
+    element.hideLinkForReadFullChapter = true;
+    await element.updateComplete;
+
+    await vi.waitFor(async () => {
+      await element.updateComplete;
+      expect(
+        element.shadowRoot!.querySelector("bible-verse-blockquote"),
+      ).not.toBeNull();
+      expect(element.shadowRoot!.querySelector("read-full-chapter")).toBeNull();
+    });
+  });
 });

@@ -47,6 +47,7 @@ describe("BibleVerseSchema", () => {
       id: "JHN.3.16",
       reference: "John 3:16",
       bibleId: "bba9f40183526463-01",
+      chapterIds: ["JHN.3"],
       verseCount: 1,
       textContent:
         "For God so loved the world that He gave His one and only Son, that everyone who believes in Him shall not perish but have eternal life.",

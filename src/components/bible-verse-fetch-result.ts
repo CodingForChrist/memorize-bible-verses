@@ -9,6 +9,7 @@ import { CUSTOM_EVENT } from "../constants";
 import "./alert-message";
 import "./loading-spinner";
 import "./bible-verse-blockquote";
+import "./read-full-chapter";
 
 import type { BibleVerse } from "../schemas/bible-verse-schema";
 
@@ -22,6 +23,9 @@ export class BibleVerseFetchResult extends LitElement {
       bible-verse-blockquote,
       alert-message {
         margin-top: 3rem;
+      }
+      read-full-chapter {
+        margin-top: 1.5rem;
       }
       alert-message {
         margin-bottom: 2rem;
@@ -68,6 +72,13 @@ export class BibleVerseFetchResult extends LitElement {
   })
   includeChapterLabels: boolean = false;
 
+  @property({
+    type: Boolean,
+    attribute: "hide-link-for-read-full-chapter",
+    reflect: true,
+  })
+  hideLinkForReadFullChapter: boolean = false;
+
   #sendEventForSelectedBibleVerse(bibleVerse: BibleVerse) {
     const eventUpdateSelectedBible = new CustomEvent<{
       bibleVerse: BibleVerse;
@@ -94,6 +105,13 @@ export class BibleVerseFetchResult extends LitElement {
         citation-text=${citationText}
         citation-link=${ifDefined(citationLink)}
       >
+        ${
+          this.hideLinkForReadFullChapter
+            ? undefined
+            : html`<read-full-chapter
+                .bibleVerse=${bibleVerse}
+              ></read-full-chapter>`
+        }
       </bible-verse-blockquote>
     `;
   }

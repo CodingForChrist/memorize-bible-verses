@@ -48,6 +48,7 @@ export const BibleVerseSchema = z
   .object({
     id: z.string().min(5),
     bibleId: z.string().min(10),
+    chapterIds: z.array(z.string()).optional(),
     reference: z.string().min(5),
     content: z.array(BibleVerseContentItemSchema),
     verseCount: z.number(),
