@@ -1,24 +1,9 @@
 import { test, expect } from "@playwright/test";
 
-import bibleData from "./mocks/bibles.json" with { type: "json" };
+import { bibleIdNKJV, bibleIdBSB } from "./helpers";
 import verseReferenceRomansChapter3Verse23NKJV from "./mocks/verses/NKJV/verse-reference-romans-3-23.json" with { type: "json" };
 import verseReferenceRomansChapter3Verse23BSB from "./mocks/verses/BSB/verse-reference-romans-3-23.json" with { type: "json" };
 import verseReferenceJohnChapter14Verse6BSB from "./mocks/verses/BSB/verse-reference-john-14-6.json" with { type: "json" };
-
-function findBibleId(abbreviationLocal: string) {
-  const bible = bibleData.data.find((bibleData) => {
-    return bibleData.abbreviationLocal === abbreviationLocal;
-  });
-
-  if (!bible) {
-    throw new Error("Failed to find bible by abbreviation");
-  }
-
-  return bible.id;
-}
-
-const bibleIdNKJV = findBibleId("NKJV");
-const bibleIdBSB = findBibleId("BSB");
 
 test.beforeEach(async ({ page }) => {
   await page.route(
@@ -39,7 +24,7 @@ test.beforeEach(async ({ page }) => {
       } else if (verseReference === "John 14:6") {
         await route.fulfill({ json: verseReferenceJohnChapter14Verse6BSB });
       } else {
-        await route.fallback();
+        await route.abort();
       }
     },
   );
@@ -68,7 +53,7 @@ test("back button", async ({ page }) => {
   await page.goto("/#/share-the-gospel");
   await page.getByRole("button", { name: "< Back" }).click();
 
-  await page.goto("/#/search-options");
+  await expect(page).toHaveURL(/\/#\/search-options/);
   await expect(page).toHaveTitle("Search Options - Memorize Bible Verses");
 });
 
@@ -105,4 +90,26 @@ test("select a verse", async ({ page }) => {
     /I am the way and the truth and the life/,
   );
   await expect(page.locator(".citation")).toHaveText(/Berean Standard Bible/);
+});
+
+test("keeps Step 2 disabled until verse finishes loading", async ({ page }) => {
+  let releaseResponse!: () => void;
+  const responseGate = new Promise<void>((resolve) => {
+    releaseResponse = resolve;
+  });
+
+  await page.route(
+    `**/api/v1/bibles/${bibleIdNKJV}/passages/verse-reference*`,
+    async (route) => {
+      await responseGate;
+      await route.fulfill({ json: verseReferenceRomansChapter3Verse23NKJV });
+    },
+  );
+
+  await page.goto("/#/share-the-gospel");
+  const step2Button = page.getByRole("button", { name: "Step 2 >" });
+  await expect(step2Button).toBeDisabled();
+
+  releaseResponse();
+  await expect(step2Button).toBeEnabled();
 });
