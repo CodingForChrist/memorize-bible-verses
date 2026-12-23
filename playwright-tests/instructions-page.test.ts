@@ -14,7 +14,7 @@ test("redirect to instructions page for unknown url hash", async ({ page }) => {
 
   for (const hashValue of urlHashValues) {
     await page.goto(hashValue);
-    await expect(page.url()).toContain("/#/instructions");
+    await expect(page).toHaveURL(/\/#\/instructions/);
     await expect(page).toHaveTitle("Instructions - Memorize Bible Verses");
   }
 });
@@ -23,6 +23,6 @@ test("get started button", async ({ page }) => {
   await page.goto("");
   await page.getByRole("button", { name: "Get Started" }).click();
 
-  await expect(page.url()).toContain("/#/search-options");
+  await expect(page).toHaveURL(/\/#\/search-options/);
   await expect(page).toHaveTitle("Search Options - Memorize Bible Verses");
 });

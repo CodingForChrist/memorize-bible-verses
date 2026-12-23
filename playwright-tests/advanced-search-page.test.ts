@@ -1,23 +1,8 @@
 import { test, expect } from "@playwright/test";
 
-import bibleData from "./mocks/bibles.json" with { type: "json" };
+import { bibleIdNKJV, bibleIdBSB } from "./helpers";
 import verseReferenceDataNKJV from "./mocks/verses/NKJV/verse-reference-john-3-16.json" with { type: "json" };
 import verseReferenceDataBSB from "./mocks/verses/BSB/verse-reference-john-3-16.json" with { type: "json" };
-
-function findBibleId(abbreviationLocal: string) {
-  const bible = bibleData.data.find((bibleData) => {
-    return bibleData.abbreviationLocal === abbreviationLocal;
-  });
-
-  if (!bible) {
-    throw new Error("Failed to find bible by abbreviation");
-  }
-
-  return bible.id;
-}
-
-const bibleIdNKJV = findBibleId("NKJV");
-const bibleIdBSB = findBibleId("BSB");
 
 test.beforeEach(async ({ page }) => {
   await page.route(
@@ -45,18 +30,22 @@ test("page load", async ({ page }) => {
   await expect(
     page.getByRole("combobox", { name: "Bible Translation Selection" }),
   ).toHaveValue(bibleIdNKJV);
+  await expect(page.getByRole("button", { name: "Step 2 >" })).toBeDisabled();
 });
 
 test("back button", async ({ page }) => {
   await page.goto("/#/advanced-search");
   await page.getByRole("button", { name: "< Back" }).click();
 
-  await page.goto("/#/search-options");
+  await expect(page).toHaveURL(/\/#\/search-options/);
   await expect(page).toHaveTitle("Search Options - Memorize Bible Verses");
 });
 
 test("search for verse", async ({ page }) => {
   await page.goto("/#/advanced-search");
+  const step2Button = page.getByRole("button", { name: "Step 2 >" });
+  await expect(step2Button).toBeDisabled();
+
   await page.getByLabel("Enter a bible verse reference").fill("John 3:16");
   await page.getByRole("button", { name: "Search" }).click();
 
@@ -64,10 +53,14 @@ test("search for verse", async ({ page }) => {
     /For God so loved the world/,
   );
   await expect(page.locator(".citation")).toHaveText(/New King James Version/);
+  await expect(step2Button).toBeEnabled();
 
   await expect(page).toHaveTitle(
     "John 3:16 - Advanced Search - Memorize Bible Verses",
   );
+
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(step2Button).toBeEnabled();
 });
 
 test("display validation error for invalid verse reference", async ({
@@ -83,6 +76,7 @@ test("display validation error for invalid verse reference", async ({
     /Please enter a valid verse reference/,
   );
   await expect(page.locator("search-form")).toHaveText(/Invalid book name/);
+  await expect(page.getByRole("button", { name: "Step 2 >" })).toBeDisabled();
 });
 
 test("change bible translation", async ({ page }) => {
@@ -135,6 +129,7 @@ test("displays an alert when verse reference api returns invalid json content", 
   const alertElement = page.locator('alert-message[type="danger"]');
   await expect(alertElement).toHaveText(/Failed to load bible verse/);
   await expect(alertElement).toHaveText(/invalid_value/);
+  await expect(page.getByRole("button", { name: "Step 2 >" })).toBeDisabled();
 });
 
 test("displays an alert when verse reference api returns a 500 error", async ({
@@ -161,4 +156,57 @@ test("displays an alert when verse reference api returns a 500 error", async ({
   const alertElement = page.locator('alert-message[type="danger"]');
   await expect(alertElement).toHaveText(/Failed to load bible verse/);
   await expect(alertElement).toHaveText(/response status: 500/);
+  await expect(page.getByRole("button", { name: "Step 2 >" })).toBeDisabled();
+});
+
+test("auto-suggest combobox supports typing, keyboard navigation, and selection", async ({
+  page,
+}) => {
+  await page.route(`**/api/v1/bibles/${bibleIdNKJV}/books*`, async (route) => {
+    await route.fulfill({
+      json: {
+        data: [
+          {
+            id: "JHN",
+            name: "John",
+            chapters: [{ id: "JHN.3", number: "3" }],
+          },
+        ],
+      },
+    });
+  });
+
+  await page.route(
+    `**/api/v1/bibles/${bibleIdNKJV}/chapters/JHN.3/verses*`,
+    async (route) => {
+      await route.fulfill({
+        json: {
+          data: [
+            { id: "JHN.3.15", reference: "John 3:15" },
+            { id: "JHN.3.16", reference: "John 3:16" },
+          ],
+        },
+      });
+    },
+  );
+
+  await page.goto("/#/advanced-search");
+  const input = page.getByRole("combobox", {
+    name: "Enter a bible verse reference",
+  });
+  await input.fill("John 3:1");
+
+  const option = page.getByRole("option", { name: "John 3:16" });
+  await expect(option).toBeVisible();
+
+  for (let step = 0; step < 10; step++) {
+    await input.press("ArrowDown");
+    if ((await option.getAttribute("aria-selected")) === "true") {
+      break;
+    }
+  }
+  await expect(option).toHaveAttribute("aria-selected", "true");
+  await input.press("Enter");
+
+  await expect(input).toHaveValue("John 3:16");
 });

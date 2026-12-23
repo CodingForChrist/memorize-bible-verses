@@ -1,6 +1,8 @@
 import { test, expect } from "@playwright/test";
 
+import { bibleIdBSB, bibleIdNKJV } from "./helpers";
 import verseOfTheDayData from "./mocks/verses/NKJV/verse-of-the-day-2-peter-3-7.json" with { type: "json" };
+import verseReferenceDataBSB from "./mocks/verses/BSB/verse-reference-john-3-16.json" with { type: "json" };
 
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/v1/bibles/*/verse-of-the-day*", async (route) => {
@@ -18,8 +20,8 @@ test("page load", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "2 Peter 3:7" }),
   ).toBeVisible();
-  await expect(page.url()).toContain(
-    "/#/verse-of-the-day?translation=NKJV&verse=2+Peter+3%3A7",
+  await expect(page).toHaveURL(
+    /\/#\/verse-of-the-day\?translation=NKJV&verse=2\+Peter\+3%3A7/,
   );
 });
 
@@ -43,4 +45,103 @@ test("default date for verse of the day", async ({ page }) => {
 
   const url = new URL(interceptedRequest.url());
   expect(url.searchParams.get("date")).toMatch(/2025-11-26/);
+});
+
+test("navigates days with previous and next buttons and date picker", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2025-11-26T12:00:00"));
+  await page.goto("/#/verse-of-the-day");
+
+  const datePicker = page.getByRole("textbox", {
+    name: "Date for Verse of the Day",
+  });
+  await expect(datePicker).toHaveValue("2025-11-26");
+
+  await page
+    .getByRole("button", { name: "show verse for previous day" })
+    .click();
+  await expect(datePicker).toHaveValue("2025-11-25");
+
+  await page.getByRole("button", { name: "show verse for next day" }).click();
+  await expect(datePicker).toHaveValue("2025-11-26");
+
+  await datePicker.fill("2026-01-15");
+  await expect(page.locator("#page-heading-date")).toHaveText(
+    /Thursday, January 15, 2026/,
+  );
+  await expect(
+    page.getByRole("button", { name: "Verse List for 2026" }),
+  ).toBeVisible();
+});
+
+test("switches bible translation and selects a verse from the verse list modal", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2025-11-26T12:00:00"));
+
+  await page.route(
+    `**/api/v1/bibles/${bibleIdBSB}/verse-of-the-day*`,
+    async (route) => {
+      await route.fulfill({ json: verseReferenceDataBSB });
+    },
+  );
+
+  await page.route("**/api/v1/verse-of-the-day/verse-list*", async (route) => {
+    const url = new URL(route.request().url());
+    expect(url.searchParams.get("year")).toBe("2025");
+    await route.fulfill({
+      json: [
+        {
+          date: "2025-12-01",
+          formattedDate: "Mon, Dec 01, 2025",
+          verse: "John 3:16",
+        },
+      ],
+    });
+  });
+
+  await page.goto("/#/verse-of-the-day");
+
+  await page
+    .getByRole("combobox", { name: "Bible Translation Selection" })
+    .selectOption({ label: "BSB - Berean Standard Bible" });
+  await expect(page.locator(".citation")).toHaveText(/Berean Standard Bible/);
+  await expect(
+    page.getByRole("combobox", { name: "Bible Translation Selection" }),
+  ).toHaveValue(bibleIdBSB);
+
+  await page.getByRole("button", { name: "Verse List for 2025" }).click();
+  await expect(
+    page.getByRole("heading", { name: "2025 Verse List" }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "John 3:16" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Date for Verse of the Day" }),
+  ).toHaveValue("2025-12-01");
+  await expect(
+    page.getByRole("combobox", { name: "Bible Translation Selection" }),
+  ).not.toHaveValue(bibleIdNKJV);
+});
+
+test("keeps Step 2 disabled until verse of the day finishes loading", async ({
+  page,
+}) => {
+  let releaseResponse!: () => void;
+  const responseGate = new Promise<void>((resolve) => {
+    releaseResponse = resolve;
+  });
+
+  await page.route("**/api/v1/bibles/*/verse-of-the-day*", async (route) => {
+    await responseGate;
+    await route.fulfill({ json: verseOfTheDayData });
+  });
+
+  await page.goto("/#/verse-of-the-day");
+  const step2Button = page.getByRole("button", { name: "Step 2 >" });
+  await expect(step2Button).toBeDisabled();
+
+  releaseResponse();
+  await expect(step2Button).toBeEnabled();
 });
