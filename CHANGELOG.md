@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.48.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.47.0...v1.48.0) (2026-12-24)
+
+
+### Features
+
+* gamify memorizing bible verses ([#521](https://github.com/CodingForChrist/memorize-bible-verses/issues/521)) ([b4e37f2](https://github.com/CodingForChrist/memorize-bible-verses/commit/b4e37f231a0c5271cb6b7fd0dd1c68540700065d))
+
+
+### Bug Fixes
+
+* add support for optbreak verse content item ([#519](https://github.com/CodingForChrist/memorize-bible-verses/issues/519)) ([38f4f45](https://github.com/CodingForChrist/memorize-bible-verses/commit/38f4f453f6b7c330f9e43bdc7f418176afe53185))
+
 ## [1.47.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.46.0...v1.47.0) (2026-12-23)
 
 
