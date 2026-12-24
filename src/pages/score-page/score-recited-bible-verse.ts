@@ -47,6 +47,9 @@ export class ScoreRecitedBibleVerse extends LitElement {
   @property({ attribute: "recited-bible-verse-text", reflect: true })
   recitedBibleVerseText?: string;
 
+  @property({ attribute: false })
+  comparison?: VerseComparisonResult;
+
   @property({ reflect: true })
   type: "grade" | "diff" = "diff";
 
@@ -61,14 +64,19 @@ export class ScoreRecitedBibleVerse extends LitElement {
   }
 
   render() {
-    if (!this.originalBibleVerseText || !this.recitedBibleVerseText) {
+    if (
+      !this.comparison &&
+      (!this.originalBibleVerseText || !this.recitedBibleVerseText)
+    ) {
       return;
     }
 
-    const { wordCount, errorCount, differenceParts } = compareVerses({
-      originalBibleVerseText: this.originalBibleVerseText,
-      recitedBibleVerseText: this.recitedBibleVerseText,
-    });
+    const { wordCount, errorCount, differenceParts } =
+      this.comparison ??
+      compareVerses({
+        originalBibleVerseText: this.originalBibleVerseText ?? "",
+        recitedBibleVerseText: this.recitedBibleVerseText ?? "",
+      });
 
     this.wordCount = wordCount;
     this.errorCount = errorCount;
@@ -111,13 +119,29 @@ export class ScoreRecitedBibleVerse extends LitElement {
   }
 }
 
-function computeGrade({
+export type TextDifferencePart = {
+  text: string;
+  added: boolean;
+  removed: boolean;
+};
+
+export type VerseComparisonResult = {
+  wordCount: number;
+  errorCount: number;
+  differenceParts: TextDifferencePart[];
+};
+
+export function computeGrade({
   wordCount,
   errorCount,
 }: {
   wordCount: number;
   errorCount: number;
 }) {
+  if (wordCount === 0) {
+    return { percentage: 0, letter: "F" };
+  }
+
   let percentageInDecimal = (wordCount - errorCount) / wordCount;
 
   if (percentageInDecimal < 0) {
@@ -169,23 +193,17 @@ export function calculateVerseScore({
   };
 }
 
-function compareVerses({
+export function compareVerses({
   originalBibleVerseText,
   recitedBibleVerseText,
 }: {
   originalBibleVerseText: string;
   recitedBibleVerseText: string;
-}) {
-  type TextDifferencePart = {
-    text: string;
-    added: boolean;
-    removed: boolean;
-  };
-
-  const result = {
+}): VerseComparisonResult {
+  const result: VerseComparisonResult = {
     wordCount: 0,
     errorCount: 0,
-    differenceParts: [] as TextDifferencePart[],
+    differenceParts: [],
   };
 
   if (!originalBibleVerseText || !recitedBibleVerseText) {

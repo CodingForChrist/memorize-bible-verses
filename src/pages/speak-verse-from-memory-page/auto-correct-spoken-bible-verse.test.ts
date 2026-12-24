@@ -1,4 +1,5 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
+import { logger } from "../../services/logger";
 
 import { autoCorrectSpeechRecognitionInput } from "./auto-correct-spoken-bible-verse";
 
@@ -118,5 +119,25 @@ describe("autoCorrectSpeechRecognitionInput()", () => {
         verseText: verseTextPsalmChapter23Verses1To2,
       }),
     ).toBe(verseTextPsalmChapter23Verses1To2);
+  });
+
+  test("logs debug entry only when transcript changes", () => {
+    const debugSpy = vi.spyOn(logger, "debug").mockImplementation(() => {});
+    const alreadyCorrect = "John 3:16 For God so loved the world John 3:16";
+
+    autoCorrectSpeechRecognitionInput({
+      verseReference: "John 3:16",
+      transcript: alreadyCorrect,
+      verseText: "For God so loved the world",
+    });
+    expect(debugSpy).not.toHaveBeenCalled();
+
+    autoCorrectSpeechRecognitionInput({
+      verseReference: "John 3:16",
+      transcript: "John 316 For God so loved the world John 316",
+      verseText: "For God so loved the world",
+    });
+    expect(debugSpy).toHaveBeenCalledTimes(1);
+    debugSpy.mockRestore();
   });
 });

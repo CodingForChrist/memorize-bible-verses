@@ -127,6 +127,9 @@ export class MemorizedVersesProgress extends LitElement {
   @state()
   isConfirmingReset: boolean = false;
 
+  @state()
+  isListExpanded: boolean = false;
+
   get #starIcon() {
     // star (solid) from https://heroicons.com/
     return html`
@@ -153,10 +156,15 @@ export class MemorizedVersesProgress extends LitElement {
     this.isConfirmingReset = false;
   }
 
+  #handleListToggle(event: CustomEvent<{ expanded: boolean }>) {
+    this.isListExpanded = event.detail.expanded;
+  }
+
   #handleConfirmReset() {
     clearMemorizedVersesFromLocalStorage();
     this.memorizedVerses = [];
     this.isConfirmingReset = false;
+    this.isListExpanded = false;
   }
 
   #renderResetControls() {
@@ -183,26 +191,34 @@ export class MemorizedVersesProgress extends LitElement {
     `;
   }
 
-  #renderMemorizedList() {
-    const totalPoints = getTotalMemorizedPoints(this.memorizedVerses);
+  #renderMemorizedList(totalPoints: number) {
     return html`
-      <collapsible-content heading=${`Memorized Verses (${totalPoints})`}>
-        <ul>
-          ${this.memorizedVerses.map(({ reference, bibleAbbreviation }) => {
-            const versePoints = getVerseCountForReference(reference);
-            const pointsLabel = `${versePoints} ${versePoints === 1 ? "pt" : "pts"}`;
-            return html`
-              <li>
-                <span>${reference}</span>
-                <span class="item-meta">
-                  <span class="points-pill">${pointsLabel}</span>
-                  <span class="translation-pill">${bibleAbbreviation}</span>
-                </span>
-              </li>
-            `;
-          })}
-        </ul>
-        <div class="reset-section">${this.#renderResetControls()}</div>
+      <collapsible-content
+        heading=${`Memorized Verses (${totalPoints})`}
+        ?expanded=${this.isListExpanded}
+        @expanded-change=${this.#handleListToggle}
+      >
+        ${when(
+          this.isListExpanded,
+          () => html`
+            <ul>
+              ${this.memorizedVerses.map(({ reference, bibleAbbreviation }) => {
+                const versePoints = getVerseCountForReference(reference);
+                const pointsLabel = `${versePoints} ${versePoints === 1 ? "pt" : "pts"}`;
+                return html`
+                  <li>
+                    <span>${reference}</span>
+                    <span class="item-meta">
+                      <span class="points-pill">${pointsLabel}</span>
+                      <span class="translation-pill">${bibleAbbreviation}</span>
+                    </span>
+                  </li>
+                `;
+              })}
+            </ul>
+            <div class="reset-section">${this.#renderResetControls()}</div>
+          `,
+        )}
       </collapsible-content>
     `;
   }
@@ -218,7 +234,7 @@ export class MemorizedVersesProgress extends LitElement {
       </div>
       ${when(
         count > 0,
-        () => this.#renderMemorizedList(),
+        () => this.#renderMemorizedList(count),
         () =>
           html`<p class="points-hint">
             Get 100% on a verse to earn your first point!
@@ -231,5 +247,6 @@ export class MemorizedVersesProgress extends LitElement {
     super.connectedCallback();
     this.memorizedVerses = getMemorizedVersesFromLocalStorage();
     this.isConfirmingReset = false;
+    this.isListExpanded = false;
   }
 }

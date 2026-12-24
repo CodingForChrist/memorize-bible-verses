@@ -18,6 +18,8 @@ export type LogEntry = {
 
 type LogOptions = Omit<LogEntry, "level" | "time">;
 
+const MAX_LOG_ENTRIES = 500;
+
 class Logger {
   logEntries: Map<string, LogEntry>;
 
@@ -28,6 +30,12 @@ class Logger {
   #log(logEntry: LogEntry) {
     const uuid = crypto.randomUUID();
     this.logEntries.set(uuid, logEntry);
+    if (this.logEntries.size > MAX_LOG_ENTRIES) {
+      const oldestKey = this.logEntries.keys().next().value;
+      if (oldestKey !== undefined) {
+        this.logEntries.delete(oldestKey);
+      }
+    }
     this.#sendCustomLogEvent(uuid, logEntry);
 
     const { level, message, payload } = logEntry;

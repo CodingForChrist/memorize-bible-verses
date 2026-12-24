@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import "./console-logger";
 import type { ConsoleLogger } from "./console-logger";
 import { logger, type LogEntry } from "../services/logger";
@@ -107,5 +107,60 @@ describe("<console-logger>", () => {
     const entry = element.shadowRoot!.querySelector(".log-entry")!;
     expect(entry.textContent).toContain("Logged while disconnected");
     expect(entry.querySelector("pre")).toBeNull();
+  });
+
+  test("caches stringified payloads across updates", async () => {
+    const stringifySpy = vi.spyOn(JSON, "stringify");
+    element = document.createElement("console-logger") as ConsoleLogger;
+    document.body.append(element);
+    await element.updateComplete;
+
+    dispatchEvent(
+      new CustomEvent(CUSTOM_EVENT.LOG_ENTRY, {
+        detail: {
+          uuid: "entry-cache-1",
+          logEntry: {
+            level: "debug",
+            time: Date.now(),
+            message: "First",
+            payload: { count: 1 },
+          },
+        },
+      }),
+    );
+    await element.updateComplete;
+    expect(stringifySpy).toHaveBeenCalledTimes(1);
+
+    dispatchEvent(
+      new CustomEvent(CUSTOM_EVENT.LOG_ENTRY, {
+        detail: {
+          uuid: "entry-cache-2",
+          logEntry: {
+            level: "debug",
+            time: Date.now(),
+            message: "Second",
+            payload: { count: 2 },
+          },
+        },
+      }),
+    );
+    await element.updateComplete;
+    expect(stringifySpy).toHaveBeenCalledTimes(2);
+    stringifySpy.mockRestore();
+  });
+
+  test("caps logger.logEntries at 500 entries", () => {
+    const debugSpy = vi.spyOn(console, "debug").mockImplementation(() => {});
+    for (let index = 0; index < 510; index += 1) {
+      logger.debug({ message: `entry-${index}` });
+    }
+    expect(logger.logEntries.size).toBe(500);
+    const messages = Array.from(
+      logger.logEntries.values(),
+      (entry) => entry.message,
+    );
+    expect(messages[0]).toBe("entry-10");
+    expect(messages.at(-1)).toBe("entry-509");
+    debugSpy.mockRestore();
   });
 });

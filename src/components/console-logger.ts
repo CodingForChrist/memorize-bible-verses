@@ -1,6 +1,6 @@
 import { LitElement, css, html } from "lit";
 import { customElement, state } from "lit/decorators.js";
-import { map } from "lit/directives/map.js";
+import { repeat } from "lit/directives/repeat.js";
 
 import { logger, type LogEntry } from "../services/logger";
 import { CUSTOM_EVENT } from "../constants";
@@ -64,18 +64,27 @@ export class ConsoleLogger extends LitElement {
     this.requestUpdate();
   };
 
+  #payloadCache = new WeakMap<LogEntry, string>();
+
   @state()
   logEntries = new Map<string, LogEntry>(logger.logEntries);
 
-  #stringifyPayload(payload: Record<string, unknown> | undefined) {
+  #stringifyPayload(logEntry: LogEntry) {
+    const { payload } = logEntry;
     if (!payload) {
       return "";
     }
 
+    const cached = this.#payloadCache.get(logEntry);
+    if (cached !== undefined) {
+      return cached;
+    }
+
     const seen = new WeakSet<object>();
+    let formatted: string;
 
     try {
-      return JSON.stringify(
+      formatted = JSON.stringify(
         payload,
         (_key: string, value: unknown) => {
           if (value instanceof Error) {
@@ -92,17 +101,21 @@ export class ConsoleLogger extends LitElement {
         2,
       );
     } catch {
-      return "[Unserializable payload]";
+      formatted = "[Unserializable payload]";
     }
+
+    this.#payloadCache.set(logEntry, formatted);
+    return formatted;
   }
 
-  #renderLogEntry({ level, time, message, payload }: LogEntry) {
+  #renderLogEntry(logEntry: LogEntry) {
+    const { level, time, message, payload } = logEntry;
     return html`
       <div class="log-entry">
         <span>${this.#formatTime(time)}</span>
         <span class="pill pill-${level}">${level}</span>
         <span>${message}</span>
-        ${payload ? html`<pre>${this.#stringifyPayload(payload)}</pre>` : ""}
+        ${payload ? html`<pre>${this.#stringifyPayload(logEntry)}</pre>` : ""}
       </div>
     `;
   }
@@ -121,7 +134,11 @@ export class ConsoleLogger extends LitElement {
   render() {
     return html`
       <div>
-        ${map(this.logEntries.values(), (logEntry) => this.#renderLogEntry(logEntry))}
+        ${repeat(
+          this.logEntries.entries(),
+          ([uuid]) => uuid,
+          ([, logEntry]) => this.#renderLogEntry(logEntry),
+        )}
       </div>
     `;
   }

@@ -48,6 +48,11 @@ describe("<memorized-verses-progress>", () => {
         .shadowRoot!.querySelector("collapsible-content")
         ?.getAttribute("heading"),
     ).toBe("Memorized Verses (1)");
+    element
+      .shadowRoot!.querySelector("collapsible-content")!
+      .shadowRoot!.querySelector("button")!
+      .click();
+    await element.updateComplete;
     expect(
       element.shadowRoot!.querySelector(".points-pill")?.textContent?.trim(),
     ).toBe("1 pt");
@@ -60,6 +65,13 @@ describe("<memorized-verses-progress>", () => {
     expect(
       element.shadowRoot!.querySelector(".points-badge")?.textContent?.trim(),
     ).toBe("2 points");
+    expect(element.shadowRoot!.querySelectorAll("li")).toHaveLength(0);
+
+    element
+      .shadowRoot!.querySelector("collapsible-content")!
+      .shadowRoot!.querySelector("button")!
+      .click();
+    await element.updateComplete;
     expect(element.shadowRoot!.querySelectorAll("li")).toHaveLength(2);
 
     const resetButton = element.shadowRoot!.querySelector(
@@ -110,6 +122,11 @@ describe("<memorized-verses-progress>", () => {
         .shadowRoot!.querySelector("collapsible-content")
         ?.getAttribute("heading"),
     ).toBe("Memorized Verses (6)");
+    element
+      .shadowRoot!.querySelector("collapsible-content")!
+      .shadowRoot!.querySelector("button")!
+      .click();
+    await element.updateComplete;
     expect(
       element.shadowRoot!.querySelector(".points-pill")?.textContent?.trim(),
     ).toBe("6 pts");

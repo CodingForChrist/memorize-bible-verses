@@ -109,49 +109,60 @@ export class AppFooter extends LitElement {
     this.isDebugLoggingExpanded = event.detail.expanded;
   }
 
+  #renderModalContent() {
+    if (!this.isDialogOpen) {
+      return;
+    }
+
+    return html`
+      <span slot="heading">About the app</span>
+      <div slot="body" class="dialog-content">
+        <img src=${logoURL} alt="Memorize Bible Verses" />
+
+        <figure>
+          <blockquote class="blockquote">
+            <p>
+              Your word I have hidden in my heart, that I might not sin against
+              You.
+            </p>
+          </blockquote>
+          <figcaption class="blockquote-footer">Psalm 119:11 NKJV</figcaption>
+        </figure>
+
+        <p>
+          This bible memorization app is a free tool for you to use to practice
+          memorizing scripture so you can grow in your faith.
+        </p>
+        <p>
+          <a
+            href="https://github.com/CodingForChrist/memorize-bible-verses"
+            target="_blank"
+            rel="noopener noreferrer"
+            >View the source code on GitHub</a
+          >
+        </p>
+        <p>app version ${this.version}</p>
+        <collapsible-content
+          heading="Debug Logging"
+          ?expanded=${this.isDebugLoggingExpanded}
+          @expanded-change=${this.#handleDebugLoggingToggle}
+        >
+          ${when(
+            this.isDebugLoggingExpanded,
+            () => html`<console-logger></console-logger>`,
+          )}
+        </collapsible-content>
+      </div>
+    `;
+  }
+
   render() {
     return html`
       <modal-dialog
         ?open=${this.isDialogOpen}
         @close=${this.#handleCloseDialog}
       >
-        <span slot="heading">About the app</span>
-        <div slot="body" class="dialog-content">
-          <img src=${logoURL} alt="Memorize Bible Verses" />
-
-          <figure>
-            <blockquote class="blockquote">
-              <p>
-                Your word I have hidden in my heart, that I might not sin
-                against You.
-              </p>
-            </blockquote>
-            <figcaption class="blockquote-footer">Psalm 119:11 NKJV</figcaption>
-          </figure>
-
-          <p>
-            This bible memorization app is a free tool for you to use to
-            practice memorizing scripture so you can grow in your faith.
-          </p>
-          <p>
-            <a
-              href="https://github.com/CodingForChrist/memorize-bible-verses"
-              target="_blank"
-              rel="noopener noreferrer"
-              >View the source code on GitHub</a
-            >
-          </p>
-          <p>app version ${this.version}</p>
-          <collapsible-content
-            heading="Debug Logging"
-            @expanded-change=${this.#handleDebugLoggingToggle}
-          >
-            ${when(
-              this.isDialogOpen && this.isDebugLoggingExpanded,
-              () => html`<console-logger></console-logger>`,
-            )}
-          </collapsible-content>
-        </div>
+        ${this.#renderModalContent()}
       </modal-dialog>
       <footer>
         <button
