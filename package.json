@@ -21,7 +21,7 @@
     "@types/dom-speech-recognition": "^0.0.12",
     "@types/node": "^26.6.12",
     "corti": "^2.1.0",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "eslint-plugin-lit": "^2.4.0",
     "eslint-plugin-unicorn": "^80.0.0",
     "globals": "^17.15.0",
