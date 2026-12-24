@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import "./score-banner";
 import { getScoreTips, type ScoreBanner } from "./score-banner";
 
 describe("getScoreTips", () => {

@@ -12,7 +12,6 @@ import {
 import { calculateVerseScore } from "./score-recited-bible-verse";
 
 import "./score-banner";
-import "./score-recited-bible-verse";
 import "../verse-text-page-template";
 import "../../components/alert-message";
 
