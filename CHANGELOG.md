@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.47.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.46.0...v1.47.0) (2026-12-23)
+
+
+### Features
+
+* add link to read full chapter ([#515](https://github.com/CodingForChrist/memorize-bible-verses/issues/515)) ([f2ba632](https://github.com/CodingForChrist/memorize-bible-verses/commit/f2ba632cadaf8f0ec94eae654958f4d36e1fd7eb))
+
+
+### Bug Fixes
+
+* remove paragraph indenting for single verses ([#517](https://github.com/CodingForChrist/memorize-bible-verses/issues/517)) ([a402090](https://github.com/CodingForChrist/memorize-bible-verses/commit/a4020905291675b770e179fe2fb023f7bf9a5f9e))
+
 ## [1.46.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.45.0...v1.46.0) (2026-12-23)
 
 
