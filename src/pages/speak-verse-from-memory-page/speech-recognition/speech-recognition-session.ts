@@ -13,6 +13,7 @@ export type SpeechRecognitionSessionOptions = {
 export type SessionHandlers = {
   onStart: () => void;
   onActivity?: (eventName: string) => void;
+  onDiagnosticEvent?: (eventName: string) => void;
   onNoMatch?: () => void;
   onResult: (event: SpeechRecognitionEvent) => void;
   onError: (event: SpeechRecognitionErrorEvent) => void;
@@ -90,6 +91,20 @@ export class SpeechRecognitionSession {
           () => {
             if (this.#recognition === recognition) {
               handlers.onActivity?.(eventName);
+            }
+          },
+          { signal },
+        );
+      }
+    }
+
+    if (handlers.onDiagnosticEvent) {
+      for (const eventName of ["speechend", "soundend", "audioend"]) {
+        recognition.addEventListener(
+          eventName,
+          () => {
+            if (this.#recognition === recognition) {
+              handlers.onDiagnosticEvent?.(eventName);
             }
           },
           { signal },
@@ -198,7 +213,14 @@ export class SpeechRecognitionSession {
       };
 
       this.#finishTeardown = finish;
-      const fallbackTimer = setTimeout(finish, TEARDOWN_FALLBACK_TIMEOUT_MS);
+      const fallbackTimer = setTimeout(() => {
+        logger.warn({
+          message:
+            "Speech recognition teardown timed out waiting for end event",
+          payload: { action, timeoutMs: TEARDOWN_FALLBACK_TIMEOUT_MS },
+        });
+        finish();
+      }, TEARDOWN_FALLBACK_TIMEOUT_MS);
       current.addEventListener("end", finish, { once: true });
 
       try {

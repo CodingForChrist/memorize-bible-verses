@@ -7,6 +7,7 @@ import {
   SpeechRecognitionResultList,
 } from "corti";
 
+import { logger } from "../../../services/logger";
 import { SpeechRecognitionService } from "./speech-recognition-service";
 import { SPEECH_RECOGNITION_STATE } from "./speech-recognition-types";
 import type { SpeechPlatformPolicy } from "./speech-recognition-platform";
@@ -968,6 +969,111 @@ describe("SpeechRecognitionService", () => {
         "John 3:16 For God so loved the world",
       );
       expect(speechRecognitionService.state).toBe(RESOLVED);
+    });
+  });
+
+  describe("speech recognition event logging", () => {
+    test("should log and record every speech recognition event including end events", async () => {
+      const debugSpy = vi.spyOn(logger, "debug").mockImplementation(() => {});
+
+      const listenPromise = speechRecognitionService.listen();
+      const recognitionInstance = TrackedSpeechRecognitionMock.latestInstance!;
+
+      for (const eventName of [
+        "audiostart",
+        "speechstart",
+        "speechend",
+        "soundend",
+        "audioend",
+        "nomatch",
+      ]) {
+        recognitionInstance.dispatchEvent(new Event(eventName));
+      }
+
+      recognitionInstance.say("John 3:16");
+      const errorEvent = new Event("error") as SpeechRecognitionErrorEvent;
+      Object.defineProperties(errorEvent, {
+        error: { value: "network" },
+        message: { value: "Network lost" },
+      });
+      recognitionInstance.dispatchEvent(errorEvent);
+
+      await expect(listenPromise).rejects.toMatchObject({ code: "network" });
+
+      const loggedMessages = debugSpy.mock.calls.map(
+        ([entry]) => entry.message,
+      );
+      for (const eventName of [
+        "start",
+        "audiostart",
+        "soundstart",
+        "speechstart",
+        "speechend",
+        "soundend",
+        "audioend",
+        "nomatch",
+        "result",
+        "error",
+      ]) {
+        expect(loggedMessages).toContain(
+          `Speech recognition event: ${eventName}`,
+        );
+      }
+
+      const resultCall = debugSpy.mock.calls.find(
+        ([entry]) => entry.message === "Speech recognition event: result",
+      );
+      expect(resultCall?.[0].payload).toEqual({
+        value: [[{ confidence: 0.95, transcript: "John 3:16" }]],
+      });
+
+      const secondListen = speechRecognitionService.listen();
+      TrackedSpeechRecognitionMock.latestInstance!.dispatchEvent(
+        new Event("end"),
+      );
+      await expect(secondListen).rejects.toMatchObject({ code: "no-speech" });
+      expect(debugSpy.mock.calls.map(([entry]) => entry.message)).toContain(
+        "Speech recognition event: end",
+      );
+    });
+
+    test("should not reset inactivity watchdog on speechend, soundend, or audioend", async () => {
+      const listenPromise = speechRecognitionService.listen();
+      const recognitionInstance = TrackedSpeechRecognitionMock.latestInstance!;
+
+      await vi.advanceTimersByTimeAsync(9000);
+      recognitionInstance.dispatchEvent(new Event("speechend"));
+      recognitionInstance.dispatchEvent(new Event("soundend"));
+      recognitionInstance.dispatchEvent(new Event("audioend"));
+
+      const listenRejection = expect(listenPromise).rejects.toMatchObject({
+        code: "timeout",
+        message: "Speech recognition stalled due to inactivity",
+      });
+
+      await vi.advanceTimersByTimeAsync(1000);
+      await vi.runAllTimersAsync();
+      await listenRejection;
+    });
+
+    test("should warn when teardown times out waiting for the end event", async () => {
+      const warnSpy = vi.spyOn(logger, "warn").mockImplementation(() => {});
+      vi.spyOn(SpeechRecognitionMock.prototype, "stop").mockImplementation(
+        () => {},
+      );
+
+      const listenPromise = speechRecognitionService.listen();
+      TrackedSpeechRecognitionMock.latestInstance!.say("John 3:16");
+
+      const stopPromise = speechRecognitionService.stop();
+      await vi.runAllTimersAsync();
+      await stopPromise;
+      await listenPromise;
+
+      expect(warnSpy).toHaveBeenCalledWith({
+        message: "Speech recognition teardown timed out waiting for end event",
+        payload: { action: "stop", timeoutMs: 1500 },
+      });
     });
   });
 });

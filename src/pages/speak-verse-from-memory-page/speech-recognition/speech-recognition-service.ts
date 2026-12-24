@@ -375,6 +375,7 @@ export class SpeechRecognitionService extends EventTarget {
       this.#session.start({
         onStart: () => this.#handleStart(),
         onActivity: (eventName) => this.#handleActivity(eventName),
+        onDiagnosticEvent: (eventName) => this.#diagnostics.record(eventName),
         onNoMatch: () => this.#handleNoMatch(),
         onResult: (event) => this.#handleResult(event),
         onError: (event) => this.#handleError(event),
