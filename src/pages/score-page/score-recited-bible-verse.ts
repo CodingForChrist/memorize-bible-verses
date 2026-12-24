@@ -54,33 +54,10 @@ export class ScoreRecitedBibleVerse extends LitElement {
   errorCount: number = 0;
 
   get grade(): { letter: string; percentage: number } {
-    let percentageInDecimal =
-      (this.wordCount - this.errorCount) / this.wordCount;
-
-    if (percentageInDecimal < 0) {
-      percentageInDecimal = 0;
-    }
-
-    let letter: string;
-
-    if (percentageInDecimal === 1) {
-      letter = "A+";
-    } else if (percentageInDecimal >= 0.9) {
-      letter = "A";
-    } else if (percentageInDecimal >= 0.8) {
-      letter = "B";
-    } else if (percentageInDecimal >= 0.7) {
-      letter = "C";
-    } else if (percentageInDecimal >= 0.6) {
-      letter = "D";
-    } else {
-      letter = "F";
-    }
-
-    return {
-      percentage: Math.floor(percentageInDecimal * 100),
-      letter,
-    };
+    return computeGrade({
+      wordCount: this.wordCount,
+      errorCount: this.errorCount,
+    });
   }
 
   render() {
@@ -132,6 +109,64 @@ export class ScoreRecitedBibleVerse extends LitElement {
       </div>
     `;
   }
+}
+
+function computeGrade({
+  wordCount,
+  errorCount,
+}: {
+  wordCount: number;
+  errorCount: number;
+}) {
+  let percentageInDecimal = (wordCount - errorCount) / wordCount;
+
+  if (percentageInDecimal < 0) {
+    percentageInDecimal = 0;
+  }
+
+  let letter: string;
+
+  if (percentageInDecimal === 1) {
+    letter = "A+";
+  } else if (percentageInDecimal >= 0.9) {
+    letter = "A";
+  } else if (percentageInDecimal >= 0.8) {
+    letter = "B";
+  } else if (percentageInDecimal >= 0.7) {
+    letter = "C";
+  } else if (percentageInDecimal >= 0.6) {
+    letter = "D";
+  } else {
+    letter = "F";
+  }
+
+  return {
+    percentage: Math.floor(percentageInDecimal * 100),
+    letter,
+  };
+}
+
+export function calculateVerseScore({
+  originalBibleVerseText,
+  recitedBibleVerseText,
+}: {
+  originalBibleVerseText: string;
+  recitedBibleVerseText: string;
+}) {
+  const { wordCount, errorCount } = compareVerses({
+    originalBibleVerseText,
+    recitedBibleVerseText,
+  });
+
+  if (wordCount === 0) {
+    return { wordCount, errorCount, percentage: 0, letter: "F" };
+  }
+
+  return {
+    wordCount,
+    errorCount,
+    ...computeGrade({ wordCount, errorCount }),
+  };
 }
 
 function compareVerses({

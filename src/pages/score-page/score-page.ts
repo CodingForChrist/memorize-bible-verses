@@ -1,12 +1,17 @@
 import { LitElement, css, html, type PropertyValues } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { customElement, property, state } from "lit/decorators.js";
 import { when } from "lit/directives/when.js";
 
 import { BasePage } from "../base-page-mixin";
-import { PAGE_NAME } from "../../constants";
+import { CUSTOM_EVENT, PAGE_NAME } from "../../constants";
 import { breakpointsREM } from "../../components/shared-styles";
+import {
+  getTotalMemorizedPoints,
+  saveMemorizedVerse,
+} from "../../services/memorized-verses-points";
+import { calculateVerseScore } from "./score-recited-bible-verse";
 
-import "./score-recited-bible-verse";
+import "./score-banner";
 import "../verse-text-page-template";
 import "../../components/alert-message";
 
@@ -39,6 +44,8 @@ export class ScorePage extends BasePage(LitElement) {
     }
   `;
 
+  #lastEvaluatedKey?: string;
+
   @property({ attribute: "bible-abbreviation", reflect: true })
   bibleAbbreviation?: string;
 
@@ -51,9 +58,31 @@ export class ScorePage extends BasePage(LitElement) {
   @property({ attribute: "recited-bible-verse", reflect: true })
   recitedBibleVerse?: string;
 
+  @state()
+  totalPoints: number = getTotalMemorizedPoints();
+
+  @state()
+  pointsEarned: number = 0;
+
+  @state()
+  isNewlyMemorized: boolean = false;
+
+  @state()
+  isPerfectScore: boolean = false;
+
   pageTitle = "Score";
 
   #handleBackButtonClick() {
+    this.dispatchEvent(
+      new CustomEvent<{ recitedBibleVerse: string }>(
+        CUSTOM_EVENT.UPDATE_RECITED_BIBLE_VERSE,
+        {
+          detail: { recitedBibleVerse: "" },
+          bubbles: true,
+          composed: true,
+        },
+      ),
+    );
     this.navigateToPage({
       nextPage: PAGE_NAME.SPEAK_VERSE_FROM_MEMORY_PAGE,
     });
@@ -80,6 +109,15 @@ export class ScorePage extends BasePage(LitElement) {
     const verseText = `${verseReference} ${verseTextContent} ${verseReference}`;
 
     return html`
+      <score-banner
+        verse-reference=${verseReference}
+        recited-bible-verse=${recitedBibleVerse}
+        .totalPoints=${this.totalPoints}
+        .pointsEarned=${this.pointsEarned}
+        ?is-perfect-score=${this.isPerfectScore}
+        ?is-newly-memorized=${this.isNewlyMemorized}
+        @try-again-click=${this.#handleBackButtonClick}
+      ></score-banner>
       <table>
         <tbody>
           <tr>
@@ -173,5 +211,51 @@ export class ScorePage extends BasePage(LitElement) {
     if (changedProperties.has("verseReference")) {
       this.pageTitle = `Score ${this.verseReference ?? ""}`;
     }
+
+    const {
+      bibleAbbreviation,
+      verseReference,
+      verseTextContent,
+      recitedBibleVerse,
+    } = this;
+    if (
+      !bibleAbbreviation ||
+      !verseReference ||
+      !verseTextContent ||
+      !recitedBibleVerse?.trim()
+    ) {
+      this.#lastEvaluatedKey = undefined;
+      this.isPerfectScore = false;
+      this.isNewlyMemorized = false;
+      return;
+    }
+
+    const evaluationKey = `${bibleAbbreviation}|${verseReference}|${verseTextContent}|${recitedBibleVerse}`;
+    if (evaluationKey === this.#lastEvaluatedKey) {
+      return;
+    }
+    this.#lastEvaluatedKey = evaluationKey;
+
+    const verseText = `${verseReference} ${verseTextContent} ${verseReference}`;
+    const { letter } = calculateVerseScore({
+      originalBibleVerseText: verseText,
+      recitedBibleVerseText: recitedBibleVerse,
+    });
+    this.isPerfectScore = letter === "A+";
+
+    if (!this.isPerfectScore) {
+      this.isNewlyMemorized = false;
+      this.pointsEarned = 0;
+      this.totalPoints = getTotalMemorizedPoints();
+      return;
+    }
+
+    const { totalPoints, pointsEarned, isNew } = saveMemorizedVerse({
+      reference: verseReference,
+      bibleAbbreviation,
+    });
+    this.isNewlyMemorized = isNew;
+    this.pointsEarned = pointsEarned;
+    this.totalPoints = totalPoints;
   }
 }

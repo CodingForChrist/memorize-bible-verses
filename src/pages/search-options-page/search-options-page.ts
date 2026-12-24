@@ -5,6 +5,8 @@ import { BasePage } from "../base-page-mixin";
 import { PAGE_NAME } from "../../constants";
 import { breakpointsREM, buttonStyles } from "../../components/shared-styles";
 
+import "../../components/memorized-verses-progress";
+
 @customElement("search-options-page")
 export class SearchOptionsPage extends BasePage(LitElement) {
   static styles = [
@@ -34,6 +36,12 @@ export class SearchOptionsPage extends BasePage(LitElement) {
       .buttons-container {
         margin-top: 2rem;
 
+        @media (min-width: ${breakpointsREM.small}rem) {
+          margin-left: 1rem;
+          margin-right: 1rem;
+        }
+      }
+      memorized-verses-progress {
         @media (min-width: ${breakpointsREM.small}rem) {
           margin-left: 1rem;
           margin-right: 1rem;
@@ -116,6 +124,8 @@ export class SearchOptionsPage extends BasePage(LitElement) {
       <h1>Search</h1>
 
       <p>Choose to memorize verses from the options below.</p>
+
+      <memorized-verses-progress></memorized-verses-progress>
 
       <div class="buttons-container">
         <button
