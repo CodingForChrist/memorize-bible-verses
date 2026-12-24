@@ -1,5 +1,6 @@
 import { beforeEach, afterEach, describe, expect, test } from "vitest";
-import { BibleVerseBlockquote } from "./bible-verse-blockquote";
+import "./bible-verse-blockquote";
+import type { BibleVerseBlockquote } from "./bible-verse-blockquote";
 import { findBibleTranslationByAbbreviation } from "../data/bible-translation-model";
 
 function stripExpressionComments(html: string) {

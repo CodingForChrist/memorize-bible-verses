@@ -36,6 +36,7 @@ class Logger {
         `Invalid log level - Console API missing operation "${level}"`,
       );
     }
+    // eslint-disable-next-line no-console
     console[level](message, payload);
   }
 

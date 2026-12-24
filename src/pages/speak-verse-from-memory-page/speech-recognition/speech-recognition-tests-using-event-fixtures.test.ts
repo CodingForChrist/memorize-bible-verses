@@ -133,11 +133,11 @@ describe("speech recognition events", () => {
             continue;
           }
 
-          if (eventName === "end") {
+          if (eventName === "end" && index === events.length - 1) {
             // call stop() when it's the last event in the array
-            if (index === events.length - 1) {
-              stopPromise = speechRecognitionService.stop();
-            }
+            stopPromise = speechRecognitionService.stop();
+          }
+          if (eventName === "end") {
             SpeechRecognitionMock.latestInstance?.dispatchEvent(
               new Event("end"),
             );

@@ -116,7 +116,7 @@ export class ReciteBibleVerse extends LitElement {
   }
 
   #handleStopButtonClick() {
-    this.speechRecognitionService!.stop();
+    this.speechRecognitionService?.stop();
   }
 
   #sendEventForRecitedBibleVerse(recitedBibleVerse: string) {
@@ -140,13 +140,21 @@ export class ReciteBibleVerse extends LitElement {
       this.scrollIntoView();
     }
 
+    if (
+      !this.speechRecognitionService ||
+      !this.verseReference ||
+      !this.verseTextContent
+    ) {
+      return;
+    }
+
     try {
-      const finalTranscript = await this.speechRecognitionService!.listen();
+      const finalTranscript = await this.speechRecognitionService.listen();
 
       this.transcript = autoCorrectSpeechRecognitionInput({
         transcript: finalTranscript,
-        verseReference: this.verseReference!,
-        verseText: this.verseTextContent!,
+        verseReference: this.verseReference,
+        verseText: this.verseTextContent,
       });
 
       this.#sendEventForRecitedBibleVerse(this.transcript);

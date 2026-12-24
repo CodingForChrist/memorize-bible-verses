@@ -221,7 +221,9 @@ export class AppStateProvider extends LitElement {
 
   #goto({ nextPage, previousPage }: PageNavigation) {
     this.currentPage = nextPage;
-    if (previousPage) this.previousPage = previousPage;
+    if (previousPage) {
+      this.previousPage = previousPage;
+    }
   }
 
   render() {

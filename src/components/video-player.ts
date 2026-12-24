@@ -30,7 +30,9 @@ export class VideoPlayer extends LitElement {
   videoTitle = "YouTube video player";
 
   render() {
-    if (!this.videoId) return html``;
+    if (!this.videoId) {
+      return html``;
+    }
     return html`
       <div class="video-container">
         <iframe

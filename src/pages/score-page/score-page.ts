@@ -124,11 +124,24 @@ export class ScorePage extends BasePage(LitElement) {
   }
 
   render() {
-    const hasCompleteReport =
-      this.bibleAbbreviation &&
-      this.verseReference &&
-      this.verseTextContent &&
-      this.recitedBibleVerse?.trim();
+    const {
+      bibleAbbreviation,
+      verseReference,
+      verseTextContent,
+      recitedBibleVerse,
+    } = this;
+    const report =
+      bibleAbbreviation &&
+      verseReference &&
+      verseTextContent &&
+      recitedBibleVerse?.trim()
+        ? {
+            bibleAbbreviation,
+            verseReference,
+            verseTextContent,
+            recitedBibleVerse,
+          }
+        : undefined;
 
     return html`
       <verse-text-page-template
@@ -140,14 +153,8 @@ export class ScorePage extends BasePage(LitElement) {
 
         <div slot="page-content">
           ${when(
-            hasCompleteReport,
-            () =>
-              this.#renderReport({
-                bibleAbbreviation: this.bibleAbbreviation!,
-                verseReference: this.verseReference!,
-                verseTextContent: this.verseTextContent!,
-                recitedBibleVerse: this.recitedBibleVerse!,
-              }),
+            report,
+            (completeReport) => this.#renderReport(completeReport),
             () => html`
               <alert-message type="danger">
                 Unable to display report. Complete Step 1 and Step 2 first.

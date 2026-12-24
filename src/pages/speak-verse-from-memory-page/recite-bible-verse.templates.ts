@@ -1,7 +1,7 @@
 import { html, nothing } from "lit";
 import {
   SPEECH_RECOGNITION_STATE,
-  SpeechRecognitionError,
+  type SpeechRecognitionError,
   type SpeechRecognitionState,
 } from "./speech-recognition";
 

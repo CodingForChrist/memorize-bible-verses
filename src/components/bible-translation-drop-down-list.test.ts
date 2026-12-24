@@ -1,5 +1,6 @@
 import { beforeEach, afterEach, describe, expect, test, vi } from "vitest";
-import { BibleTranslationDropDownList } from "./bible-translation-drop-down-list";
+import "./bible-translation-drop-down-list";
+import type { BibleTranslationDropDownList } from "./bible-translation-drop-down-list";
 import { findBibleTranslationById } from "../data/bible-translation-model";
 import { CUSTOM_EVENT } from "../constants";
 

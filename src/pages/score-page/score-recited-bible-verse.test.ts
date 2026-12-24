@@ -1,5 +1,6 @@
 import { beforeEach, afterEach, describe, expect, test } from "vitest";
-import { ScoreRecitedBibleVerse } from "./score-recited-bible-verse";
+import "./score-recited-bible-verse";
+import type { ScoreRecitedBibleVerse } from "./score-recited-bible-verse";
 
 describe("<score-recited-bible-verse>", () => {
   let scoreRecitedBibleVerseElement: ScoreRecitedBibleVerse;

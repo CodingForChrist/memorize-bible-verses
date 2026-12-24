@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import "./read-full-chapter";
 import {
   getChapterIdFromBibleVerse,
   type ReadFullChapter,

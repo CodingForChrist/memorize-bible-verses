@@ -32,6 +32,19 @@ export class SpeechRecognitionSession {
       options.teardownCooldownMs ?? DEFAULT_TEARDOWN_COOLDOWN_MS;
   }
 
+  #abortInFlightTeardown() {
+    this.#isAborting = true;
+    const current = this.#recognition;
+    if (!current) {
+      return;
+    }
+    try {
+      current.abort();
+    } catch {
+      this.#finishTeardown?.();
+    }
+  }
+
   get isAborting(): boolean {
     return this.#isAborting;
   }
@@ -63,7 +76,9 @@ export class SpeechRecognitionSession {
     recognition.addEventListener(
       "start",
       () => {
-        if (this.#recognition === recognition) handlers.onStart();
+        if (this.#recognition === recognition) {
+          handlers.onStart();
+        }
       },
       { signal },
     );
@@ -117,7 +132,9 @@ export class SpeechRecognitionSession {
     recognition.addEventListener(
       "end",
       () => {
-        if (this.#recognition === recognition) handlers.onEnd();
+        if (this.#recognition === recognition) {
+          handlers.onEnd();
+        }
       },
       { signal },
     );
@@ -147,15 +164,7 @@ export class SpeechRecognitionSession {
   teardown(action: "stop" | "abort") {
     if (this.#teardownPromise) {
       if (action === "abort" && !this.#isAborting) {
-        this.#isAborting = true;
-        const current = this.#recognition;
-        if (current) {
-          try {
-            current.abort();
-          } catch {
-            this.#finishTeardown?.();
-          }
-        }
+        this.#abortInFlightTeardown();
       }
       return this.#teardownPromise;
     }
@@ -171,7 +180,9 @@ export class SpeechRecognitionSession {
       let isSettled = false;
 
       const finish = () => {
-        if (isSettled) return;
+        if (isSettled) {
+          return;
+        }
         isSettled = true;
         this.#finishTeardown = undefined;
         clearTimeout(fallbackTimer);
