@@ -18,14 +18,16 @@ const BibleVerseAttributeSchema = z.object({
 
 const BaseBibleVerseContentItemSchema = z.object({
   type: z.enum(["tag", "text"]),
-  name: z.enum(["para", "verse", "verse-span", "char", "ref"]).optional(),
+  name: z
+    .enum(["para", "verse", "verse-span", "char", "ref", "optbreak"])
+    .optional(),
   text: z.string().optional(),
   attrs: BibleVerseAttributeSchema.optional(),
 });
 
 export type BibleVerseContentItem = {
   type: "tag" | "text";
-  name?: "para" | "verse" | "verse-span" | "char" | "ref";
+  name?: "para" | "verse" | "verse-span" | "char" | "ref" | "optbreak";
   text?: string;
   items?: BibleVerseContentItem[];
   attrs?: {
