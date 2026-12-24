@@ -75,6 +75,9 @@ export class ScorePage extends BasePage(LitElement) {
   @state()
   isPerfectScore: boolean = false;
 
+  @state()
+  scorePercentage: number = 0;
+
   pageTitle = "Score";
 
   #handleBackButtonClick() {
@@ -119,6 +122,7 @@ export class ScorePage extends BasePage(LitElement) {
         recited-bible-verse=${recitedBibleVerse}
         .totalPoints=${this.totalPoints}
         .pointsEarned=${this.pointsEarned}
+        .scorePercentage=${this.scorePercentage}
         ?is-perfect-score=${this.isPerfectScore}
         ?is-newly-memorized=${this.isNewlyMemorized}
         @try-again-click=${this.#handleBackButtonClick}
@@ -233,6 +237,7 @@ export class ScorePage extends BasePage(LitElement) {
     ) {
       this.#lastEvaluatedKey = undefined;
       this.#comparison = undefined;
+      this.scorePercentage = 0;
       this.isPerfectScore = false;
       this.isNewlyMemorized = false;
       return;
@@ -249,7 +254,8 @@ export class ScorePage extends BasePage(LitElement) {
       originalBibleVerseText: verseText,
       recitedBibleVerseText: recitedBibleVerse,
     });
-    const { letter } = computeGrade(this.#comparison);
+    const { letter, percentage } = computeGrade(this.#comparison);
+    this.scorePercentage = percentage;
     this.isPerfectScore = letter === "A+";
 
     if (!this.isPerfectScore) {

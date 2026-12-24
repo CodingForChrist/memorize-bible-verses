@@ -142,7 +142,7 @@ test("shows diff highlights for mistakes and preserves navigation state", async 
   ).not.toContainText("A+ (100%)");
   await expect(
     page.locator("score-page alert-message[type='info']"),
-  ).toContainText("Nice try! You did not earn a point this time.");
+  ).toContainText("So close! You didn't get a point this time.");
   await expect(page.locator("score-banner .tips")).toHaveCount(0);
 
   await page.getByRole("button", { name: "< Back" }).click();
@@ -155,7 +155,7 @@ test("shows diff highlights for mistakes and preserves navigation state", async 
   await expect(
     page.locator("score-page alert-message[type='info']"),
   ).toContainText(
-    "Tip: Include the verse reference (John 3:16) at both the beginning and end of your recitation.",
+    "Tip: Say John 3:16 at both the beginning and the end of the verse.",
   );
 
   await page.getByRole("button", { name: "Try again" }).click();

@@ -12,6 +12,19 @@ function normalizeText(text: string) {
     .trim();
 }
 
+export function getEncouragementHeadline(scorePercentage: number) {
+  if (scorePercentage > 85) {
+    return "So close!";
+  }
+  if (scorePercentage >= 70) {
+    return "Nice try!";
+  }
+  if (scorePercentage >= 50) {
+    return "Good effort!";
+  }
+  return "Keep going!";
+}
+
 export function getScoreTips({
   verseReference,
   recitedBibleVerse,
@@ -40,20 +53,16 @@ export function getScoreTips({
 
   if (!startsWithReference && !endsWithReference) {
     return [
-      `Include the verse reference (${verseReference}) at both the beginning and end of your recitation.`,
+      `Say ${verseReference} at both the beginning and the end of the verse.`,
     ];
   }
 
   if (!startsWithReference) {
-    return [
-      `Start your recitation with the verse reference (${verseReference}).`,
-    ];
+    return [`Say ${verseReference} at the beginning of the verse.`];
   }
 
   if (!endsWithReference) {
-    return [
-      `End your recitation with the verse reference (${verseReference}).`,
-    ];
+    return [`Say ${verseReference} at the end of the verse.`];
   }
 
   return [];
@@ -134,6 +143,9 @@ export class ScoreBanner extends LitElement {
   @property({ type: Number, attribute: "points-earned" })
   pointsEarned: number = 0;
 
+  @property({ type: Number, attribute: "score-percentage" })
+  scorePercentage: number = 0;
+
   @property({ type: Boolean, attribute: "is-perfect-score" })
   isPerfectScore: boolean = false;
 
@@ -189,33 +201,39 @@ export class ScoreBanner extends LitElement {
               >+${earnedLabel}! You memorized ${this.verseReference}!</strong
             >
           </p>
-          <p>Total score: ${totalLabel}. Ready to memorize your next verse?</p>
-        </alert-message>
-      `;
-    }
-
-    if (this.isPerfectScore) {
-      return html`
-        <alert-message type="success">
-          <p><strong>Perfect score on ${this.verseReference}!</strong></p>
           <p>
-            You already earned a point for this verse. Total score:
-            ${totalLabel}. Try a new verse to earn more points!
+            Awesome job! Total score: ${totalLabel}. Ready to learn your next
+            verse?
           </p>
         </alert-message>
       `;
     }
 
     const passagePointCount = getVerseCountForReference(this.verseReference);
+
+    if (this.isPerfectScore) {
+      const alreadyEarnedLabel = passagePointCount === 1 ? "a point" : "points";
+      return html`
+        <alert-message type="success">
+          <p><strong>Perfect score on ${this.verseReference}!</strong></p>
+          <p>
+            You already earned ${alreadyEarnedLabel} for this verse! Total
+            score: ${totalLabel}. Try a new verse to earn more points!
+          </p>
+        </alert-message>
+      `;
+    }
+
     const passagePointLabel = `${passagePointCount} ${passagePointCount === 1 ? "point" : "points"}`;
+    const headline = getEncouragementHeadline(this.scorePercentage);
     const noPointsMessage =
       passagePointCount === 1
-        ? "You did not earn a point this time."
-        : "You did not earn any points this time.";
+        ? "You didn't get a point this time."
+        : "You didn't get any points this time.";
 
     return html`
       <alert-message type="info">
-        <p><strong>Nice try! ${noPointsMessage}</strong></p>
+        <p><strong>${headline} ${noPointsMessage}</strong></p>
         <p>
           Get 100% on ${this.verseReference} to earn ${passagePointLabel}! Total
           score: ${totalLabel}.
