@@ -102,6 +102,7 @@ export class VerseTextPageTemplate extends LitElement {
         border-top: 2px solid rgba(0, 0, 0, 0.2);
         box-shadow: 0 -5px 10px rgba(0, 0, 0, 0.2);
         padding: 0.5rem;
+        padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
         margin-inline: 0;
       }
       .page-navigation.sticky button {
