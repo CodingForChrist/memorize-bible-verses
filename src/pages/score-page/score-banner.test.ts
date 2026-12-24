@@ -1,5 +1,24 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { getScoreTips, type ScoreBanner } from "./score-banner";
+import {
+  getEncouragementHeadline,
+  getScoreTips,
+  type ScoreBanner,
+} from "./score-banner";
+
+describe("getEncouragementHeadline", () => {
+  test.each([
+    [99, "So close!"],
+    [86, "So close!"],
+    [85, "Nice try!"],
+    [70, "Nice try!"],
+    [69, "Good effort!"],
+    [50, "Good effort!"],
+    [49, "Keep going!"],
+    [0, "Keep going!"],
+  ])("returns the right headline for %i%%", (percentage, expected) => {
+    expect(getEncouragementHeadline(percentage)).toBe(expected);
+  });
+});
 
 describe("getScoreTips", () => {
   test("returns no tips when reference or recited verse is missing", () => {
@@ -41,7 +60,7 @@ describe("getScoreTips", () => {
         recitedBibleVerse: "For God so loved the world",
       }),
     ).toEqual([
-      "Include the verse reference (John 3:16) at both the beginning and end of your recitation.",
+      "Say John 3:16 at both the beginning and the end of the verse.",
     ]);
   });
 
@@ -51,7 +70,7 @@ describe("getScoreTips", () => {
         verseReference: "John 3:16",
         recitedBibleVerse: "For God so loved the world John 3:16",
       }),
-    ).toEqual(["Start your recitation with the verse reference (John 3:16)."]);
+    ).toEqual(["Say John 3:16 at the beginning of the verse."]);
   });
 
   test("recommends ending with the reference when only the beginning includes it", () => {
@@ -61,7 +80,7 @@ describe("getScoreTips", () => {
         recitedBibleVerse:
           "Romans 3:23 for all have sinned and fall short of the glory of God Romans 3:24",
       }),
-    ).toEqual(["End your recitation with the verse reference (Romans 3:23)."]);
+    ).toEqual(["Say Romans 3:23 at the end of the verse."]);
   });
 
   test("does not match partial verse numbers as the reference", () => {
@@ -70,9 +89,7 @@ describe("getScoreTips", () => {
         verseReference: "John 3:1",
         recitedBibleVerse: "John 3:16 For God so loved the world John 3:16",
       }),
-    ).toEqual([
-      "Include the verse reference (John 3:1) at both the beginning and end of your recitation.",
-    ]);
+    ).toEqual(["Say John 3:1 at both the beginning and the end of the verse."]);
   });
 
   test("requires separate beginning and end references when only the reference is recited", () => {
@@ -81,7 +98,7 @@ describe("getScoreTips", () => {
         verseReference: "John 3:16",
         recitedBibleVerse: "John 3:16",
       }),
-    ).toEqual(["End your recitation with the verse reference (John 3:16)."]);
+    ).toEqual(["Say John 3:16 at the end of the verse."]);
   });
 });
 
@@ -125,7 +142,7 @@ describe("<score-banner>", () => {
     expect(alert?.classList.contains("points-banner-celebrate")).toBe(false);
     expect(alert?.textContent).toContain("Perfect score on John 3:16!");
     expect(alert?.textContent).toContain(
-      "You already earned a point for this verse.",
+      "You already earned a point for this verse!",
     );
   });
 
@@ -135,13 +152,14 @@ describe("<score-banner>", () => {
     element.recitedBibleVerse =
       "John 3:16 For God so loved the world John 3:16";
     element.totalPoints = 0;
+    element.scorePercentage = 90;
     document.body.append(element);
     await element.updateComplete;
 
     const alert = element.shadowRoot!.querySelector("alert-message");
     expect(alert?.getAttribute("type")).toBe("info");
     expect(alert?.textContent).toContain(
-      "Nice try! You did not earn a point this time.",
+      "So close! You didn't get a point this time.",
     );
     expect(alert?.textContent).toContain(
       "Get 100% on John 3:16 to earn 1 point!",
@@ -161,12 +179,13 @@ describe("<score-banner>", () => {
     element.verseReference = "Psalm 23:1-6";
     element.recitedBibleVerse = "The Lord is my shepherd";
     element.totalPoints = 0;
+    element.scorePercentage = 75;
     document.body.append(element);
     await element.updateComplete;
 
     const alert = element.shadowRoot!.querySelector("alert-message");
     expect(alert?.textContent).toContain(
-      "Nice try! You did not earn any points this time.",
+      "Nice try! You didn't get any points this time.",
     );
     expect(alert?.textContent).toContain(
       "Get 100% on Psalm 23:1-6 to earn 6 points!",
@@ -174,7 +193,7 @@ describe("<score-banner>", () => {
     expect(
       element.shadowRoot!.querySelector(".tips")?.textContent?.trim(),
     ).toBe(
-      "Tip: Include the verse reference (Psalm 23:1-6) at both the beginning and end of your recitation.",
+      "Tip: Say Psalm 23:1-6 at both the beginning and the end of the verse.",
     );
   });
 });
