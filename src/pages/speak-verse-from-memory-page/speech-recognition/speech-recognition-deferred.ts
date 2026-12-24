@@ -18,12 +18,16 @@ export class SpeechRecognitionDeferred {
   }
 
   deferResolve(transcript: string) {
-    if (this.#pending) return;
+    if (this.#pending) {
+      return;
+    }
     this.#pending = { status: "resolved", transcript };
   }
 
   deferReject(error: Error) {
-    if (this.#pending) return;
+    if (this.#pending) {
+      return;
+    }
     this.#pending = { status: "rejected", error };
   }
 

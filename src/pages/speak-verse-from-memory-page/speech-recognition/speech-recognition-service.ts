@@ -110,7 +110,9 @@ export class SpeechRecognitionService extends EventTarget {
     this.#stateMachine.transitionTo(STOPPING);
     await this.#session.teardown("abort");
 
-    if (this.#stateMachine.isDestroyed) return;
+    if (this.#stateMachine.isDestroyed) {
+      return;
+    }
 
     this.#diagnostics.clear();
     this.#stateMachine.transitionTo(REJECTED);
@@ -147,11 +149,9 @@ export class SpeechRecognitionService extends EventTarget {
       },
     });
 
+    const code = isIOSRetryBug ? "ios-retry-bug" : "timeout";
     await this.#teardownAndReject(
-      new SpeechRecognitionError({
-        code: isIOSRetryBug ? "ios-retry-bug" : "timeout",
-        message: errorMessage,
-      }),
+      new SpeechRecognitionError({ code, message: errorMessage }),
     );
   }
 
@@ -197,13 +197,14 @@ export class SpeechRecognitionService extends EventTarget {
     this.#watchdog.clear();
     this.#diagnostics.record("error", code);
 
-    if (code === "aborted" && this.#session.isAborting) return;
+    if (code === "aborted" && this.#session.isAborting) {
+      return;
+    }
 
-    const trimmedMessage = message?.trim();
     const error = new SpeechRecognitionError({
       code,
       message,
-      details: trimmedMessage || undefined,
+      details: message?.trim() || undefined,
     });
     logger.error({
       message: "Speech recognition error",
@@ -263,7 +264,9 @@ export class SpeechRecognitionService extends EventTarget {
     this.#watchdog.clear();
     this.#diagnostics.record("end");
 
-    if (this.#session.isAborting || this.#stateMachine.isDestroyed) return;
+    if (this.#session.isAborting || this.#stateMachine.isDestroyed) {
+      return;
+    }
 
     if (
       this.#platformPolicy.autoRestartOnEnd &&
@@ -442,7 +445,9 @@ export class SpeechRecognitionService extends EventTarget {
       payload: { state: this.#stateMachine.state },
     });
 
-    if (this.#stateMachine.isDestroyed) return;
+    if (this.#stateMachine.isDestroyed) {
+      return;
+    }
 
     this.#watchdog.clear();
     this.#visibilityAbortController.abort();

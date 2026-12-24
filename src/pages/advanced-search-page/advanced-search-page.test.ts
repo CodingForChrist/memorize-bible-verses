@@ -1,5 +1,6 @@
 import { beforeEach, afterEach, describe, expect, test, vi } from "vitest";
-import { AdvancedSearchPage } from "./advanced-search-page";
+import "./advanced-search-page";
+import type { AdvancedSearchPage } from "./advanced-search-page";
 import { fetchBibleVerseWithCache } from "../../services/api";
 
 vi.mock("../../services/api", async () => {

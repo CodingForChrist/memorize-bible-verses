@@ -172,7 +172,7 @@ function compareVerses({
     const finalText =
       index === difference.length - 1
         ? textWithoutPunctuation
-        : textWithoutPunctuation + " ";
+        : `${textWithoutPunctuation} `;
 
     // do not count words that are not in the actual verse
     if (part.removed === false) {

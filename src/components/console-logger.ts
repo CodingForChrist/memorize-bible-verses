@@ -65,7 +65,7 @@ export class ConsoleLogger extends LitElement {
   };
 
   @state()
-  logEntries: Map<string, LogEntry> = new Map(logger.logEntries);
+  logEntries = new Map<string, LogEntry>(logger.logEntries);
 
   #stringifyPayload(payload: Record<string, unknown> | undefined) {
     if (!payload) {

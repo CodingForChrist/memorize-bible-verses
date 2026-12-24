@@ -1,4 +1,4 @@
-import { LitElement } from "lit";
+import { type LitElement } from "lit";
 import { property } from "lit/decorators.js";
 
 import { CUSTOM_EVENT, type PageName } from "../constants";

@@ -100,9 +100,10 @@ function buildBookAndChapterSuggestions({
   }
 
   // Partial chapter digits entered without verses yet (e.g., "Genesis 1")
-  return parsed.hasVerseColon
+  const chapterPrefix = parsed.chapter;
+  return !chapterPrefix || parsed.hasVerseColon
     ? []
     : chapterNumbers
-        .filter((number_) => number_.startsWith(parsed.chapter!))
+        .filter((number_) => number_.startsWith(chapterPrefix))
         .map((number_) => `${matchedBook.name} ${number_}`);
 }

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { AppStateProvider } from "./app-state-provider";
+import "./app-state-provider";
+import type { AppStateProvider } from "./app-state-provider";
 import { CUSTOM_EVENT, PAGE_NAME } from "../constants";
 import { fetchHealthCheck } from "../services/api";
 import { logger } from "../services/logger";

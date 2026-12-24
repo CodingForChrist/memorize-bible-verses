@@ -3,6 +3,7 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 import { defineConfig } from "eslint/config";
 import unicorn from "eslint-plugin-unicorn";
+import { configs as litConfigs } from "eslint-plugin-lit";
 
 export default defineConfig([
   {
@@ -43,12 +44,52 @@ export default defineConfig([
           skipComments: true,
         },
       ],
+      "tseslint/consistent-type-definitions": ["error", "type"],
+      "tseslint/consistent-type-imports": [
+        "error",
+        {
+          prefer: "type-imports",
+          fixStyle: "inline-type-imports",
+        },
+      ],
+      "tseslint/array-type": ["error", { default: "array" }],
+      "tseslint/method-signature-style": ["error", "property"],
+      "tseslint/consistent-generic-constructors": ["error", "constructor"],
+      eqeqeq: ["error", "always"],
+      curly: ["error", "all"],
+      "object-shorthand": ["error", "always"],
+      "no-duplicate-imports": ["error", { allowSeparateTypeImports: true }],
+      "no-console": ["warn", { allow: ["error", "warn"] }],
+      "no-else-return": "error",
+      "default-case-last": "error",
+      "no-self-compare": "error",
+      "no-unreachable-loop": "error",
+      "no-param-reassign": "error",
+      "no-return-assign": "error",
+      "tseslint/no-shadow": "error",
+      "tseslint/no-non-null-assertion": "warn",
+      "prefer-template": "error",
+      "no-useless-return": "error",
+      "tseslint/consistent-indexed-object-style": ["error", "record"],
+      "tseslint/prefer-function-type": "error",
+      "max-depth": ["warn", 3],
+    },
+  },
+  {
+    ...litConfigs["flat/recommended"],
+    files: ["src/**/*.ts"],
+  },
+  {
+    files: ["**/*.d.ts"],
+    rules: {
+      "tseslint/consistent-type-definitions": "off",
     },
   },
   {
     files: ["**/*.test.ts"],
     rules: {
       "max-lines": "off",
+      "tseslint/no-non-null-assertion": "off",
     },
   },
 ]);

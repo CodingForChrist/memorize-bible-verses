@@ -109,9 +109,9 @@ export class AwanaVerseDropDownList extends LitElement {
     const groupedVerses = this.#groupVersesBySection(verseList);
     return html`
       ${Object.entries(groupedVerses).map(
-        ([unit, verseList]) =>
+        ([unit, unitVerses]) =>
           html`<optgroup label=${unit}>
-            ${verseList.map(
+            ${unitVerses.map(
               ({ verseReference }) => html`
                 <option
                   .value=${verseReference}

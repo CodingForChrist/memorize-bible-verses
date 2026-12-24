@@ -7,7 +7,7 @@ export function getAllBibleTranslations() {
 
 export function findBibleTranslationById(id: string) {
   const bibleTranslation = getAllBibleTranslations().find(
-    (bibleTranslation) => bibleTranslation.id === id,
+    (entry) => entry.id === id,
   );
   if (!bibleTranslation) {
     throw new Error("Failed to find the bible translation by id");
@@ -17,7 +17,7 @@ export function findBibleTranslationById(id: string) {
 
 export function findBibleTranslationByAbbreviation(abbreviation: string) {
   const bibleTranslation = getAllBibleTranslations().find(
-    (bibleTranslation) => bibleTranslation.abbreviation === abbreviation,
+    (entry) => entry.abbreviation === abbreviation,
   );
   if (!bibleTranslation) {
     throw new Error("Failed to find the bible translation by abbreviation");

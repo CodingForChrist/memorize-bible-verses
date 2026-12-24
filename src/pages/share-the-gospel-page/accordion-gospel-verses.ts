@@ -3,7 +3,8 @@ import { customElement, property, state, queryAll } from "lit/decorators.js";
 import { map } from "lit/directives/map.js";
 import { classMap } from "lit/directives/class-map.js";
 
-import { CollapsibleContent } from "../../components/collapsible-content";
+import "../../components/collapsible-content";
+import type { CollapsibleContent } from "../../components/collapsible-content";
 import { breakpointsREM, buttonStyles } from "../../components/shared-styles";
 import { getStateFromURL } from "../../services/router";
 
@@ -111,7 +112,7 @@ export class AccordionGospelVerses extends LitElement {
     const verseReference = getStateFromURL()?.verse;
     const allVerses = accordionVerses
       .flat()
-      .map(({ verseReference }) => verseReference);
+      .map((entry) => entry.verseReference);
 
     if (verseReference && allVerses.includes(verseReference)) {
       return verseReference;

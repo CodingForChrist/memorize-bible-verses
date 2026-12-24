@@ -51,7 +51,7 @@ export class BibleTranslationDropDownList extends LitElement {
 
   #sendEventForSelectedBibleTranslation() {
     const bibleTranslation = this.bibleTranslations.find(
-      (bibleTranslation) => bibleTranslation.id === this.bibleId,
+      (entry) => entry.id === this.bibleId,
     );
     if (!bibleTranslation) {
       throw new Error("Failed to find the bible translation by id");
