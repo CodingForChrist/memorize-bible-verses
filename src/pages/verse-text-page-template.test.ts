@@ -119,4 +119,29 @@ describe("<verse-text-page-template>", () => {
     await element.updateComplete;
     expect(observeSpy).toHaveBeenCalledTimes(2);
   });
+
+  test("restarts the forward button animation when highlightForwardButtonTrigger increments", async () => {
+    element.highlightForwardButton = true;
+    element.disableForwardButton = false;
+    document.body.append(element);
+    await element.updateComplete;
+
+    const forwardButton =
+      element.shadowRoot!.querySelector<HTMLButtonElement>("#button-forward")!;
+    const reflowSpy = vi.spyOn(forwardButton, "getBoundingClientRect");
+
+    element.highlightForwardButtonTrigger = 1;
+    await element.updateComplete;
+    expect(reflowSpy).toHaveBeenCalledTimes(1);
+    expect(forwardButton.style.animation).toBe("");
+
+    element.highlightForwardButtonTrigger = 2;
+    await element.updateComplete;
+    expect(reflowSpy).toHaveBeenCalledTimes(2);
+
+    element.disableForwardButton = true;
+    element.highlightForwardButtonTrigger = 3;
+    await element.updateComplete;
+    expect(reflowSpy).toHaveBeenCalledTimes(2);
+  });
 });
