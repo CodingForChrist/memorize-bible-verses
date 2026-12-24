@@ -9,7 +9,11 @@ import {
   getTotalMemorizedPoints,
   saveMemorizedVerse,
 } from "../../services/memorized-verses-points";
-import { calculateVerseScore } from "./score-recited-bible-verse";
+import {
+  compareVerses,
+  computeGrade,
+  type VerseComparisonResult,
+} from "./score-recited-bible-verse";
 
 import "./score-banner";
 import "../verse-text-page-template";
@@ -45,6 +49,7 @@ export class ScorePage extends BasePage(LitElement) {
   `;
 
   #lastEvaluatedKey?: string;
+  #comparison?: VerseComparisonResult;
 
   @property({ attribute: "bible-abbreviation", reflect: true })
   bibleAbbreviation?: string;
@@ -125,6 +130,7 @@ export class ScorePage extends BasePage(LitElement) {
             <td>
               <score-recited-bible-verse
                 type="grade"
+                .comparison=${this.#comparison}
                 original-bible-verse-text=${verseText}
                 recited-bible-verse-text=${recitedBibleVerse}
               ></score-recited-bible-verse>
@@ -135,6 +141,7 @@ export class ScorePage extends BasePage(LitElement) {
             <td>
               <score-recited-bible-verse
                 type="diff"
+                .comparison=${this.#comparison}
                 original-bible-verse-text=${verseText}
                 recited-bible-verse-text=${recitedBibleVerse}
               ></score-recited-bible-verse>
@@ -225,6 +232,7 @@ export class ScorePage extends BasePage(LitElement) {
       !recitedBibleVerse?.trim()
     ) {
       this.#lastEvaluatedKey = undefined;
+      this.#comparison = undefined;
       this.isPerfectScore = false;
       this.isNewlyMemorized = false;
       return;
@@ -237,10 +245,11 @@ export class ScorePage extends BasePage(LitElement) {
     this.#lastEvaluatedKey = evaluationKey;
 
     const verseText = `${verseReference} ${verseTextContent} ${verseReference}`;
-    const { letter } = calculateVerseScore({
+    this.#comparison = compareVerses({
       originalBibleVerseText: verseText,
       recitedBibleVerseText: recitedBibleVerse,
     });
+    const { letter } = computeGrade(this.#comparison);
     this.isPerfectScore = letter === "A+";
 
     if (!this.isPerfectScore) {

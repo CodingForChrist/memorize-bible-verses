@@ -35,22 +35,24 @@ describe("<app-footer>", () => {
     expect(modal.hasAttribute("open")).toBe(false);
   });
 
-  test("lazy-mounts console-logger only when the modal is open and Debug Logging is expanded", async () => {
+  test("lazy-mounts modal body and console-logger only when open and expanded", async () => {
     await element.updateComplete;
 
     const infoButton = element.shadowRoot!.querySelector(
       'button[aria-label="more information"]',
     ) as HTMLButtonElement;
     const modal = element.shadowRoot!.querySelector("modal-dialog")!;
-    const collapsible = element.shadowRoot!.querySelector(
-      "collapsible-content",
-    )!;
-    const toggleButton = collapsible.shadowRoot!.querySelector("button")!;
 
+    expect(element.shadowRoot!.querySelector("collapsible-content")).toBeNull();
     expect(element.shadowRoot!.querySelector("console-logger")).toBeNull();
 
     infoButton.click();
     await element.updateComplete;
+    const collapsible = element.shadowRoot!.querySelector(
+      "collapsible-content",
+    )!;
+    const toggleButton = collapsible.shadowRoot!.querySelector("button")!;
+    expect(collapsible).not.toBeNull();
     expect(element.shadowRoot!.querySelector("console-logger")).toBeNull();
 
     toggleButton.click();
@@ -67,6 +69,7 @@ describe("<app-footer>", () => {
 
     modal.dispatchEvent(new CustomEvent("close"));
     await element.updateComplete;
+    expect(element.shadowRoot!.querySelector("collapsible-content")).toBeNull();
     expect(element.shadowRoot!.querySelector("console-logger")).toBeNull();
 
     infoButton.click();

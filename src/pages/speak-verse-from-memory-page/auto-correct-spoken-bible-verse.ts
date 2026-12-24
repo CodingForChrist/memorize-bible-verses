@@ -1,4 +1,7 @@
-import { VerseReferenceSchema } from "../../schemas/verse-reference-schema";
+import {
+  VerseReferenceSchema,
+  type VerseReference,
+} from "../../schemas/verse-reference-schema";
 import { logger } from "../../services/logger";
 
 type AutoCorrectSpeechRecognitionInputOptions = {
@@ -7,15 +10,23 @@ type AutoCorrectSpeechRecognitionInputOptions = {
   verseText: string;
 };
 
+type ParsedReferenceOption = {
+  parsedReference?: VerseReference;
+};
+
 export function autoCorrectSpeechRecognitionInput({
   transcript,
   verseReference,
   verseText,
 }: AutoCorrectSpeechRecognitionInputOptions) {
+  const parsed = VerseReferenceSchema.safeParse(verseReference);
+  const parsedReference = parsed.success ? parsed.data : undefined;
+
   let improvedTranscript = replaceSpelledOutNumbersInBibleReference({
     transcript,
     verseReference,
     verseText,
+    parsedReference,
   });
 
   improvedTranscript = addMissingColonsToBibleReference({
@@ -28,16 +39,19 @@ export function autoCorrectSpeechRecognitionInput({
     transcript: improvedTranscript,
     verseReference,
     verseText,
+    parsedReference,
   });
 
-  logger.debug({
-    message: "autoCorrectSpeechRecognitionInput",
-    payload: {
-      verseReference,
-      originalTranscript: transcript,
-      improvedTranscript,
-    },
-  });
+  if (improvedTranscript !== transcript) {
+    logger.debug({
+      message: "autoCorrectSpeechRecognitionInput",
+      payload: {
+        verseReference,
+        originalTranscript: transcript,
+        improvedTranscript,
+      },
+    });
+  }
 
   return improvedTranscript;
 }
@@ -94,8 +108,12 @@ function addMissingColonsToBibleReference({
 
 function replaceSpelledOutNumbersInBibleReference({
   transcript,
-  verseReference,
-}: AutoCorrectSpeechRecognitionInputOptions) {
+  parsedReference,
+}: AutoCorrectSpeechRecognitionInputOptions & ParsedReferenceOption) {
+  if (!parsedReference) {
+    return transcript;
+  }
+
   // safari spells out numbers less than ten
   const spelledOutNumbersMap: Record<string, string> = {
     1: "one",
@@ -116,14 +134,8 @@ function replaceSpelledOutNumbersInBibleReference({
     3: ["3rd", "Third", "third"],
   };
 
-  const { success, data } = VerseReferenceSchema.safeParse(verseReference);
-
-  if (!success) {
-    return transcript;
-  }
-
   const { bookNumber, bookName, chapter, verseNumberStart, verseNumberEnd } =
-    data;
+    parsedReference;
 
   let improvedTranscript = transcript;
 
@@ -192,21 +204,16 @@ function replaceSpelledOutNumbersInBibleReference({
 function useDashForVerseRanges({
   transcript,
   verseReference,
-}: AutoCorrectSpeechRecognitionInputOptions) {
-  if (!verseReference.includes("-")) {
+  parsedReference,
+}: AutoCorrectSpeechRecognitionInputOptions & ParsedReferenceOption) {
+  if (!parsedReference || !verseReference.includes("-")) {
     return transcript;
   }
 
   const rangeDividers = [" to ", " through ", "2"];
   const singleVerseReference = verseReference.split("-", 1)[0];
 
-  const { success, data } = VerseReferenceSchema.safeParse(verseReference);
-
-  if (!success) {
-    return transcript;
-  }
-
-  const { verseNumberEnd } = data;
+  const { verseNumberEnd } = parsedReference;
 
   let improvedTranscript = transcript;
 
