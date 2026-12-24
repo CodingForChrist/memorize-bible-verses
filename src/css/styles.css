@@ -109,6 +109,7 @@ body.no-scroll {
   max-width: 48rem;
   min-width: 16rem;
   min-height: 100vh;
+  min-height: 100dvh;
 
   /* small breakpoint - 448 pixels */
   @media (width >= 28rem) {
