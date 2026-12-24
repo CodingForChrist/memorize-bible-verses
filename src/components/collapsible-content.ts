@@ -114,6 +114,11 @@ export class CollapsibleContent extends LitElement {
 
   #toggle() {
     this.expanded = !this.expanded;
+    this.dispatchEvent(
+      new CustomEvent<{ expanded: boolean }>("expanded-change", {
+        detail: { expanded: this.expanded },
+      }),
+    );
   }
 
   render() {

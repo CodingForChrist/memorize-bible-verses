@@ -1,5 +1,6 @@
 import { LitElement, css, html } from "lit";
 import { customElement, state } from "lit/decorators.js";
+import { when } from "lit/directives/when.js";
 
 import logoURL from "../images/logo.svg";
 import { hyperlinkStyles, buttonStyles } from "./shared-styles";
@@ -71,6 +72,9 @@ export class AppFooter extends LitElement {
   @state()
   isDialogOpen: boolean = false;
 
+  @state()
+  isDebugLoggingExpanded: boolean = false;
+
   version = import.meta.env.PACKAGE_VERSION;
 
   get #informationCircleIcon() {
@@ -99,6 +103,10 @@ export class AppFooter extends LitElement {
 
   #handleCloseDialog() {
     this.isDialogOpen = false;
+  }
+
+  #handleDebugLoggingToggle(event: CustomEvent<{ expanded: boolean }>) {
+    this.isDebugLoggingExpanded = event.detail.expanded;
   }
 
   render() {
@@ -134,8 +142,14 @@ export class AppFooter extends LitElement {
             >
           </p>
           <p>app version ${this.version}</p>
-          <collapsible-content heading="Debug Logging">
-            <console-logger></console-logger>
+          <collapsible-content
+            heading="Debug Logging"
+            @expanded-change=${this.#handleDebugLoggingToggle}
+          >
+            ${when(
+              this.isDialogOpen && this.isDebugLoggingExpanded,
+              () => html`<console-logger></console-logger>`,
+            )}
           </collapsible-content>
         </div>
       </modal-dialog>

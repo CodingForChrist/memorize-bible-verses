@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import "./collapsible-content";
 import type { CollapsibleContent } from "./collapsible-content";
 
@@ -36,5 +36,29 @@ describe("<collapsible-content>", () => {
     expect(button.getAttribute("aria-expanded")).toBe("true");
     expect(content.hasAttribute("hidden")).toBe(false);
     expect(expandedIcon.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  test("dispatches expanded-change with the updated expanded state", async () => {
+    await element.updateComplete;
+
+    const handler = vi.fn();
+    element.addEventListener("expanded-change", handler);
+
+    const button = element.shadowRoot!.querySelector("button")!;
+    button.click();
+    await element.updateComplete;
+
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(
+      (handler.mock.calls[0][0] as CustomEvent<{ expanded: boolean }>).detail,
+    ).toEqual({ expanded: true });
+
+    button.click();
+    await element.updateComplete;
+
+    expect(handler).toHaveBeenCalledTimes(2);
+    expect(
+      (handler.mock.calls[1][0] as CustomEvent<{ expanded: boolean }>).detail,
+    ).toEqual({ expanded: false });
   });
 });
