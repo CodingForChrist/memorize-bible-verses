@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.49.1](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.49.0...v1.49.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* add safe-area inset and dvh height for iOS sticky footer ([#529](https://github.com/CodingForChrist/memorize-bible-verses/issues/529)) ([f18908b](https://github.com/CodingForChrist/memorize-bible-verses/commit/f18908b1fc9905f4cc3dd664a5070a2a73a4daab))
+
 ## [1.49.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.48.0...v1.49.0) (2026-12-24)
 
 
