@@ -1,4 +1,4 @@
-import { LitElement, css, html } from "lit";
+import { LitElement, css, html, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { ref, createRef, type Ref } from "lit/directives/ref.js";
 import { classMap } from "lit/directives/class-map.js";
@@ -115,6 +115,7 @@ export class VerseTextPageTemplate extends LitElement {
   ];
 
   #navigationStickyElementReference: Ref<HTMLDivElement> = createRef();
+  #forwardButtonReference: Ref<HTMLButtonElement> = createRef();
   #observer?: IntersectionObserver;
 
   @property({
@@ -130,6 +131,9 @@ export class VerseTextPageTemplate extends LitElement {
     reflect: true,
   })
   highlightForwardButton: boolean = false;
+
+  @property({ type: Number, attribute: false })
+  highlightForwardButtonTrigger: number = 0;
 
   @property({
     type: Boolean,
@@ -178,6 +182,18 @@ export class VerseTextPageTemplate extends LitElement {
     this.dispatchEvent(new Event("page-navigation-forward-button-click"));
   }
 
+  #restartForwardButtonAnimation() {
+    const button = this.#forwardButtonReference.value;
+    if (!button) {
+      return;
+    }
+
+    button.style.animation = "none";
+    // Force reflow so the CSS keyframe animation restarts cleanly
+    button.getBoundingClientRect();
+    button.style.animation = "";
+  }
+
   render() {
     return html`
       <header>
@@ -217,6 +233,7 @@ export class VerseTextPageTemplate extends LitElement {
             </slot>
           </button>
           <button
+            ${ref(this.#forwardButtonReference)}
             id="button-forward"
             type="button"
             ?disabled=${this.disableForwardButton}
@@ -246,6 +263,16 @@ export class VerseTextPageTemplate extends LitElement {
 
   firstUpdated() {
     this.#setupIntersectionObserver();
+  }
+
+  updated(changedProperties: PropertyValues<this>) {
+    if (
+      changedProperties.has("highlightForwardButtonTrigger") &&
+      this.highlightForwardButton &&
+      !this.disableForwardButton
+    ) {
+      this.#restartForwardButtonAnimation();
+    }
   }
 
   disconnectedCallback() {

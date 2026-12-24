@@ -68,6 +68,9 @@ export class SpeakVerseFromMemoryPage extends BasePage(LitElement) {
   @state()
   isForwardButtonHighlighted: boolean = false;
 
+  @state()
+  forwardButtonHighlightTrigger: number = 0;
+
   pageTitle = "Speak";
 
   #handleBackButtonClick() {
@@ -92,23 +95,28 @@ export class SpeakVerseFromMemoryPage extends BasePage(LitElement) {
 
     this.speechRecognitionState = speechRecognitionState;
 
+    if (speechRecognitionState === RESOLVED) {
+      this.hasTranscript = true;
+      this.isForwardButtonHighlighted = true;
+      this.forwardButtonHighlightTrigger += 1;
+      return;
+    }
+
+    this.isForwardButtonHighlighted = false;
+
     if (RECORDING_IN_PROGRESS_STATES.has(speechRecognitionState)) {
       this.hasTranscript = false;
-      this.isForwardButtonHighlighted = false;
-      return;
     }
-
-    if (speechRecognitionState !== RESOLVED) {
-      return;
-    }
-
-    this.hasTranscript = true;
-    this.isForwardButtonHighlighted = true;
   }
 
   #handleTranscriptInput(event: CustomEventInit<{ hasTranscript: boolean }>) {
-    if (typeof event.detail?.hasTranscript === "boolean") {
-      this.hasTranscript = event.detail.hasTranscript;
+    if (typeof event.detail?.hasTranscript !== "boolean") {
+      return;
+    }
+
+    this.hasTranscript = event.detail.hasTranscript;
+    if (!this.hasTranscript) {
+      this.isForwardButtonHighlighted = false;
     }
   }
 
@@ -116,12 +124,16 @@ export class SpeakVerseFromMemoryPage extends BasePage(LitElement) {
     event: CustomEventInit<{ recitedBibleVerse: string }>,
   ) {
     this.hasTranscript = Boolean(event.detail?.recitedBibleVerse?.trim());
+    if (!this.hasTranscript) {
+      this.isForwardButtonHighlighted = false;
+    }
   }
 
   render() {
     return html`
       <verse-text-page-template
         ?highlight-forward-button=${this.isForwardButtonHighlighted}
+        .highlightForwardButtonTrigger=${this.forwardButtonHighlightTrigger}
         ?disable-forward-button=${!this.hasTranscript}
         ?should-hide-page-navigation=${
           this.speechRecognitionState === LISTENING ||
@@ -176,8 +188,14 @@ export class SpeakVerseFromMemoryPage extends BasePage(LitElement) {
       this.pageTitle = `Speak ${this.verseReference ?? ""}`;
     }
 
-    if (changedProperties.has("recitedBibleVerse")) {
-      this.hasTranscript = Boolean(this.recitedBibleVerse?.trim());
+    if (!changedProperties.has("recitedBibleVerse")) {
+      return;
+    }
+
+    const hasRecitedVerse = Boolean(this.recitedBibleVerse?.trim());
+    this.hasTranscript = hasRecitedVerse;
+    if (!hasRecitedVerse) {
+      this.isForwardButtonHighlighted = false;
     }
   }
 }
