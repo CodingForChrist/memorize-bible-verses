@@ -130,6 +130,15 @@ export class SpeechRecognitionTranscriptBuffer {
 
     return outcome;
   }
+
+  resolveNonEmpty(state: SpeechRecognitionState) {
+    const outcome = this.resolveFinal(state);
+    if (!outcome.ok || outcome.transcript.trim().length === 0) {
+      return;
+    }
+
+    return outcome.transcript;
+  }
 }
 
 export function resolveFinalTranscript({

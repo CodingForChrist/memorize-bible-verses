@@ -1,5 +1,11 @@
 import { describe, expect, test, beforeEach, afterEach, vi } from "vitest";
-import { SpeechRecognition as SpeechRecognitionMock } from "corti";
+import {
+  SpeechRecognition as SpeechRecognitionMock,
+  SpeechRecognitionAlternative,
+  SpeechRecognitionEvent,
+  SpeechRecognitionResult,
+  SpeechRecognitionResultList,
+} from "corti";
 
 import { SpeechRecognitionService } from "./speech-recognition-service";
 import { SPEECH_RECOGNITION_STATE } from "./speech-recognition-types";
@@ -800,6 +806,168 @@ describe("SpeechRecognitionService", () => {
       expect(startSpy).toHaveBeenCalledTimes(5);
       expect(service.state).toBe(REJECTED);
       await service.destroy();
+    });
+  });
+
+  describe("preserving captured transcript on no-speech or natural end", () => {
+    test("should resolve with captured transcript when recognition ends naturally after speech", async () => {
+      const listenPromise = speechRecognitionService.listen();
+      const recognitionInstance = TrackedSpeechRecognitionMock.latestInstance!;
+
+      recognitionInstance.say(
+        "Romans 3:23 for all have sinned and fall short of the glory of God Romans 3:23",
+      );
+      expect(speechRecognitionService.state).toBe(LISTENING);
+
+      recognitionInstance.dispatchEvent(new Event("end"));
+
+      await expect(listenPromise).resolves.toBe(
+        "Romans 3:23 for all have sinned and fall short of the glory of God Romans 3:23",
+      );
+      expect(speechRecognitionService.state).toBe(RESOLVED);
+      expect(speechRecognitionService.hasActiveSession).toBe(false);
+    });
+
+    test("should resolve with captured transcript when a no-speech error fires after speech", async () => {
+      const listenPromise = speechRecognitionService.listen();
+      const recognitionInstance = TrackedSpeechRecognitionMock.latestInstance!;
+
+      recognitionInstance.say("John 3:16 For God so loved the world");
+      expect(speechRecognitionService.state).toBe(LISTENING);
+
+      const errorEvent = new Event("error") as SpeechRecognitionErrorEvent;
+      Object.defineProperties(errorEvent, {
+        error: { value: "no-speech" },
+        message: { value: "" },
+      });
+      recognitionInstance.dispatchEvent(errorEvent);
+      recognitionInstance.dispatchEvent(new Event("end"));
+
+      await expect(listenPromise).resolves.toBe(
+        "John 3:16 For God so loved the world",
+      );
+      expect(speechRecognitionService.state).toBe(RESOLVED);
+      expect(speechRecognitionService.hasActiveSession).toBe(false);
+    });
+
+    test("should defer resolving captured transcript when no-speech error fires during STOPPING", async () => {
+      vi.spyOn(SpeechRecognitionMock.prototype, "stop").mockImplementation(
+        () => {},
+      );
+
+      const listenPromise = speechRecognitionService.listen();
+      const recognitionInstance = TrackedSpeechRecognitionMock.latestInstance!;
+      recognitionInstance.say("John 3:16 For God so loved the world");
+
+      const stopPromise = speechRecognitionService.stop();
+      expect(speechRecognitionService.state).toBe(STOPPING);
+
+      const errorEvent = new Event("error") as SpeechRecognitionErrorEvent;
+      Object.defineProperties(errorEvent, {
+        error: { value: "no-speech" },
+        message: { value: "" },
+      });
+      recognitionInstance.dispatchEvent(errorEvent);
+
+      expect(speechRecognitionService.state).toBe(STOPPING);
+
+      await vi.runAllTimersAsync();
+      await stopPromise;
+
+      await expect(listenPromise).resolves.toBe(
+        "John 3:16 For God so loved the world",
+      );
+      expect(speechRecognitionService.state).toBe(RESOLVED);
+    });
+
+    test("should still reject with no-speech when ending naturally before any speech", async () => {
+      const listenPromise = speechRecognitionService.listen();
+      const recognitionInstance = TrackedSpeechRecognitionMock.latestInstance!;
+
+      expect(speechRecognitionService.state).toBe(
+        WAITING_FOR_FIRST_SPEECH_INPUT,
+      );
+      recognitionInstance.dispatchEvent(new Event("end"));
+
+      await expect(listenPromise).rejects.toMatchObject({
+        code: "no-speech",
+        message: "Failed to get final transcript",
+      });
+      expect(speechRecognitionService.state).toBe(REJECTED);
+    });
+
+    test("should still reject with no-speech error before any speech is captured", async () => {
+      const listenPromise = speechRecognitionService.listen();
+      const recognitionInstance = TrackedSpeechRecognitionMock.latestInstance!;
+
+      const errorEvent = new Event("error") as SpeechRecognitionErrorEvent;
+      Object.defineProperties(errorEvent, {
+        error: { value: "no-speech" },
+        message: { value: "" },
+      });
+      recognitionInstance.dispatchEvent(errorEvent);
+
+      await expect(listenPromise).rejects.toMatchObject({
+        code: "no-speech",
+      });
+      expect(speechRecognitionService.state).toBe(REJECTED);
+    });
+
+    test("should resolve with captured transcript when stop() teardown times out before end fires", async () => {
+      vi.spyOn(SpeechRecognitionMock.prototype, "stop").mockImplementation(
+        () => {},
+      );
+
+      const listenPromise = speechRecognitionService.listen();
+      const recognitionInstance = TrackedSpeechRecognitionMock.latestInstance!;
+      recognitionInstance.say("Romans 3:23 for all have sinned");
+      expect(speechRecognitionService.state).toBe(LISTENING);
+
+      const stopPromise = speechRecognitionService.stop();
+      expect(speechRecognitionService.state).toBe(STOPPING);
+
+      await vi.runAllTimersAsync();
+      await stopPromise;
+
+      await expect(listenPromise).resolves.toBe(
+        "Romans 3:23 for all have sinned",
+      );
+      expect(speechRecognitionService.state).toBe(RESOLVED);
+      expect(speechRecognitionService.hasActiveSession).toBe(false);
+    });
+
+    test("should transition to LISTENING and resolve on stop() when result arrives before start", async () => {
+      vi.spyOn(SpeechRecognitionMock.prototype, "start").mockImplementation(
+        () => {},
+      );
+
+      const listenPromise = speechRecognitionService.listen();
+      const recognitionInstance = TrackedSpeechRecognitionMock.latestInstance!;
+      expect(speechRecognitionService.state).toBe(
+        WAITING_FOR_MICROPHONE_ACCESS,
+      );
+
+      const alternative = new SpeechRecognitionAlternative(
+        "John 3:16 For God so loved the world",
+        0.99,
+      );
+      const resultEvent = new SpeechRecognitionEvent("result", {
+        results: new SpeechRecognitionResultList([
+          new SpeechRecognitionResult([alternative]),
+        ]),
+      });
+      recognitionInstance.dispatchEvent(resultEvent);
+      recognitionInstance.dispatchEvent(new Event("start"));
+      expect(speechRecognitionService.state).toBe(LISTENING);
+
+      const stopPromise = speechRecognitionService.stop();
+      await vi.runAllTimersAsync();
+      await stopPromise;
+
+      await expect(listenPromise).resolves.toBe(
+        "John 3:16 For God so loved the world",
+      );
+      expect(speechRecognitionService.state).toBe(RESOLVED);
     });
   });
 });
