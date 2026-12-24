@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
+  clearMemorizedVersesFromLocalStorage,
   getAwanaBookFromLocalStorage,
   getBibleTranslationFromLocalStorage,
+  getMemorizedVersesFromLocalStorage,
   setAwanaBookInLocalStorage,
   setBibleTranslationInLocalStorage,
+  setMemorizedVersesInLocalStorage,
 } from "./local-storage";
 
 describe("local-storage", () => {
@@ -40,9 +43,9 @@ describe("local-storage", () => {
     expect(getAwanaBookFromLocalStorage()).toBeUndefined();
   });
 
-  test("returns undefined when stored object is missing required fields", () => {
+  test("returns undefined when stored object fails schema validation", () => {
     localStorage.setItem("bibleTranslation", JSON.stringify({ id: "bible-1" }));
-    localStorage.setItem("awanaBook", JSON.stringify({}));
+    localStorage.setItem("awanaBook", JSON.stringify({ awanaBookId: "" }));
 
     expect(getBibleTranslationFromLocalStorage()).toBeUndefined();
     expect(getAwanaBookFromLocalStorage()).toBeUndefined();
@@ -74,5 +77,34 @@ describe("local-storage", () => {
     } finally {
       setItemSpy.mockRestore();
     }
+  });
+
+  test("filters invalid memorized verse entries and clears storage", () => {
+    expect(getMemorizedVersesFromLocalStorage()).toEqual([]);
+
+    localStorage.setItem(
+      "memorizedVerses",
+      '[null,{"reference":"   ","bibleAbbreviation":"NKJV","memorizedAt":"2026-01-01"},{"reference":"Psalm 23:1-6","bibleAbbreviation":"NKJV","memorizedAt":"2026-01-01T00:00:00.000Z"}]',
+    );
+
+    expect(getMemorizedVersesFromLocalStorage()).toEqual([
+      {
+        reference: "Psalm 23:1-6",
+        bibleAbbreviation: "NKJV",
+        memorizedAt: "2026-01-01T00:00:00.000Z",
+      },
+    ]);
+
+    setMemorizedVersesInLocalStorage([
+      {
+        reference: "John 3:16",
+        bibleAbbreviation: "BSB",
+        memorizedAt: "2026-01-02T00:00:00.000Z",
+      },
+    ]);
+    expect(getMemorizedVersesFromLocalStorage()).toHaveLength(1);
+
+    clearMemorizedVersesFromLocalStorage();
+    expect(getMemorizedVersesFromLocalStorage()).toEqual([]);
   });
 });

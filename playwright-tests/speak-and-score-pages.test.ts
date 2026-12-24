@@ -72,6 +72,51 @@ test("scores an exact typed recitation as A+ (100%)", async ({ page }) => {
   await expect(reportRows.nth(3)).toContainText("John 3:16");
   await expect(reportRows.nth(4)).toContainText(verseText);
   await expect(reportRows.nth(5)).toContainText(fullExpectedRecitation);
+
+  const banner = page.locator("score-page alert-message[type='success']");
+  await expect(banner).toContainText("+1 point! You memorized John 3:16!");
+  await expect(banner).toContainText("Total score: 1 point");
+
+  await page.getByRole("button", { name: "New Verse" }).click();
+  await expect(page).toHaveTitle("Search Options - Memorize Bible Verses");
+  await expect(page.locator("memorized-verses-progress")).toContainText(
+    "1 point",
+  );
+
+  await page.getByRole("button", { name: "Memorized Verses (1)" }).click();
+  await expect(page.locator("memorized-verses-progress")).toContainText(
+    "John 3:16",
+  );
+  await expect(page.locator("memorized-verses-progress")).toContainText("NKJV");
+
+  await page.getByRole("button", { name: "Reset points" }).click();
+  await page.getByRole("button", { name: "Yes, reset" }).click();
+  await expect(page.locator("memorized-verses-progress")).toContainText(
+    "0 points",
+  );
+});
+
+test("does not award duplicate points for the same verse", async ({ page }) => {
+  await navigateToSpeakWithJohn316(page);
+  await page
+    .getByLabel("Your recited text for John 3:16")
+    .fill(fullExpectedRecitation);
+  await page.getByRole("button", { name: "Step 3 >" }).click();
+
+  await expect(
+    page.locator("score-page alert-message[type='success']"),
+  ).toContainText("+1 point! You memorized John 3:16!");
+
+  await page.getByRole("button", { name: "< Back" }).click();
+  await page
+    .getByLabel("Your recited text for John 3:16")
+    .fill(fullExpectedRecitation);
+  await page.getByRole("button", { name: "Step 3 >" }).click();
+
+  const banner = page.locator("score-page alert-message[type='success']");
+  await expect(banner).toContainText("Perfect score on John 3:16!");
+  await expect(banner).toContainText("You already earned a point");
+  await expect(banner).toContainText("Total score: 1 point");
 });
 
 test("shows diff highlights for mistakes and preserves navigation state", async ({
@@ -95,12 +140,30 @@ test("shows diff highlights for mistakes and preserves navigation state", async 
   await expect(
     page.locator('score-recited-bible-verse[type="grade"]'),
   ).not.toContainText("A+ (100%)");
+  await expect(
+    page.locator("score-page alert-message[type='info']"),
+  ).toContainText("Nice try! You did not earn a point this time.");
+  await expect(page.locator("score-banner .tips")).toHaveCount(0);
 
   await page.getByRole("button", { name: "< Back" }).click();
   await expect(page).toHaveTitle("Speak John 3:16 - Memorize Bible Verses");
-  await expect(transcriptTextarea).toHaveValue(recitedWithMistakes);
-  await expect(page.getByRole("button", { name: "Step 3 >" })).toBeEnabled();
+  await expect(transcriptTextarea).toHaveValue("");
+  await expect(page.getByRole("button", { name: "Step 3 >" })).toBeDisabled();
 
+  await transcriptTextarea.fill(verseText);
+  await page.getByRole("button", { name: "Step 3 >" }).click();
+  await expect(
+    page.locator("score-page alert-message[type='info']"),
+  ).toContainText(
+    "Tip: Include the verse reference (John 3:16) at both the beginning and end of your recitation.",
+  );
+
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page).toHaveTitle("Speak John 3:16 - Memorize Bible Verses");
+  await expect(transcriptTextarea).toHaveValue("");
+  await expect(page.getByRole("button", { name: "Step 3 >" })).toBeDisabled();
+
+  await transcriptTextarea.fill(recitedWithMistakes);
   await page.getByRole("button", { name: "Step 3 >" }).click();
   await page.getByRole("button", { name: "New Verse" }).click();
   await expect(page).toHaveTitle("Search Options - Memorize Bible Verses");
