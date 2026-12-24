@@ -84,6 +84,10 @@ export class SpeechRecognitionDiagnostics {
     this.#events.push(
       value === undefined ? { eventName } : { eventName, value },
     );
+    logger.debug({
+      message: `Speech recognition event: ${eventName}`,
+      ...(value !== undefined && { payload: { value } }),
+    });
   }
 
   recordResult(results: SpeechRecognitionResultList) {
