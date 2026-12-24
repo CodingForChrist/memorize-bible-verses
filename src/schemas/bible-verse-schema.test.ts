@@ -124,4 +124,29 @@ describe("BibleVerseSchema", () => {
       BibleVerseSchema.parse(mockBibleVerseJohnChapter3Verse16);
     }).toThrowError(ZodError);
   });
+
+  test("should accept optbreak tags in section headings", () => {
+    const cevPassage = {
+      id: "ROM.3.1-ROM.3.31",
+      bibleId: "555fef9a6cb31151-01",
+      chapterIds: ["ROM.3"],
+      reference: "Romans 3:1-31",
+      verseCount: 31,
+      content: [
+        {
+          name: "para",
+          type: "tag",
+          attrs: { style: "s1" },
+          items: [
+            { text: "God's Way ", type: "text" },
+            { name: "optbreak", type: "tag", attrs: {}, items: [] },
+            { text: " of Accepting People", type: "text" },
+          ],
+        },
+      ],
+    };
+
+    const parsed = BibleVerseSchema.parse(cevPassage);
+    expect(parsed.content[0].items?.[1].name).toBe("optbreak");
+  });
 });

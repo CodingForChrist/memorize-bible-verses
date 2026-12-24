@@ -972,4 +972,31 @@ describe("<bible-verse-blockquote>", () => {
       });
     });
   });
+
+  describe("CEV", () => {
+    const { id: bibleId } = findBibleTranslationByAbbreviation("CEV");
+
+    test("should render optbreak as wbr inside section headings", async () => {
+      const content: BibleVerseBlockquote["content"] = [
+        {
+          name: "para",
+          type: "tag",
+          attrs: { style: "s1" },
+          items: [
+            { text: "God's Way ", type: "text" },
+            { name: "optbreak", type: "tag", attrs: {}, items: [] },
+            { text: " of Accepting People", type: "text" },
+          ],
+        },
+      ];
+
+      await renderAndAssertVerse({
+        bibleId,
+        content,
+        expectedHtml:
+          '<p class="s1"><span>God\'s Way </span><wbr><span> of Accepting People</span></p>',
+        expectedText: "God's Way of Accepting People",
+      });
+    });
+  });
 });

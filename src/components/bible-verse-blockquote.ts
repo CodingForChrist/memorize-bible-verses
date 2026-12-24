@@ -129,6 +129,10 @@ export class BibleVerseBlockquote extends LitElement {
     attrs,
     items,
   }: BibleVerseContentItem): TemplateResult {
+    if (type === "tag" && name === "optbreak") {
+      return html`<wbr />`;
+    }
+
     if (type !== "tag" || !items || !attrs) {
       throw new Error('unexpected data for item type "tag"');
     }
