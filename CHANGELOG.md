@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.49.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.48.0...v1.49.0) (2026-12-24)
+
+
+### Features
+
+* log all speech recognition events and improve logger performance ([#524](https://github.com/CodingForChrist/memorize-bible-verses/issues/524)) ([bfbdc50](https://github.com/CodingForChrist/memorize-bible-verses/commit/bfbdc504dbf172297a4f117415c12814050238b0))
+* use kid-friendly score alerts based on percentage ([#527](https://github.com/CodingForChrist/memorize-bible-verses/issues/527)) ([d2fb87f](https://github.com/CodingForChrist/memorize-bible-verses/commit/d2fb87f2e94e2838b55d79df7763f0df3c4f0ce8))
+
+
+### Bug Fixes
+
+* highlight step 3 button after listen() finishes ([#525](https://github.com/CodingForChrist/memorize-bible-verses/issues/525)) ([e5c9aef](https://github.com/CodingForChrist/memorize-bible-verses/commit/e5c9aef7abac789543a43097a2a8674ad828d0a3))
+* preserve captured transcript on no-speech or teardown timeout ([#522](https://github.com/CodingForChrist/memorize-bible-verses/issues/522)) ([49b084c](https://github.com/CodingForChrist/memorize-bible-verses/commit/49b084c593e737fb64a1958c9ecf920af758237b))
+
+
+### Performance Improvements
+
+* avoid redundant renders, logging, and diff calculation ([#526](https://github.com/CodingForChrist/memorize-bible-verses/issues/526)) ([5e5267b](https://github.com/CodingForChrist/memorize-bible-verses/commit/5e5267bf73e7bef77a344c498ac6829d5c516d81))
+
 ## [1.48.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.47.0...v1.48.0) (2026-12-24)
 
 
