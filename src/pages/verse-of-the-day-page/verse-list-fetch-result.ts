@@ -1,6 +1,6 @@
 import { LitElement, css, html } from "lit";
 import { customElement, property } from "lit/decorators.js";
-import { Task } from "@lit/task";
+import { Task, TaskStatus } from "@lit/task";
 
 import { fetchVerseOfTheDayVerseListWithCache } from "../../services/api";
 import { parseDate, getMonthName } from "./date-time-utility";
@@ -47,6 +47,10 @@ export class VerseListFetchResult extends LitElement {
       }
       button.secondary {
         --secondary-box-shadow-color-rgb: var(--color-primary-bright-pink-rgb);
+      }
+      .retry-button {
+        display: block;
+        margin-top: 0.75rem;
       }
     `,
   ];
@@ -110,7 +114,8 @@ export class VerseListFetchResult extends LitElement {
 
   render() {
     return this.#verseListTask.render({
-      pending: () => html`<loading-spinner></loading-spinner>`,
+      pending: () =>
+        html`<loading-spinner label="Loading verse list…"></loading-spinner>`,
       complete: (verseListData) => {
         if (!verseListData) {
           return;
@@ -142,9 +147,24 @@ export class VerseListFetchResult extends LitElement {
         return html`
           <alert-message type="danger">
             Failed to load verse list. <br />${errorMessage}
+            <button
+              type="button"
+              class="secondary retry-button"
+              @click=${() => this.#verseListTask.run()}
+            >
+              Try again
+            </button>
           </alert-message>
         `;
       },
     });
+  }
+
+  updated() {
+    if (this.#verseListTask.status === TaskStatus.PENDING) {
+      this.setAttribute("aria-busy", "true");
+      return;
+    }
+    this.removeAttribute("aria-busy");
   }
 }

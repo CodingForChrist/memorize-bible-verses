@@ -119,8 +119,16 @@ describe("<verse-list-fetch-result>", () => {
     });
   });
 
-  test("renders danger alert on fetch error", async () => {
-    mockedFetchVerseList.mockRejectedValue(new Error("Network failure"));
+  test("renders danger alert with retry button on fetch error", async () => {
+    mockedFetchVerseList
+      .mockRejectedValueOnce(new Error("Network failure"))
+      .mockResolvedValueOnce([
+        {
+          date: "2026-01-01",
+          formattedDate: "Thu, Jan 01, 2026",
+          verse: "Genesis 1:1",
+        },
+      ]);
     document.body.append(element);
 
     await vi.waitFor(async () => {
@@ -128,6 +136,16 @@ describe("<verse-list-fetch-result>", () => {
       const alert = element.shadowRoot!.querySelector("alert-message");
       expect(alert?.getAttribute("type")).toBe("danger");
       expect(alert?.textContent).toContain("Network failure");
+    });
+
+    const retryButton = element.shadowRoot!.querySelector(
+      ".retry-button",
+    ) as HTMLButtonElement;
+    retryButton.click();
+
+    await vi.waitFor(() => {
+      expect(mockedFetchVerseList).toHaveBeenCalledTimes(2);
+      expect(element.shadowRoot!.textContent).toContain("Genesis 1:1");
     });
   });
 });

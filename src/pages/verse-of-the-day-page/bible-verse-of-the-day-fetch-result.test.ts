@@ -56,6 +56,28 @@ describe("<bible-verse-of-the-day-fetch-result>", () => {
     element.remove();
   });
 
+  test("shows loading spinner with verse of the day label while fetching and sets aria-busy", async () => {
+    const pending = createDeferred<BibleVerse>();
+    mockedFetchVerseOfTheDay.mockReturnValueOnce(pending.promise);
+
+    element.bibleId = "bba9f40183526463-01"; // BSB
+    element.date = "2026-01-01";
+    await element.updateComplete;
+
+    await vi.waitFor(() => {
+      const spinner = element.shadowRoot!.querySelector("loading-spinner");
+      expect(spinner?.getAttribute("label")).toBe(
+        "Loading the verse of the day…",
+      );
+      expect(element.getAttribute("aria-busy")).toBe("true");
+    });
+
+    pending.resolve(createVerse("Genesis 1:1"));
+    await vi.waitFor(() => {
+      expect(element.hasAttribute("aria-busy")).toBe(false);
+    });
+  });
+
   test("ignores stale response and renders latest verse heading and blockquote", async () => {
     const first = createDeferred<BibleVerse>();
     const second = createDeferred<BibleVerse>();
@@ -99,8 +121,10 @@ describe("<bible-verse-of-the-day-fetch-result>", () => {
     });
   });
 
-  test("renders structured danger alert on fetch error", async () => {
-    mockedFetchVerseOfTheDay.mockRejectedValue(new Error("Service down"));
+  test("renders structured danger alert with retry button on fetch error", async () => {
+    mockedFetchVerseOfTheDay
+      .mockRejectedValueOnce(new Error("Service down"))
+      .mockResolvedValueOnce(createVerse("Genesis 1:1"));
 
     element.bibleId = "bible-1";
     element.date = "2026-01-01";
@@ -114,6 +138,18 @@ describe("<bible-verse-of-the-day-fetch-result>", () => {
         "Failed to load verse of the day",
       );
       expect(alert?.textContent).toContain("Service down");
+    });
+
+    const retryButton = element.shadowRoot!.querySelector(
+      ".retry-button",
+    ) as HTMLButtonElement;
+    retryButton.click();
+
+    await vi.waitFor(() => {
+      expect(mockedFetchVerseOfTheDay).toHaveBeenCalledTimes(2);
+      expect(
+        element.shadowRoot!.querySelector("bible-verse-blockquote"),
+      ).not.toBeNull();
     });
   });
 });
