@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.50.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.49.1...v1.50.0) (2026-12-26)
+
+
+### Features
+
+* add loading labels, retry buttons, and smoother verse loading ([#533](https://github.com/CodingForChrist/memorize-bible-verses/issues/533)) ([a075955](https://github.com/CodingForChrist/memorize-bible-verses/commit/a075955728758a54e926beaad6d77f20f41d56ee))
+* improve gospel accordion behavior, animation, and verse scrolling ([#531](https://github.com/CodingForChrist/memorize-bible-verses/issues/531)) ([9916134](https://github.com/CodingForChrist/memorize-bible-verses/commit/9916134484d0a2b1fcad6daf18d4d92c41a5d1cb))
+
 ## [1.49.1](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.49.0...v1.49.1) (2026-12-24)
 
 
