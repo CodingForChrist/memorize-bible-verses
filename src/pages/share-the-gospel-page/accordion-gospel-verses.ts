@@ -1,5 +1,5 @@
 import { LitElement, css, html } from "lit";
-import { customElement, property, state, queryAll } from "lit/decorators.js";
+import { customElement, property, state } from "lit/decorators.js";
 import { map } from "lit/directives/map.js";
 import { classMap } from "lit/directives/class-map.js";
 
@@ -8,33 +8,50 @@ import type { CollapsibleContent } from "../../components/collapsible-content";
 import { breakpointsREM, buttonStyles } from "../../components/shared-styles";
 import { getStateFromURL } from "../../services/router";
 
-const accordionVerses = [
-  [
-    { verseReference: "Romans 3:23" },
-    { verseReference: "Romans 6:23" },
-    {
-      verseReference: "Ecclesiastes 7:20",
-      verseLabel: "Eccles. 7:20",
-    },
-    { verseReference: "Isaiah 53:6" },
-  ],
-  [
-    { verseReference: "Romans 5:8" },
-    {
-      verseReference: "2 Corinthians 5:21",
-      verseLabel: "2 Cor. 5:21",
-    },
-    { verseReference: "1 Peter 3:18" },
-    { verseReference: "Romans 5:19" },
-  ],
-  [
-    {
-      verseReference: "Ephesians 2:8-9",
-    },
-    { verseReference: "John 3:16-17" },
-    { verseReference: "John 14:6" },
-    { verseReference: "Romans 10:9" },
-  ],
+type VerseOption = {
+  verseReference: string;
+  verseLabel?: string;
+};
+
+type AccordionSection = {
+  heading: string;
+  verses: VerseOption[];
+};
+
+const accordionSections: AccordionSection[] = [
+  {
+    heading: "All have sinned",
+    verses: [
+      { verseReference: "Romans 3:23" },
+      { verseReference: "Romans 6:23" },
+      {
+        verseReference: "Ecclesiastes 7:20",
+        verseLabel: "Eccles. 7:20",
+      },
+      { verseReference: "Isaiah 53:6" },
+    ],
+  },
+  {
+    heading: "Jesus paid for our sins",
+    verses: [
+      { verseReference: "Romans 5:8" },
+      {
+        verseReference: "2 Corinthians 5:21",
+        verseLabel: "2 Cor. 5:21",
+      },
+      { verseReference: "1 Peter 3:18" },
+      { verseReference: "Romans 5:19" },
+    ],
+  },
+  {
+    heading: "Believe in Jesus and be saved",
+    verses: [
+      { verseReference: "Ephesians 2:8-9" },
+      { verseReference: "John 3:16-17" },
+      { verseReference: "John 14:6" },
+      { verseReference: "Romans 10:9" },
+    ],
+  },
 ];
 
 @customElement("accordion-gospel-verses")
@@ -47,7 +64,6 @@ export class AccordionGospelVerses extends LitElement {
       }
       button.secondary {
         --secondary-box-shadow-color-rgb: var(--color-primary-bright-pink-rgb);
-        text-wrap: balance;
       }
       .verse-container {
         display: grid;
@@ -103,53 +119,68 @@ export class AccordionGospelVerses extends LitElement {
 
   @state()
   selectedVerseReference =
-    this.#verseReferenceFromQueryString ?? accordionVerses[0][0].verseReference;
+    this.#verseReferenceFromQueryString ??
+    accordionSections[0].verses[0].verseReference;
 
-  @queryAll("collapsible-content")
-  accordionItems?: CollapsibleContent[];
+  @state()
+  expandedSectionIndex?: number = this.#findSectionIndexForVerse(
+    this.selectedVerseReference,
+  );
 
   get #verseReferenceFromQueryString() {
     const verseReference = getStateFromURL()?.verse;
-    const allVerses = accordionVerses
-      .flat()
-      .map((entry) => entry.verseReference);
+    const allVerses = accordionSections.flatMap((section) =>
+      section.verses.map((entry) => entry.verseReference),
+    );
 
     if (verseReference && allVerses.includes(verseReference)) {
       return verseReference;
     }
   }
 
-  #hasSelectedBibleVerse(index: number) {
-    const hasVerse = accordionVerses[index].some(({ verseReference }) => {
-      return this.selectedVerseReference === verseReference;
-    });
-    return hasVerse;
+  #findSectionIndexForVerse(targetReference: string) {
+    const index = accordionSections.findIndex(({ verses }) =>
+      verses.some(({ verseReference }) => verseReference === targetReference),
+    );
+    return index === -1 ? undefined : index;
   }
 
-  #handleVerseButtonClick(event: Event) {
+  #handleSectionToggle(
+    index: number,
+    event: CustomEvent<{ expanded: boolean }>,
+  ) {
+    if (!event.detail.expanded) {
+      if (this.expandedSectionIndex === index) {
+        this.expandedSectionIndex = undefined;
+      }
+      return;
+    }
+
+    this.expandedSectionIndex = index;
+    const firstVerseReference =
+      accordionSections[index].verses[0].verseReference;
+    if (this.selectedVerseReference === firstVerseReference) {
+      this.dispatchEvent(
+        new CustomEvent("section-open", { bubbles: true, composed: true }),
+      );
+      return;
+    }
+
+    this.selectedVerseReference = firstVerseReference;
+    this.#sendSelectedVerseReferenceChangeEvent();
+  }
+
+  #handleVerseButtonClick(event: Event, sectionIndex: number) {
     const selectedButtonElement = event.target as HTMLButtonElement;
-    const selectedAccordionItem = selectedButtonElement.closest(
-      "collapsible-content",
-    );
     const verseReference = selectedButtonElement.dataset.verseReference;
 
     if (!verseReference) {
       return;
     }
+
     this.selectedVerseReference = verseReference;
-
+    this.expandedSectionIndex = sectionIndex;
     this.#sendSelectedVerseReferenceChangeEvent();
-    this.scrollIntoView();
-
-    // close other open accordion items
-    if (this.accordionItems) {
-      for (const accordionItem of this.accordionItems) {
-        if (selectedAccordionItem === accordionItem) {
-          continue;
-        }
-        accordionItem.expanded = false;
-      }
-    }
   }
 
   #sendSelectedVerseReferenceChangeEvent() {
@@ -167,9 +198,7 @@ export class AccordionGospelVerses extends LitElement {
     this.dispatchEvent(eventUpdateSelectedVerseReference);
   }
 
-  #renderButtonGroup(
-    verses: { verseReference: string; verseLabel?: string }[],
-  ) {
+  #renderButtonGroup(verses: VerseOption[], sectionIndex: number) {
     return html`
       <div class="verse-container">
         ${map(verses, ({ verseReference, verseLabel = verseReference }) => {
@@ -181,7 +210,8 @@ export class AccordionGospelVerses extends LitElement {
             <button
               type="button"
               class=${classMap(classes)}
-              @click=${this.#handleVerseButtonClick}
+              @click=${(event: Event) =>
+                this.#handleVerseButtonClick(event, sectionIndex)}
               data-verse-reference=${verseReference}
             >
               ${verseLabel}
@@ -197,25 +227,32 @@ export class AccordionGospelVerses extends LitElement {
       return;
     }
     return html`
-      <collapsible-content
-        heading="All have sinned"
-        ?expanded=${this.#hasSelectedBibleVerse(0)}
-      >
-        ${this.#renderButtonGroup(accordionVerses[0])}
-      </collapsible-content>
-      <collapsible-content
-        heading="Jesus paid for our sins"
-        ?expanded=${this.#hasSelectedBibleVerse(1)}
-      >
-        ${this.#renderButtonGroup(accordionVerses[1])}
-      </collapsible-content>
-      <collapsible-content
-        heading="Believe in Jesus and be saved"
-        ?expanded=${this.#hasSelectedBibleVerse(2)}
-      >
-        ${this.#renderButtonGroup(accordionVerses[2])}
-      </collapsible-content>
+      ${map(
+        accordionSections,
+        ({ heading, verses }, index) => html`
+          <collapsible-content
+            heading=${heading}
+            ?expanded=${this.expandedSectionIndex === index}
+            @expanded-change=${(event: CustomEvent<{ expanded: boolean }>) =>
+              this.#handleSectionToggle(index, event)}
+          >
+            ${this.#renderButtonGroup(verses, index)}
+          </collapsible-content>
+        `,
+      )}
     `;
+  }
+
+  async waitForAccordionUpdate() {
+    await this.updateComplete;
+    const sections = this.shadowRoot?.querySelectorAll<CollapsibleContent>(
+      "collapsible-content",
+    );
+    if (sections) {
+      await Promise.all(
+        Array.from(sections, (section) => section.updateComplete),
+      );
+    }
   }
 
   firstUpdated() {

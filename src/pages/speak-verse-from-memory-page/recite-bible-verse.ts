@@ -12,6 +12,7 @@ import {
 } from "./speech-recognition";
 import { autoCorrectSpeechRecognitionInput } from "./auto-correct-spoken-bible-verse";
 import { buttonStyles } from "../../components/shared-styles";
+import { scrollElementIntoView } from "../../services/scroll";
 import { reciteBibleVerseTemplate } from "./recite-bible-verse.templates";
 
 import "./transcript-text";
@@ -137,7 +138,7 @@ export class ReciteBibleVerse extends LitElement {
     this.speechRecognitionState = SPEECH_RECOGNITION_STATE.INITIAL;
 
     if (window.scrollY < 200) {
-      this.scrollIntoView();
+      scrollElementIntoView(this);
     }
 
     if (

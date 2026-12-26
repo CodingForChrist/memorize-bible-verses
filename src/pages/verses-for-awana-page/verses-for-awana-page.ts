@@ -1,10 +1,12 @@
 import { LitElement, css, html, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
+import { createRef, ref, type Ref } from "lit/directives/ref.js";
 
 import { BasePage } from "../base-page-mixin";
 import { PAGE_NAME } from "../../constants";
 import { formControlStyles } from "../../components/shared-styles";
+import { scrollFullElementIntoViewAfterUpdate } from "../../services/scroll";
 
 import "../verse-text-page-template";
 import "../../components/bible-translation-drop-down-list";
@@ -25,6 +27,9 @@ export class VersesForAwanaPage extends BasePage(LitElement) {
       }
     `,
   ];
+
+  #verseFetchResultReference: Ref<HTMLElement> = createRef();
+  #shouldScrollVerseIntoView = false;
 
   pageTitle = VersesForAwanaPage.defaultPageTitle;
 
@@ -61,6 +66,7 @@ export class VersesForAwanaPage extends BasePage(LitElement) {
     this.awanaBookId = awanaBookId;
     this.verseReference = undefined;
     this.isForwardButtonHighlighted = false;
+    this.#shouldScrollVerseIntoView = false;
   }
 
   #handleVerseReferenceChange(
@@ -74,10 +80,20 @@ export class VersesForAwanaPage extends BasePage(LitElement) {
 
     this.isForwardButtonHighlighted = false;
     this.verseReference = verseReference;
+    this.#shouldScrollVerseIntoView = true;
   }
 
-  #handleBibleVerseUpdated() {
+  async #handleBibleVerseUpdated() {
     this.isForwardButtonHighlighted = true;
+    if (!this.#shouldScrollVerseIntoView) {
+      return;
+    }
+
+    this.#shouldScrollVerseIntoView = false;
+    await scrollFullElementIntoViewAfterUpdate(
+      this,
+      this.#verseFetchResultReference.value,
+    );
   }
 
   render() {
@@ -109,6 +125,7 @@ export class VersesForAwanaPage extends BasePage(LitElement) {
           ></awana-verse-drop-down-list>
 
           <bible-verse-fetch-result
+            ${ref(this.#verseFetchResultReference)}
             bible-id=${ifDefined(this.bibleId)}
             verse-reference=${ifDefined(this.verseReference)}
             @update-bible-verse=${this.#handleBibleVerseUpdated}
