@@ -134,4 +134,43 @@ describe("<advanced-search-page>", () => {
 
     expect(pageTemplate.hasAttribute("disable-forward-button")).toBe(false);
   });
+
+  test("scrolls verse contents into view when search results load", async () => {
+    advancedSearchPageElement.setAttribute("bible-id", "bba9f40183526463-01");
+    document.body.append(advancedSearchPageElement);
+    await advancedSearchPageElement.updateComplete;
+
+    const searchForm =
+      advancedSearchPageElement.shadowRoot!.querySelector("search-form")!;
+    const fetchResult = advancedSearchPageElement.shadowRoot!.querySelector(
+      "bible-verse-fetch-result",
+    )!;
+    const scrollSpy = vi.fn();
+    fetchResult.scrollIntoView = scrollSpy;
+    vi.stubGlobal("innerHeight", 700);
+    vi.spyOn(fetchResult, "getBoundingClientRect").mockReturnValue({
+      top: 500,
+      bottom: 750,
+      height: 250,
+    } as DOMRect);
+
+    searchForm.dispatchEvent(
+      new CustomEvent("submit", { detail: { verseReference: "John 3:16" } }),
+    );
+    await advancedSearchPageElement.updateComplete;
+    fetchResult.dispatchEvent(
+      new CustomEvent("update-bible-verse", {
+        bubbles: true,
+        composed: true,
+      }),
+    );
+
+    await vi.waitFor(() => {
+      expect(scrollSpy).toHaveBeenCalledTimes(1);
+    });
+    expect(scrollSpy).toHaveBeenCalledWith({
+      behavior: "smooth",
+      block: "end",
+    });
+  });
 });

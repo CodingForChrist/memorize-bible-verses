@@ -1,7 +1,7 @@
 import { LitElement, css, html } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
-import { Task } from "@lit/task";
+import { Task, TaskStatus } from "@lit/task";
 
 import { fetchBibleVerseWithCache } from "../services/api";
 import { CUSTOM_EVENT } from "../constants";
@@ -19,6 +19,8 @@ export class BibleVerseFetchResult extends LitElement {
     css`
       :host {
         display: block;
+        scroll-margin-top: 1rem;
+        scroll-margin-bottom: calc(5.5rem + env(safe-area-inset-bottom));
       }
       bible-verse-blockquote,
       alert-message {
@@ -114,6 +116,10 @@ export class BibleVerseFetchResult extends LitElement {
         }
       </bible-verse-blockquote>
     `;
+  }
+
+  get isLoading() {
+    return this.#bibleVerseTask.status === TaskStatus.PENDING;
   }
 
   render() {

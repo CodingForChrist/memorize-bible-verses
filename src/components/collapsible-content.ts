@@ -1,5 +1,6 @@
 import { LitElement, html, css } from "lit";
 import { customElement, property } from "lit/decorators.js";
+import { classMap } from "lit/directives/class-map.js";
 
 @customElement("collapsible-content")
 export class CollapsibleContent extends LitElement {
@@ -58,9 +59,40 @@ export class CollapsibleContent extends LitElement {
     .heading svg {
       width: 1.25rem;
       height: 1.25rem;
+      transition: transform 200ms ease;
+    }
+    .heading button[aria-expanded="true"] svg {
+      transform: rotate(180deg);
+    }
+    @keyframes content-reveal {
+      from {
+        opacity: 0;
+        transform: translateY(-6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .content-wrapper {
+      display: none;
+    }
+    .content-wrapper.expanded {
+      display: block;
     }
     .content {
       padding: 1rem 1.25rem;
+    }
+    .content-wrapper.expanded .content {
+      animation: content-reveal 200ms ease-out;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .content-wrapper.expanded .content {
+        animation: none;
+      }
+      .heading svg {
+        transition: none;
+      }
     }
   `;
 
@@ -71,26 +103,6 @@ export class CollapsibleContent extends LitElement {
 
   @property({ reflect: true })
   heading = "Default heading";
-
-  get #chevronUpIcon() {
-    // chevron-up from https://heroicons.com/
-    return html`
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke-width="1.5"
-        stroke="currentColor"
-        aria-hidden="true"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          d="m4.5 15.75 7.5-7.5 7.5 7.5"
-        />
-      </svg>
-    `;
-  }
 
   get #chevronDownIcon() {
     // chevron-down from https://heroicons.com/
@@ -130,12 +142,20 @@ export class CollapsibleContent extends LitElement {
           aria-controls=${this.#contentId}
           @click="${this.#toggle}"
         >
-          ${this.heading}
-          ${this.expanded ? this.#chevronUpIcon : this.#chevronDownIcon}
+          ${this.heading} ${this.#chevronDownIcon}
         </button>
       </h2>
-      <div id=${this.#contentId} class="content" ?hidden=${!this.expanded}>
-        <slot></slot>
+      <div
+        id=${this.#contentId}
+        class=${classMap({
+          "content-wrapper": true,
+          expanded: this.expanded,
+        })}
+        ?inert=${!this.expanded}
+      >
+        <div class="content">
+          <slot></slot>
+        </div>
       </div>
     `;
   }

@@ -80,9 +80,20 @@ test("select a verse", async ({ page }) => {
     .getByRole("combobox", { name: "Bible Translation Selection" })
     .selectOption({ label: "BSB - Berean Standard Bible" });
 
-  await page
-    .getByRole("button", { name: "Believe in Jesus and be saved" })
-    .click();
+  const firstSectionButton = page.getByRole("button", {
+    name: "All have sinned",
+  });
+  const thirdSectionButton = page.getByRole("button", {
+    name: "Believe in Jesus and be saved",
+  });
+  await expect(firstSectionButton).toHaveAttribute("aria-expanded", "true");
+
+  await thirdSectionButton.click();
+  await expect(firstSectionButton).toHaveAttribute("aria-expanded", "false");
+  await expect(thirdSectionButton).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    page.getByRole("button", { name: "Ephesians 2:8-9" }),
+  ).toHaveClass(/active/);
 
   await page.getByRole("button", { name: "John 14:6" }).click();
 

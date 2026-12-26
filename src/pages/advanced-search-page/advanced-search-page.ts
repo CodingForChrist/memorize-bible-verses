@@ -1,9 +1,11 @@
 import { LitElement, css, html, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
+import { createRef, ref, type Ref } from "lit/directives/ref.js";
 
 import { BasePage } from "../base-page-mixin";
 import { PAGE_NAME } from "../../constants";
+import { scrollFullElementIntoViewAfterUpdate } from "../../services/scroll";
 
 import "./search-form";
 import "../verse-text-page-template";
@@ -19,6 +21,9 @@ export class AdvancedSearchPage extends BasePage(LitElement) {
       margin-bottom: 1.5rem;
     }
   `;
+
+  #verseFetchResultReference: Ref<HTMLElement> = createRef();
+  #shouldScrollVerseIntoView = false;
 
   @property({ attribute: "bible-id", reflect: true })
   bibleId?: string;
@@ -50,10 +55,20 @@ export class AdvancedSearchPage extends BasePage(LitElement) {
 
     this.isForwardButtonHighlighted = false;
     this.verseReference = verseReference;
+    this.#shouldScrollVerseIntoView = true;
   }
 
-  #handleBibleVerseUpdated() {
+  async #handleBibleVerseUpdated() {
     this.isForwardButtonHighlighted = true;
+    if (!this.#shouldScrollVerseIntoView) {
+      return;
+    }
+
+    this.#shouldScrollVerseIntoView = false;
+    await scrollFullElementIntoViewAfterUpdate(
+      this,
+      this.#verseFetchResultReference.value,
+    );
   }
 
   #handleBackButtonClick() {
@@ -97,6 +112,7 @@ export class AdvancedSearchPage extends BasePage(LitElement) {
           ${this.#renderSearchForm()}
 
           <bible-verse-fetch-result
+            ${ref(this.#verseFetchResultReference)}
             bible-id=${ifDefined(this.bibleId)}
             verse-reference=${ifDefined(this.verseReference)}
             @update-bible-verse=${this.#handleBibleVerseUpdated}

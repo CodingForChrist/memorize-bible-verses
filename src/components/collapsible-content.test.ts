@@ -17,25 +17,25 @@ describe("<collapsible-content>", () => {
     element.remove();
   });
 
-  test("toggles aria-expanded and native hidden attribute with decorative chevron icon", async () => {
+  test("toggles aria-expanded, expanded class, and inert attribute with decorative chevron icon", async () => {
     await element.updateComplete;
 
     const button = element.shadowRoot!.querySelector("button")!;
-    const content = element.shadowRoot!.querySelector(".content")!;
-    const collapsedIcon = button.querySelector("svg")!;
+    const wrapper = element.shadowRoot!.querySelector(".content-wrapper")!;
+    const icon = button.querySelector("svg")!;
 
     expect(button.getAttribute("aria-expanded")).toBe("false");
-    expect(content.hasAttribute("hidden")).toBe(true);
-    expect(content.hasAttribute("aria-hidden")).toBe(false);
-    expect(collapsedIcon.getAttribute("aria-hidden")).toBe("true");
+    expect(wrapper.classList.contains("expanded")).toBe(false);
+    expect(wrapper.hasAttribute("inert")).toBe(true);
+    expect(icon.getAttribute("aria-hidden")).toBe("true");
 
     button.click();
     await element.updateComplete;
 
-    const expandedIcon = button.querySelector("svg")!;
     expect(button.getAttribute("aria-expanded")).toBe("true");
-    expect(content.hasAttribute("hidden")).toBe(false);
-    expect(expandedIcon.getAttribute("aria-hidden")).toBe("true");
+    expect(wrapper.classList.contains("expanded")).toBe(true);
+    expect(wrapper.hasAttribute("inert")).toBe(false);
+    expect(button.querySelector("svg")).toBe(icon);
   });
 
   test("dispatches expanded-change with the updated expanded state", async () => {
