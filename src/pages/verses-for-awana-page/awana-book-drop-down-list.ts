@@ -7,9 +7,6 @@ import {
   setAwanaBookInLocalStorage,
 } from "../../services/local-storage";
 
-import "../../components/alert-message";
-import "../../components/loading-spinner";
-
 @customElement("awana-book-drop-down-list")
 export class AwanaBookDropDownList extends LitElement {
   static styles = [

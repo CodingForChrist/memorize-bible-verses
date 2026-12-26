@@ -1,11 +1,12 @@
 import { LitElement, css, html } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
-import { Task } from "@lit/task";
+import { Task, TaskStatus } from "@lit/task";
 
 import { fetchBibleVerseOfTheDayWithCache } from "../../services/api";
 import { parseDate, formatDate } from "./date-time-utility";
 import { CUSTOM_EVENT } from "../../constants";
+import { buttonStyles } from "../../components/shared-styles";
 
 import "../../components/alert-message";
 import "../../components/loading-spinner";
@@ -17,6 +18,7 @@ import type { BibleVerse } from "../../schemas/bible-verse-schema";
 @customElement("bible-verse-of-the-day-fetch-result")
 export class BibleVerseOfTheDayFetchResult extends LitElement {
   static styles = [
+    buttonStyles,
     css`
       :host {
         display: block;
@@ -36,8 +38,31 @@ export class BibleVerseOfTheDayFetchResult extends LitElement {
         font-weight: 400;
         text-align: center;
       }
+      .loading-overlay-container {
+        position: relative;
+      }
+      .stale-verse {
+        opacity: 0.35;
+        pointer-events: none;
+      }
+      .loading-overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .loading-overlay loading-spinner {
+        margin: 0;
+      }
+      .retry-button {
+        display: block;
+        margin-top: 0.75rem;
+      }
     `,
   ];
+
+  #lastLoadedVerse?: BibleVerse;
 
   #bibleVerseOfTheDayTask = new Task(this, {
     task: async ([bibleId, date], { signal }) => {
@@ -55,6 +80,7 @@ export class BibleVerseOfTheDayFetchResult extends LitElement {
       if (signal.aborted || !this.isConnected) {
         return;
       }
+      this.#lastLoadedVerse = bibleVerse;
       this.#sendEventForSelectedBibleVerse(bibleVerse);
       return bibleVerse;
     },
@@ -66,6 +92,27 @@ export class BibleVerseOfTheDayFetchResult extends LitElement {
 
   @property({ reflect: true })
   date?: string;
+
+  #renderLoading() {
+    if (!this.#lastLoadedVerse) {
+      return html`<loading-spinner
+        label="Loading the verse of the day…"
+      ></loading-spinner>`;
+    }
+
+    return html`
+      <div class="loading-overlay-container">
+        <div class="stale-verse" aria-hidden="true" inert>
+          ${this.#renderVerse(this.#lastLoadedVerse)}
+        </div>
+        <div class="loading-overlay">
+          <loading-spinner
+            label="Loading the verse of the day…"
+          ></loading-spinner>
+        </div>
+      </div>
+    `;
+  }
 
   #renderVerse(bibleVerse?: BibleVerse) {
     if (!bibleVerse || !this.bibleId) {
@@ -108,11 +155,12 @@ export class BibleVerseOfTheDayFetchResult extends LitElement {
 
   render() {
     if (!this.bibleId || !this.date) {
+      this.#lastLoadedVerse = undefined;
       return;
     }
 
     return this.#bibleVerseOfTheDayTask.render({
-      pending: () => html`<loading-spinner></loading-spinner>`,
+      pending: () => this.#renderLoading(),
       complete: (bibleVerse) => this.#renderVerse(bibleVerse),
       error: (error) => {
         const errorMessage =
@@ -121,9 +169,24 @@ export class BibleVerseOfTheDayFetchResult extends LitElement {
           <alert-message type="danger">
             <p><strong>Failed to load verse of the day</strong></p>
             <p>${errorMessage}</p>
+            <button
+              type="button"
+              class="secondary retry-button"
+              @click=${() => this.#bibleVerseOfTheDayTask.run()}
+            >
+              Try again
+            </button>
           </alert-message>
         `;
       },
     });
+  }
+
+  updated() {
+    if (this.#bibleVerseOfTheDayTask.status === TaskStatus.PENDING) {
+      this.setAttribute("aria-busy", "true");
+      return;
+    }
+    this.removeAttribute("aria-busy");
   }
 }

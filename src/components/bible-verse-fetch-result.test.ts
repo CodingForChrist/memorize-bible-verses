@@ -56,6 +56,52 @@ describe("<bible-verse-fetch-result>", () => {
     element.remove();
   });
 
+  test("shows loading spinner with verse reference while fetching, sets aria-busy, and keeps previous verse dimmed", async () => {
+    const first = createDeferred<BibleVerse>();
+    const second = createDeferred<BibleVerse>();
+    mockedFetchVerse
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise);
+
+    element.bibleId = "bba9f40183526463-01"; // BSB
+    element.verseReference = "John 3:16";
+    await element.updateComplete;
+
+    await vi.waitFor(() => {
+      const spinner = element.shadowRoot!.querySelector("loading-spinner");
+      expect(spinner?.getAttribute("label")).toBe("Loading John 3:16…");
+      expect(element.getAttribute("aria-busy")).toBe("true");
+      expect(element.shadowRoot!.querySelector(".stale-verse")).toBeNull();
+    });
+
+    first.resolve(createVerse("John 3:16"));
+    await vi.waitFor(() => {
+      expect(element.hasAttribute("aria-busy")).toBe(false);
+      expect(
+        element.shadowRoot!.querySelector("bible-verse-blockquote"),
+      ).not.toBeNull();
+    });
+
+    // Switch verse -> stale verse stays dimmed and inert behind overlay spinner
+    element.verseReference = "Romans 8:28";
+    await element.updateComplete;
+
+    await vi.waitFor(() => {
+      const staleVerse = element.shadowRoot!.querySelector(".stale-verse");
+      const spinner = element.shadowRoot!.querySelector("loading-spinner");
+      expect(staleVerse?.getAttribute("aria-hidden")).toBe("true");
+      expect(staleVerse?.hasAttribute("inert")).toBe(true);
+      expect(spinner?.getAttribute("label")).toBe("Loading Romans 8:28…");
+      expect(element.getAttribute("aria-busy")).toBe("true");
+    });
+
+    second.resolve(createVerse("Romans 8:28"));
+    await vi.waitFor(() => {
+      expect(element.hasAttribute("aria-busy")).toBe(false);
+      expect(element.shadowRoot!.querySelector(".stale-verse")).toBeNull();
+    });
+  });
+
   test("ignores stale response and does not dispatch update-bible-verse", async () => {
     const first = createDeferred<BibleVerse>();
     const second = createDeferred<BibleVerse>();
@@ -117,8 +163,10 @@ describe("<bible-verse-fetch-result>", () => {
     });
   });
 
-  test("renders structured danger alert on fetch error", async () => {
-    mockedFetchVerse.mockRejectedValue(new Error("Verse not found"));
+  test("renders structured danger alert with retry button on fetch error", async () => {
+    mockedFetchVerse
+      .mockRejectedValueOnce(new Error("Verse not found"))
+      .mockResolvedValueOnce(createVerse("Fake 1:1"));
 
     element.bibleId = "bible-1";
     element.verseReference = "Fake 1:1";
@@ -132,6 +180,18 @@ describe("<bible-verse-fetch-result>", () => {
         "Failed to load bible verse reference",
       );
       expect(alert?.textContent).toContain("Verse not found");
+    });
+
+    const retryButton = element.shadowRoot!.querySelector(
+      ".retry-button",
+    ) as HTMLButtonElement;
+    retryButton.click();
+
+    await vi.waitFor(() => {
+      expect(mockedFetchVerse).toHaveBeenCalledTimes(2);
+      expect(
+        element.shadowRoot!.querySelector("bible-verse-blockquote"),
+      ).not.toBeNull();
     });
   });
 

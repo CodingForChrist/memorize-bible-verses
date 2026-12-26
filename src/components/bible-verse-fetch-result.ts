@@ -5,6 +5,7 @@ import { Task, TaskStatus } from "@lit/task";
 
 import { fetchBibleVerseWithCache } from "../services/api";
 import { CUSTOM_EVENT } from "../constants";
+import { buttonStyles } from "./shared-styles";
 
 import "./alert-message";
 import "./loading-spinner";
@@ -16,6 +17,7 @@ import type { BibleVerse } from "../schemas/bible-verse-schema";
 @customElement("bible-verse-fetch-result")
 export class BibleVerseFetchResult extends LitElement {
   static styles = [
+    buttonStyles,
     css`
       :host {
         display: block;
@@ -32,8 +34,31 @@ export class BibleVerseFetchResult extends LitElement {
       alert-message {
         margin-bottom: 2rem;
       }
+      .loading-overlay-container {
+        position: relative;
+      }
+      .stale-verse {
+        opacity: 0.35;
+        pointer-events: none;
+      }
+      .loading-overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .loading-overlay loading-spinner {
+        margin: 0;
+      }
+      .retry-button {
+        display: block;
+        margin-top: 0.75rem;
+      }
     `,
   ];
+
+  #lastLoadedVerse?: BibleVerse;
 
   #bibleVerseTask = new Task(this, {
     task: async ([bibleId, verseReference, includeTitles], { signal }) => {
@@ -48,6 +73,7 @@ export class BibleVerseFetchResult extends LitElement {
       if (signal.aborted || !this.isConnected) {
         return;
       }
+      this.#lastLoadedVerse = bibleVerse;
       this.#sendEventForSelectedBibleVerse(bibleVerse);
       return bibleVerse;
     },
@@ -80,6 +106,29 @@ export class BibleVerseFetchResult extends LitElement {
     reflect: true,
   })
   hideLinkForReadFullChapter: boolean = false;
+
+  get #loadingLabel() {
+    return `Loading ${this.verseReference}…`;
+  }
+
+  #renderLoading() {
+    if (!this.#lastLoadedVerse) {
+      return html`<loading-spinner
+        label=${this.#loadingLabel}
+      ></loading-spinner>`;
+    }
+
+    return html`
+      <div class="loading-overlay-container">
+        <div class="stale-verse" aria-hidden="true" inert>
+          ${this.#renderVerse(this.#lastLoadedVerse)}
+        </div>
+        <div class="loading-overlay">
+          <loading-spinner label=${this.#loadingLabel}></loading-spinner>
+        </div>
+      </div>
+    `;
+  }
 
   #sendEventForSelectedBibleVerse(bibleVerse: BibleVerse) {
     const eventUpdateSelectedBible = new CustomEvent<{
@@ -124,11 +173,12 @@ export class BibleVerseFetchResult extends LitElement {
 
   render() {
     if (!this.bibleId || !this.verseReference) {
+      this.#lastLoadedVerse = undefined;
       return;
     }
 
     return this.#bibleVerseTask.render({
-      pending: () => html`<loading-spinner></loading-spinner>`,
+      pending: () => this.#renderLoading(),
       complete: (bibleVerse) => this.#renderVerse(bibleVerse),
       error: (error) => {
         const errorMessage =
@@ -137,9 +187,24 @@ export class BibleVerseFetchResult extends LitElement {
           <alert-message type="danger">
             <p><strong>Failed to load bible verse reference</strong></p>
             <p>${errorMessage}</p>
+            <button
+              type="button"
+              class="secondary retry-button"
+              @click=${() => this.#bibleVerseTask.run()}
+            >
+              Try again
+            </button>
           </alert-message>
         `;
       },
     });
+  }
+
+  updated() {
+    if (this.isLoading) {
+      this.setAttribute("aria-busy", "true");
+      return;
+    }
+    this.removeAttribute("aria-busy");
   }
 }

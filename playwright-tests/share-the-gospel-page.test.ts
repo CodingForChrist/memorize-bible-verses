@@ -120,6 +120,7 @@ test("keeps Step 2 disabled until verse finishes loading", async ({ page }) => {
   await page.goto("/#/share-the-gospel");
   const step2Button = page.getByRole("button", { name: "Step 2 >" });
   await expect(step2Button).toBeDisabled();
+  await expect(page.getByRole("status")).toHaveText("Loading Romans 3:23…");
 
   releaseResponse();
   await expect(step2Button).toBeEnabled();

@@ -1,5 +1,5 @@
-import { LitElement, css, html } from "lit";
-import { customElement } from "lit/decorators.js";
+import { LitElement, css, html, nothing } from "lit";
+import { customElement, property } from "lit/decorators.js";
 
 import { visuallyHiddenStyles } from "./shared-styles";
 
@@ -17,36 +17,92 @@ export class LoadingSpinner extends LitElement {
       }
       .loading-spinner-container {
         display: flex;
+        flex-direction: column;
         justify-content: center;
+        align-items: center;
+        gap: 0.75rem;
+        opacity: 0;
+        animation: fade-in 150ms ease-out 180ms forwards;
+      }
+      :host([decorative]) .loading-spinner-container {
+        opacity: 1;
+        animation: none;
       }
       .loading-spinner {
         box-sizing: border-box;
+        flex-shrink: 0;
         height: var(--spinner-height);
         width: var(--spinner-width);
-        border: var(--spinner-border-width) solid currentColor;
-        border-right-color: transparent;
+        border: var(--spinner-border-width) solid
+          color-mix(in srgb, currentColor 20%, transparent);
+        border-top-color: currentColor;
         border-radius: 50%;
         animation: spin 0.8s linear infinite;
+      }
+      .loading-label {
+        font-size: 1rem;
+        text-align: center;
+      }
+      @keyframes fade-in {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
       }
       @keyframes spin {
         100% {
           transform: rotate(360deg);
         }
       }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.4;
+        }
+      }
       @media (prefers-reduced-motion: reduce) {
-        .loading-spinner {
+        .loading-spinner-container {
+          opacity: 1;
           animation: none;
+        }
+        .loading-spinner {
+          border-color: color-mix(in srgb, currentColor 55%, transparent);
+          animation: pulse 2s ease-in-out infinite;
         }
       }
     `,
   ];
 
+  @property()
+  label?: string;
+
+  @property({ type: Boolean, reflect: true })
+  decorative = false;
+
+  #renderLabel() {
+    if (this.decorative) {
+      return nothing;
+    }
+
+    return this.label
+      ? html`<span class="loading-label">${this.label}</span>`
+      : html`<span class="sr-only">Loading…</span>`;
+  }
+
   render() {
     return html`
-      <div class="loading-spinner-container">
-        <div class="loading-spinner" role="status">
-          <span class="sr-only">Loading...</span>
-        </div>
+      <div
+        class="loading-spinner-container"
+        role=${this.decorative ? nothing : "status"}
+        aria-hidden=${this.decorative ? "true" : nothing}
+      >
+        <div class="loading-spinner" aria-hidden="true"></div>
+        ${this.#renderLabel()}
       </div>
     `;
   }

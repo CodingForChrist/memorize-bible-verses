@@ -265,7 +265,11 @@ function alertTemplate(
 
   return html` <alert-message type=${content.type}>
     ${content.message}
-    ${content.showSpinner ? html`<loading-spinner></loading-spinner>` : nothing}
+    ${
+      content.showSpinner
+        ? html`<loading-spinner decorative></loading-spinner>`
+        : nothing
+    }
   </alert-message>`;
 }
 

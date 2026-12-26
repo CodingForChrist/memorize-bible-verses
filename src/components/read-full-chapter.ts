@@ -60,6 +60,10 @@ export class ReadFullChapter extends LitElement {
         outline: none;
         box-shadow: 0 0 0 0.2rem rgba(var(--color-primary-bright-pink-rgb), 0.4);
       }
+      .retry-button {
+        display: block;
+        margin-top: 0.75rem;
+      }
     `,
   ];
 
@@ -178,7 +182,10 @@ export class ReadFullChapter extends LitElement {
       <span slot="heading">${this.#chapterHeading}</span>
       <div slot="body">
         ${this.#chapterTask.render({
-          pending: () => html`<loading-spinner></loading-spinner>`,
+          pending: () =>
+            html`<loading-spinner
+              label="Loading ${this.#chapterHeading}…"
+            ></loading-spinner>`,
           complete: (data) => this.#renderChapterContent(data),
           error: (error) => {
             const errorMessage =
@@ -187,6 +194,13 @@ export class ReadFullChapter extends LitElement {
               <alert-message type="danger">
                 <p><strong>Failed to load chapter</strong></p>
                 <p>${errorMessage}</p>
+                <button
+                  type="button"
+                  class="secondary retry-button"
+                  @click=${() => this.#chapterTask.run()}
+                >
+                  Try again
+                </button>
               </alert-message>
             `;
           },

@@ -135,10 +135,16 @@ describe("<read-full-chapter>", () => {
     expect(modal.hasAttribute("open")).toBe(false);
   });
 
-  test("renders danger alert when chapter fetch fails", async () => {
-    mockedFetchChapterVerseList.mockRejectedValue(
-      new Error("Chapter unavailable"),
-    );
+  test("renders danger alert with retry button when chapter fetch fails", async () => {
+    mockedFetchChapterVerseList
+      .mockRejectedValueOnce(new Error("Chapter unavailable"))
+      .mockResolvedValueOnce([
+        {
+          id: "JHN.3.16",
+          reference: "John 3:16",
+        },
+      ]);
+    mockedFetchBibleVerse.mockResolvedValueOnce(createBibleVerse());
 
     await element.updateComplete;
     const button = element.shadowRoot!.querySelector(
@@ -152,6 +158,18 @@ describe("<read-full-chapter>", () => {
       expect(alert?.getAttribute("type")).toBe("danger");
       expect(alert?.textContent).toContain("Failed to load chapter");
       expect(alert?.textContent).toContain("Chapter unavailable");
+    });
+
+    const retryButton = element.shadowRoot!.querySelector(
+      ".retry-button",
+    ) as HTMLButtonElement;
+    retryButton.click();
+
+    await vi.waitFor(() => {
+      expect(mockedFetchChapterVerseList).toHaveBeenCalledTimes(2);
+      expect(
+        element.shadowRoot!.querySelector("bible-chapter-blockquote"),
+      ).not.toBeNull();
     });
   });
 });

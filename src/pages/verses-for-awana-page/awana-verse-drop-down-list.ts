@@ -1,9 +1,12 @@
 import { LitElement, css, html } from "lit";
 import { customElement, property, state, query } from "lit/decorators.js";
-import { Task } from "@lit/task";
+import { Task, TaskStatus } from "@lit/task";
 
 import { fetchAwanaBookVerseListWithCache } from "../../services/api";
-import { formControlStyles } from "../../components/shared-styles";
+import {
+  buttonStyles,
+  formControlStyles,
+} from "../../components/shared-styles";
 import { getStateFromURL } from "../../services/router";
 
 import "../../components/alert-message";
@@ -14,10 +17,15 @@ type VerseList = { verseReference: string; section: string }[];
 @customElement("awana-verse-drop-down-list")
 export class AwanaVerseDropDownList extends LitElement {
   static styles = [
+    buttonStyles,
     formControlStyles,
     css`
       :host {
         display: block;
+      }
+      .retry-button {
+        display: block;
+        margin-top: 0.75rem;
       }
     `,
   ];
@@ -132,7 +140,8 @@ export class AwanaVerseDropDownList extends LitElement {
     }
 
     return this.#awanaBookVerseListTask.render({
-      pending: () => html`<loading-spinner></loading-spinner>`,
+      pending: () =>
+        html`<loading-spinner label="Loading Awana verses…"></loading-spinner>`,
       complete: (awanaBookVerseList) => {
         if (!awanaBookVerseList || !this.awanaBookId) {
           return;
@@ -161,6 +170,13 @@ export class AwanaVerseDropDownList extends LitElement {
         return html`
           <alert-message type="danger">
             Failed to load awana book verse list. <br />${errorMessage}
+            <button
+              type="button"
+              class="secondary retry-button"
+              @click=${() => this.#awanaBookVerseListTask.run()}
+            >
+              Try again
+            </button>
           </alert-message>
         `;
       },
@@ -169,5 +185,10 @@ export class AwanaVerseDropDownList extends LitElement {
 
   updated() {
     this.awanaVerseSelectElement?.focus();
+    if (this.#awanaBookVerseListTask.status === TaskStatus.PENDING) {
+      this.setAttribute("aria-busy", "true");
+      return;
+    }
+    this.removeAttribute("aria-busy");
   }
 }
