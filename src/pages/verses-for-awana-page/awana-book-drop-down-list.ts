@@ -5,7 +5,7 @@ import { formControlStyles } from "../../components/shared-styles";
 import {
   getAwanaBookFromLocalStorage,
   setAwanaBookInLocalStorage,
-} from "../../services/local-storage";
+} from "../../services/sessions";
 
 @customElement("awana-book-drop-down-list")
 export class AwanaBookDropDownList extends LitElement {

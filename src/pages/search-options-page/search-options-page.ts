@@ -4,8 +4,9 @@ import { customElement, property } from "lit/decorators.js";
 import { BasePage } from "../base-page-mixin";
 import { PAGE_NAME } from "../../constants";
 import { breakpointsREM, buttonStyles } from "../../components/shared-styles";
+import { logLocalStorageSupport } from "../../services/local-storage";
 
-import "../../components/memorized-verses-progress";
+import "./memorized-verses-progress";
 
 @customElement("search-options-page")
 export class SearchOptionsPage extends BasePage(LitElement) {
@@ -184,5 +185,9 @@ export class SearchOptionsPage extends BasePage(LitElement) {
         </button>
       </div>
     `;
+  }
+
+  firstUpdated() {
+    logLocalStorageSupport();
   }
 }

@@ -4,7 +4,10 @@ import type { AppStateProvider } from "./app-state-provider";
 import { CUSTOM_EVENT, PAGE_NAME } from "../constants";
 import { fetchHealthCheck } from "../services/api";
 import { logger } from "../services/logger";
-import { setBibleTranslationInLocalStorage } from "../services/local-storage";
+import {
+  getBibleTranslationFromLocalStorage,
+  setBibleTranslationInLocalStorage,
+} from "../services/sessions";
 import type { BibleVerse } from "../schemas/bible-verse-schema";
 
 vi.mock("../services/api", async () => {
@@ -18,10 +21,14 @@ vi.mock("../services/api", async () => {
   };
 });
 
-vi.mock("../services/local-storage", () => ({
-  getBibleTranslationFromLocalStorage: vi.fn(),
-  setBibleTranslationInLocalStorage: vi.fn(),
-}));
+vi.mock("../services/sessions", async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return {
+    ...actual,
+    getBibleTranslationFromLocalStorage: vi.fn(),
+    setBibleTranslationInLocalStorage: vi.fn(),
+  };
+});
 
 function createDeferred<T>() {
   let resolve!: (value: T) => void;
@@ -55,6 +62,7 @@ describe("<app-state-provider>", () => {
     vi.restoreAllMocks();
     vi.clearAllMocks();
     delete document.documentElement.dataset.viewTransition;
+    Reflect.deleteProperty(document, "startViewTransition");
     history.replaceState({}, "", "/memorize-bible-verses/");
     vi.spyOn(globalThis, "scrollTo").mockImplementation(() => {});
   });
@@ -129,6 +137,33 @@ describe("<app-state-provider>", () => {
       id: "new-id",
       abbreviation: "BSB",
     });
+  });
+
+  test("syncs selectedBibleTranslation and URL translation on update-session", async () => {
+    await mountProvider();
+    history.replaceState(
+      {},
+      "",
+      "/memorize-bible-verses/#/search-options?translation=BSB",
+    );
+    provider.currentPage = PAGE_NAME.SEARCH_OPTIONS_PAGE;
+
+    vi.mocked(getBibleTranslationFromLocalStorage).mockReturnValueOnce({
+      id: "63097d2a0a2f7db3-01",
+      abbreviation: "NKJV",
+    });
+    provider.dispatchEvent(new CustomEvent(CUSTOM_EVENT.UPDATE_SESSION));
+
+    expect(provider.selectedBibleTranslation?.abbreviation).toBe("NKJV");
+    expect(location.hash).toBe("#/search-options?translation=NKJV");
+
+    vi.mocked(getBibleTranslationFromLocalStorage).mockReturnValueOnce(
+      undefined,
+    );
+    provider.dispatchEvent(new CustomEvent(CUSTOM_EVENT.UPDATE_SESSION));
+
+    expect(provider.selectedBibleTranslation).toBeUndefined();
+    expect(location.hash).toBe("#/search-options");
   });
 
   test("sets and clears data-view-transition around startViewTransition", async () => {

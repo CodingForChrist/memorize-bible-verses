@@ -1,100 +1,63 @@
-import { z } from "zod";
+import { logger } from "./logger";
 
-const bibleTranslationLocalStorageKey = "bibleTranslation";
-const awanaBookLocalStorageKey = "awanaBook";
-const memorizedVersesLocalStorageKey = "memorizedVerses";
+const fallbackStorage = new Map<string, string>();
+const supportTestKey = "__local_storage_test__";
 
-const BibleTranslationStorageSchema = z.object({
-  id: z.string().min(1),
-  abbreviation: z.string().min(1),
-});
+function formatErrorMessage(error: unknown) {
+  return error instanceof Error ? error.message : String(error);
+}
 
-const AwanaBookStorageSchema = z.object({
-  awanaBookId: z.string().min(1),
-});
-
-const MemorizedVerseSchema = z.object({
-  reference: z.string().trim().min(1),
-  bibleAbbreviation: z.string().min(1),
-  memorizedAt: z.string().min(1),
-});
-
-type BibleTranslationForLocalStorage = z.infer<
-  typeof BibleTranslationStorageSchema
->;
-type AwanaBookForLocalStorage = z.infer<typeof AwanaBookStorageSchema>;
-export type MemorizedVerse = z.infer<typeof MemorizedVerseSchema>;
-
-function getItem(key: string): unknown {
+export function logLocalStorageSupport() {
   try {
-    const data = localStorage.getItem(key);
-    if (!data) {
-      return;
-    }
-    return JSON.parse(data);
+    localStorage.setItem(supportTestKey, "1");
+    localStorage.removeItem(supportTestKey);
+    logger.info({ message: "Local storage is supported" });
+    return true;
   } catch (error) {
-    console.error(`Failed to read "${key}" from local storage`, error);
+    logger.warn({
+      message: "Local storage is not supported; using in-memory fallback",
+      payload: { errorMessage: formatErrorMessage(error) },
+    });
+    return false;
   }
 }
 
-function setItem(key: string, value: unknown) {
+export function getLocalStorageItem(key: string): unknown {
+  let rawValue: string | undefined;
+
   try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch (error) {
-    console.error(`Failed to write "${key}" to local storage`, error);
-  }
-}
-
-export function getBibleTranslationFromLocalStorage() {
-  const result = BibleTranslationStorageSchema.safeParse(
-    getItem(bibleTranslationLocalStorageKey),
-  );
-  return result.success ? result.data : undefined;
-}
-
-export function setBibleTranslationInLocalStorage({
-  id,
-  abbreviation,
-}: BibleTranslationForLocalStorage) {
-  setItem(bibleTranslationLocalStorageKey, { id, abbreviation });
-}
-
-export function getAwanaBookFromLocalStorage() {
-  const result = AwanaBookStorageSchema.safeParse(
-    getItem(awanaBookLocalStorageKey),
-  );
-  return result.success ? result.data : undefined;
-}
-
-export function setAwanaBookInLocalStorage({
-  awanaBookId,
-}: AwanaBookForLocalStorage) {
-  setItem(awanaBookLocalStorageKey, { awanaBookId });
-}
-
-export function getMemorizedVersesFromLocalStorage(): MemorizedVerse[] {
-  const data = getItem(memorizedVersesLocalStorageKey);
-  if (!Array.isArray(data)) {
-    return [];
+    rawValue = localStorage.getItem(key) ?? fallbackStorage.get(key);
+  } catch {
+    rawValue = fallbackStorage.get(key);
   }
 
-  return data.flatMap((entry) => {
-    const result = MemorizedVerseSchema.safeParse(entry);
-    return result.success ? [result.data] : [];
-  });
-}
+  if (!rawValue) {
+    return;
+  }
 
-export function setMemorizedVersesInLocalStorage(verses: MemorizedVerse[]) {
-  setItem(memorizedVersesLocalStorageKey, verses);
-}
-
-export function clearMemorizedVersesFromLocalStorage() {
   try {
-    localStorage.removeItem(memorizedVersesLocalStorageKey);
-  } catch (error) {
-    console.error(
-      `Failed to remove "${memorizedVersesLocalStorageKey}" from local storage`,
-      error,
-    );
+    return JSON.parse(rawValue);
+  } catch {
+    // Ignore malformed JSON and treat the entry as missing
   }
+}
+
+export function setLocalStorageItem(key: string, value: unknown) {
+  let serialized: string;
+  try {
+    serialized = JSON.stringify(value);
+  } catch {
+    return;
+  }
+
+  try {
+    localStorage.setItem(key, serialized);
+    fallbackStorage.delete(key);
+  } catch {
+    fallbackStorage.set(key, serialized);
+  }
+}
+
+export function clearLocalStorageFallback() {
+  fallbackStorage.clear();
 }

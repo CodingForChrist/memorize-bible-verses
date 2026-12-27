@@ -3,6 +3,7 @@ export const CUSTOM_EVENT = {
   UPDATE_BIBLE_TRANSLATION: "update-bible-translation",
   UPDATE_BIBLE_VERSE: "update-bible-verse",
   UPDATE_RECITED_BIBLE_VERSE: "update-recited-bible-verse",
+  UPDATE_SESSION: "update-session",
   NAVIGATE_TO_PAGE: "navigate-to-page",
 } as const;
 

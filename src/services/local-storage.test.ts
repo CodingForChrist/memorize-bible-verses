@@ -1,70 +1,65 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
-  clearMemorizedVersesFromLocalStorage,
-  getAwanaBookFromLocalStorage,
-  getBibleTranslationFromLocalStorage,
-  getMemorizedVersesFromLocalStorage,
-  setAwanaBookInLocalStorage,
-  setBibleTranslationInLocalStorage,
-  setMemorizedVersesInLocalStorage,
+  clearLocalStorageFallback,
+  getLocalStorageItem,
+  logLocalStorageSupport,
+  setLocalStorageItem,
 } from "./local-storage";
+import { logger } from "./logger";
 
 describe("local-storage", () => {
   beforeEach(() => {
     localStorage.clear();
+    clearLocalStorageFallback();
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
     localStorage.clear();
+    clearLocalStorageFallback();
   });
 
-  test("round-trips bible translation", () => {
-    setBibleTranslationInLocalStorage({ id: "bible-1", abbreviation: "BSB" });
-    expect(getBibleTranslationFromLocalStorage()).toEqual({
-      id: "bible-1",
-      abbreviation: "BSB",
+  test("round-trips JSON values", () => {
+    setLocalStorageItem("testKey", { name: "Micah", points: 3 });
+    expect(getLocalStorageItem("testKey")).toEqual({
+      name: "Micah",
+      points: 3,
     });
   });
 
-  test("round-trips awana book", () => {
-    setAwanaBookInLocalStorage({ awanaBookId: "book-1" });
-    expect(getAwanaBookFromLocalStorage()).toEqual({ awanaBookId: "book-1" });
+  test("returns undefined when key is missing or JSON is malformed", () => {
+    expect(getLocalStorageItem("missingKey")).toBeUndefined();
+
+    localStorage.setItem("badKey", "{invalid");
+    expect(getLocalStorageItem("badKey")).toBeUndefined();
   });
 
-  test("returns undefined when stored value is missing or null JSON", () => {
-    expect(getBibleTranslationFromLocalStorage()).toBeUndefined();
-    expect(getAwanaBookFromLocalStorage()).toBeUndefined();
+  test("falls back to in-memory storage when localStorage throws", () => {
+    const setItemSpy = vi
+      .spyOn(localStorage, "setItem")
+      .mockImplementation(() => {
+        throw new Error("Quota exceeded");
+      });
+    const getItemSpy = vi
+      .spyOn(localStorage, "getItem")
+      .mockImplementation(() => {
+        throw new Error("Storage disabled");
+      });
 
-    localStorage.setItem("bibleTranslation", "null");
-    localStorage.setItem("awanaBook", "null");
-
-    expect(getBibleTranslationFromLocalStorage()).toBeUndefined();
-    expect(getAwanaBookFromLocalStorage()).toBeUndefined();
+    try {
+      setLocalStorageItem("sessions", { activeSessionId: "a", sessions: [] });
+      expect(getLocalStorageItem("sessions")).toEqual({
+        activeSessionId: "a",
+        sessions: [],
+      });
+      expect(getItemSpy).toHaveBeenCalledWith("sessions");
+    } finally {
+      setItemSpy.mockRestore();
+      getItemSpy.mockRestore();
+    }
   });
 
-  test("returns undefined when stored object fails schema validation", () => {
-    localStorage.setItem("bibleTranslation", JSON.stringify({ id: "bible-1" }));
-    localStorage.setItem("awanaBook", JSON.stringify({ awanaBookId: "" }));
-
-    expect(getBibleTranslationFromLocalStorage()).toBeUndefined();
-    expect(getAwanaBookFromLocalStorage()).toBeUndefined();
-  });
-
-  test("logs error and returns undefined for malformed JSON", () => {
-    const consoleErrorSpy = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => {});
-    localStorage.setItem("bibleTranslation", "{invalid");
-
-    expect(getBibleTranslationFromLocalStorage()).toBeUndefined();
-    expect(consoleErrorSpy).toHaveBeenCalledTimes(1);
-  });
-
-  test("logs error when localStorage.setItem throws", () => {
-    const consoleErrorSpy = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => {});
+  test("uses in-memory fallback when setItem throws and getItem returns nothing", () => {
     const setItemSpy = vi
       .spyOn(localStorage, "setItem")
       .mockImplementation(() => {
@@ -72,39 +67,43 @@ describe("local-storage", () => {
       });
 
     try {
-      setAwanaBookInLocalStorage({ awanaBookId: "book-1" });
-      expect(consoleErrorSpy).toHaveBeenCalledTimes(1);
+      setLocalStorageItem("sessions", { version: 2 });
+      expect(getLocalStorageItem("sessions")).toEqual({ version: 2 });
     } finally {
       setItemSpy.mockRestore();
     }
+
+    setLocalStorageItem("sessions", { version: 3 });
+    expect(getLocalStorageItem("sessions")).toEqual({ version: 3 });
+    expect(JSON.parse(localStorage.getItem("sessions")!)).toEqual({
+      version: 3,
+    });
   });
 
-  test("filters invalid memorized verse entries and clears storage", () => {
-    expect(getMemorizedVersesFromLocalStorage()).toEqual([]);
+  test("logs whether local storage is supported", () => {
+    const infoSpy = vi.spyOn(logger, "info").mockImplementation(() => {});
+    const warnSpy = vi.spyOn(logger, "warn").mockImplementation(() => {});
 
-    localStorage.setItem(
-      "memorizedVerses",
-      '[null,{"reference":"   ","bibleAbbreviation":"NKJV","memorizedAt":"2026-01-01"},{"reference":"Psalm 23:1-6","bibleAbbreviation":"NKJV","memorizedAt":"2026-01-01T00:00:00.000Z"}]',
-    );
+    expect(logLocalStorageSupport()).toBe(true);
+    expect(infoSpy).toHaveBeenCalledWith({
+      message: "Local storage is supported",
+    });
+    expect(warnSpy).not.toHaveBeenCalled();
 
-    expect(getMemorizedVersesFromLocalStorage()).toEqual([
-      {
-        reference: "Psalm 23:1-6",
-        bibleAbbreviation: "NKJV",
-        memorizedAt: "2026-01-01T00:00:00.000Z",
-      },
-    ]);
+    const setItemSpy = vi
+      .spyOn(localStorage, "setItem")
+      .mockImplementation(() => {
+        throw new DOMException("Storage disabled", "SecurityError");
+      });
 
-    setMemorizedVersesInLocalStorage([
-      {
-        reference: "John 3:16",
-        bibleAbbreviation: "BSB",
-        memorizedAt: "2026-01-02T00:00:00.000Z",
-      },
-    ]);
-    expect(getMemorizedVersesFromLocalStorage()).toHaveLength(1);
-
-    clearMemorizedVersesFromLocalStorage();
-    expect(getMemorizedVersesFromLocalStorage()).toEqual([]);
+    try {
+      expect(logLocalStorageSupport()).toBe(false);
+      expect(warnSpy).toHaveBeenCalledWith({
+        message: "Local storage is not supported; using in-memory fallback",
+        payload: { errorMessage: "Storage disabled" },
+      });
+    } finally {
+      setItemSpy.mockRestore();
+    }
   });
 });

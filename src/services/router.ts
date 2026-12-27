@@ -37,6 +37,8 @@ export function setStateInURL({
 
   if (translation) {
     url.searchParams.set("translation", translation);
+  } else if (translation === "") {
+    url.searchParams.delete("translation");
   }
   if (verse) {
     url.searchParams.set("verse", verse);

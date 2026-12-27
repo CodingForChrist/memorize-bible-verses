@@ -83,7 +83,7 @@ test("scores an exact typed recitation as A+ (100%)", async ({ page }) => {
     "1 point",
   );
 
-  await page.getByRole("button", { name: "Memorized Verses (1)" }).click();
+  await page.getByRole("button", { name: "1 point" }).click();
   await expect(page.locator("memorized-verses-progress")).toContainText(
     "John 3:16",
   );
@@ -257,4 +257,56 @@ test("records spoken verse using mocked SpeechRecognition and scores it", async 
   await expect(
     page.locator('score-recited-bible-verse[type="diff"]'),
   ).toContainText("Exact match!");
+});
+
+test("keeps scores separate across multiple kid profiles", async ({ page }) => {
+  await page.goto("/#/search-options");
+
+  await page.getByRole("button", { name: "0 points" }).click();
+  await page.getByRole("button", { name: "Manage" }).click();
+  await page.getByLabel("Rename active profile").fill("Micah");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(
+    page.getByLabel("Active profile", { exact: true }),
+  ).toContainText("Micah");
+
+  await page.getByLabel("Add a new profile").fill("Delilah");
+  await page.getByRole("button", { name: "Add" }).click();
+  await expect(page.locator("memorized-verses-progress")).toContainText(
+    "Delilah • 0 points",
+  );
+  await page.getByRole("button", { name: "Done" }).click();
+
+  // Delilah memorizes John 3:16
+  await navigateToSpeakWithJohn316(page);
+  await page
+    .getByLabel("Your recited text for John 3:16")
+    .fill(fullExpectedRecitation);
+  await page.getByRole("button", { name: "Step 3 >" }).click();
+
+  await expect(page.locator("score-page .profile-badge")).toHaveText("Delilah");
+  await expect(
+    page.locator("score-page alert-message[type='success']"),
+  ).toContainText("Total score: 1 point");
+
+  // Back to Search Options: Delilah has 1 point, Micah still has 0 points
+  await page.getByRole("button", { name: "New Verse" }).click();
+  await expect(page.locator("memorized-verses-progress")).toContainText(
+    "Delilah • 1 point",
+  );
+
+  await page.getByRole("button", { name: "Delilah • 1 point" }).click();
+  await page
+    .getByLabel("Active profile", { exact: true })
+    .selectOption({ label: "Micah" });
+  await expect(page.locator("memorized-verses-progress")).toContainText(
+    "Micah • 0 points",
+  );
+
+  await page
+    .getByLabel("Active profile", { exact: true })
+    .selectOption({ label: "Delilah" });
+  await expect(page.locator("memorized-verses-progress")).toContainText(
+    "Delilah • 1 point",
+  );
 });

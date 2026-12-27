@@ -9,6 +9,7 @@ import {
   getTotalMemorizedPoints,
   saveMemorizedVerse,
 } from "../../services/memorized-verses-points";
+import { getActiveSessionDisplayName } from "../../services/sessions";
 import {
   compareVerses,
   computeGrade,
@@ -46,6 +47,28 @@ export class ScorePage extends BasePage(LitElement) {
         padding-right: 2rem;
       }
     }
+    .profile-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      margin: 0 auto 1rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      background-color: var(--color-primary-mint-cream);
+      border: 1px solid var(--color-light-gray);
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--color-primary-prussian-blue);
+    }
+    .profile-badge svg {
+      width: 1rem;
+      height: 1rem;
+      flex-shrink: 0;
+      color: var(--color-secondary-cerulean);
+    }
+    .profile-badge-row {
+      text-align: center;
+    }
   `;
 
   #lastEvaluatedKey?: string;
@@ -78,7 +101,28 @@ export class ScorePage extends BasePage(LitElement) {
   @state()
   scorePercentage: number = 0;
 
+  @state()
+  profileDisplayName?: string = getActiveSessionDisplayName();
+
   pageTitle = "Score";
+
+  get #userIcon() {
+    // user (solid) from https://heroicons.com/
+    return html`
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path
+          fill-rule="evenodd"
+          d="M7.5 6a4.5 4.5 0 1 1 9 0 4.5 4.5 0 0 1-9 0ZM3.751 20.105a8.25 8.25 0 0 1 16.498 0 .75.75 0 0 1-.437.695A18.683 18.683 0 0 1 12 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 0 1-.437-.695Z"
+          clip-rule="evenodd"
+        />
+      </svg>
+    `;
+  }
 
   #handleBackButtonClick() {
     this.dispatchEvent(
@@ -117,6 +161,14 @@ export class ScorePage extends BasePage(LitElement) {
     const verseText = `${verseReference} ${verseTextContent} ${verseReference}`;
 
     return html`
+      ${when(
+        this.profileDisplayName,
+        (name) => html`
+          <div class="profile-badge-row">
+            <span class="profile-badge">${this.#userIcon} ${name}</span>
+          </div>
+        `,
+      )}
       <score-banner
         verse-reference=${verseReference}
         recited-bible-verse=${recitedBibleVerse}
@@ -219,6 +271,8 @@ export class ScorePage extends BasePage(LitElement) {
   }
 
   willUpdate(changedProperties: PropertyValues<this>) {
+    this.profileDisplayName = getActiveSessionDisplayName();
+
     if (changedProperties.has("verseReference")) {
       this.pageTitle = `Score ${this.verseReference ?? ""}`;
     }
