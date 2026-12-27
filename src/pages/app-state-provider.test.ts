@@ -65,6 +65,25 @@ describe("<app-state-provider>", () => {
     Reflect.deleteProperty(document, "startViewTransition");
     history.replaceState({}, "", "/memorize-bible-verses/");
     vi.spyOn(globalThis, "scrollTo").mockImplementation(() => {});
+
+    if (!HTMLElement.prototype.attachInternals) {
+      HTMLElement.prototype.attachInternals = vi.fn(
+        () =>
+          ({
+            form: undefined,
+            shadowRoot: undefined,
+            states: new Set(),
+            labels: [],
+            validationMessage: "",
+            validity: { valid: true },
+            willValidate: true,
+            checkValidity: vi.fn(() => true),
+            reportValidity: vi.fn(() => true),
+            setFormValue: vi.fn(),
+            setValidity: vi.fn(),
+          }) as unknown as ElementInternals,
+      );
+    }
   });
 
   afterEach(() => {
@@ -206,6 +225,27 @@ describe("<app-state-provider>", () => {
     await vi.waitFor(() => {
       expect("viewTransition" in document.documentElement.dataset).toBe(false);
     });
+  });
+
+  test("sets verse and translation query params when navigate-to-page includes them", async () => {
+    await mountProvider();
+
+    provider.dispatchEvent(
+      new CustomEvent(CUSTOM_EVENT.NAVIGATE_TO_PAGE, {
+        detail: {
+          pageNavigation: {
+            nextPage: PAGE_NAME.ADVANCED_SEARCH_PAGE,
+            verse: "John 3:16",
+            translation: "BSB",
+          },
+        },
+      }),
+    );
+
+    expect(provider.currentPage).toBe(PAGE_NAME.ADVANCED_SEARCH_PAGE);
+    expect(location.hash).toBe(
+      "#/advanced-search?translation=BSB&verse=John+3%3A16",
+    );
   });
 
   test("cleans up data-view-transition and logs error message when View Transition rejects", async () => {

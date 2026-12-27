@@ -2,6 +2,7 @@ import { LitElement, css, html } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { when } from "lit/directives/when.js";
 
+import { CUSTOM_EVENT, PAGE_NAME } from "../../constants";
 import {
   clearMemorizedVersesFromLocalStorage,
   getActiveSessionDisplayName,
@@ -12,7 +13,10 @@ import {
   getTotalMemorizedPoints,
   getVerseCountForReference,
 } from "../../services/memorized-verses-points";
-import { buttonStyles } from "../../components/shared-styles";
+import {
+  buttonStyles,
+  visuallyHiddenStyles,
+} from "../../components/shared-styles";
 
 import "../../components/modal-dialog";
 import "./profile-switcher";
@@ -21,6 +25,7 @@ import "./profile-switcher";
 export class MemorizedVersesProgress extends LitElement {
   static styles = [
     buttonStyles,
+    visuallyHiddenStyles,
     css`
       :host {
         display: block;
@@ -63,17 +68,6 @@ export class MemorizedVersesProgress extends LitElement {
         height: 1.15rem;
         flex-shrink: 0;
       }
-      .sr-only {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        padding: 0;
-        margin: -1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-        border: 0;
-      }
       .modal-body-content {
         text-align: left;
       }
@@ -101,15 +95,61 @@ export class MemorizedVersesProgress extends LitElement {
         padding: 0;
       }
       li {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.75rem;
-        padding: 0.5rem 0;
+        padding: 0.15rem 0;
         border-bottom: 1px solid var(--color-lighter-gray);
       }
       li:last-child {
         border-bottom: none;
+      }
+      .verse-button {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.5rem 0.4rem;
+        margin: 0;
+        background: none;
+        border: none;
+        border-radius: 0.75rem;
+        color: var(--color-primary-prussian-blue);
+        text-align: left;
+        cursor: pointer;
+        font: inherit;
+      }
+      @media (hover: hover) {
+        .verse-button:hover {
+          background-color: var(--color-primary-mint-cream-darker-one);
+        }
+        .verse-button:hover .verse-reference,
+        .verse-button:hover .chevron-icon {
+          color: var(--color-primary-bright-pink-darker-one);
+        }
+        .verse-button:hover .chevron-icon {
+          transform: translateX(3px);
+        }
+      }
+      .verse-button:focus-visible {
+        outline: 0;
+        box-shadow: 0 0 0 0.2rem var(--color-focus-ring);
+      }
+      .verse-reference {
+        color: var(--color-primary-bright-pink);
+        text-decoration: underline;
+      }
+      .chevron-icon {
+        width: 1rem;
+        height: 1rem;
+        flex-shrink: 0;
+        color: var(--color-gray);
+        transition:
+          transform 150ms ease,
+          color 150ms ease;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .chevron-icon {
+          transition: none;
+        }
       }
       .item-meta {
         display: inline-flex;
@@ -164,11 +204,7 @@ export class MemorizedVersesProgress extends LitElement {
       .reset-section button.secondary {
         font-size: 0.875rem;
         padding: 0.2rem 0.75rem;
-      }
-      .reset-section button.primary {
         --primary-box-shadow-color-rgb: var(--color-primary-bright-pink-rgb);
-      }
-      .reset-section button.secondary {
         --secondary-box-shadow-color-rgb: var(--color-primary-bright-pink-rgb);
       }
     `,
@@ -202,6 +238,45 @@ export class MemorizedVersesProgress extends LitElement {
         />
       </svg>
     `;
+  }
+
+  get #chevronRightIcon() {
+    // chevron-right from https://heroicons.com/
+    return html`
+      <svg
+        class="chevron-icon"
+        xmlns="http://www.w3.org/2000/svg"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke-width="1.5"
+        stroke="currentColor"
+        aria-hidden="true"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="m8.25 4.5 7.5 7.5-7.5 7.5"
+        />
+      </svg>
+    `;
+  }
+
+  #handleVerseClick(verse: MemorizedVerse) {
+    this.isModalOpen = false;
+    this.isConfirmingReset = false;
+    this.dispatchEvent(
+      new CustomEvent(CUSTOM_EVENT.NAVIGATE_TO_PAGE, {
+        detail: {
+          pageNavigation: {
+            nextPage: PAGE_NAME.ADVANCED_SEARCH_PAGE,
+            verse: verse.reference,
+            translation: verse.bibleAbbreviation,
+          },
+        },
+        bubbles: true,
+        composed: true,
+      }),
+    );
   }
 
   #handleRequestReset() {
@@ -279,16 +354,26 @@ export class MemorizedVersesProgress extends LitElement {
           totalPoints > 0,
           () => html`
             <ul>
-              ${this.memorizedVerses.map(({ reference, bibleAbbreviation }) => {
+              ${this.memorizedVerses.map((verse) => {
+                const { reference, bibleAbbreviation } = verse;
                 const versePoints = getVerseCountForReference(reference);
                 const pointsLabel = `${versePoints} ${versePoints === 1 ? "pt" : "pts"}`;
                 return html`
                   <li>
-                    <span>${reference}</span>
-                    <span class="item-meta">
-                      <span class="points-pill">${pointsLabel}</span>
-                      <span class="translation-pill">${bibleAbbreviation}</span>
-                    </span>
+                    <button
+                      type="button"
+                      class="verse-button"
+                      @click=${() => this.#handleVerseClick(verse)}
+                    >
+                      <span class="verse-reference">${reference}</span>
+                      <span class="item-meta">
+                        <span class="points-pill">${pointsLabel}</span>
+                        <span class="translation-pill"
+                          >${bibleAbbreviation}</span
+                        >
+                        ${this.#chevronRightIcon}
+                      </span>
+                    </button>
                   </li>
                 `;
               })}
