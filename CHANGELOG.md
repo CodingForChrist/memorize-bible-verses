@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.51.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.50.0...v1.51.0) (2026-12-27)
+
+
+### Features
+
+* add multi-profile session support with validation and recovery ([#534](https://github.com/CodingForChrist/memorize-bible-verses/issues/534)) ([09c69f5](https://github.com/CodingForChrist/memorize-bible-verses/commit/09c69f59feaddcc6f642238ddf75df2ab520e2ef))
+
 ## [1.50.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.49.1...v1.50.0) (2026-12-26)
 
 
