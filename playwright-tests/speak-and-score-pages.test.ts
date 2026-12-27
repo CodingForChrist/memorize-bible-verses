@@ -309,4 +309,17 @@ test("keeps scores separate across multiple kid profiles", async ({ page }) => {
   await expect(page.locator("memorized-verses-progress")).toContainText(
     "Delilah • 1 point",
   );
+
+  // Clicking a memorized verse opens it on the Advanced Search page
+  await page.getByRole("button", { name: /John 3:16/ }).click();
+  await expect(page).toHaveURL(/\/#\/advanced-search\?/);
+  const currentUrl = new URL(page.url().replace("/#/", "/"));
+  expect(currentUrl.searchParams.get("translation")).toBe("NKJV");
+  expect(currentUrl.searchParams.get("verse")).toBe("John 3:16");
+  await expect(page).toHaveTitle(
+    "John 3:16 - Advanced Search - Memorize Bible Verses",
+  );
+  await expect(page.locator("bible-verse-blockquote")).toHaveText(
+    /For God so loved the world/,
+  );
 });

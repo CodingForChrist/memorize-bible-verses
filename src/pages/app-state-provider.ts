@@ -34,6 +34,8 @@ import type { BibleVerse } from "../schemas/bible-verse-schema";
 type PageNavigation = {
   nextPage: PageName;
   previousPage?: PageName;
+  verse?: string;
+  translation?: string;
 };
 
 function formatErrorMessage(error: unknown) {
@@ -207,6 +209,8 @@ export class AppStateProvider extends LitElement {
   async #viewTransitionForPageNavigation(pageNavigation: PageNavigation) {
     setStateInURL({
       pageName: pageNavigation.nextPage,
+      verse: pageNavigation.verse,
+      translation: pageNavigation.translation,
       shouldUpdateBrowserHistory: true,
     });
 

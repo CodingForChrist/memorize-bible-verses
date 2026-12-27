@@ -6,6 +6,8 @@ import { CUSTOM_EVENT, type PageName } from "../constants";
 type PageNavigation = {
   nextPage: PageName;
   previousPage?: PageName;
+  verse?: string;
+  translation?: string;
 };
 
 // eslint-disable-next-line tseslint/no-explicit-any

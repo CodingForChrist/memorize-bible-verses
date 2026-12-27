@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import "./memorized-verses-progress";
 import type { MemorizedVersesProgress } from "./memorized-verses-progress";
 import type { ModalDialog } from "../../components/modal-dialog";
@@ -9,7 +9,7 @@ import {
   renameSession,
   setActiveSession,
 } from "../../services/sessions";
-import { CUSTOM_EVENT } from "../../constants";
+import { CUSTOM_EVENT, PAGE_NAME } from "../../constants";
 
 describe("<memorized-verses-progress>", () => {
   let element: MemorizedVersesProgress;
@@ -218,5 +218,49 @@ describe("<memorized-verses-progress>", () => {
     expect(
       element.shadowRoot!.querySelector(".points-hint")?.textContent,
     ).toContain("Get 100% on a verse to earn your first point!");
+  });
+
+  test("navigates to advanced search with verse and translation when clicking a memorized verse", async () => {
+    saveMemorizedVerse({ reference: "John 3:16", bibleAbbreviation: "BSB" });
+
+    element = document.createElement(
+      "memorized-verses-progress",
+    ) as MemorizedVersesProgress;
+    document.body.append(element);
+    await element.updateComplete;
+
+    const navigateHandler = vi.fn();
+    element.addEventListener(CUSTOM_EVENT.NAVIGATE_TO_PAGE, navigateHandler);
+
+    (
+      element.shadowRoot!.querySelector(
+        "button.points-badge",
+      ) as HTMLButtonElement
+    ).click();
+    await element.updateComplete;
+
+    const verseButton = element.shadowRoot!.querySelector(
+      "button.verse-button",
+    ) as HTMLButtonElement;
+    verseButton.click();
+    await element.updateComplete;
+
+    expect(
+      (element.shadowRoot!.querySelector("modal-dialog") as ModalDialog).open,
+    ).toBe(false);
+    expect(navigateHandler).toHaveBeenCalledTimes(1);
+    expect(
+      (
+        navigateHandler.mock.calls[0][0] as CustomEvent<{
+          pageNavigation: unknown;
+        }>
+      ).detail,
+    ).toEqual({
+      pageNavigation: {
+        nextPage: PAGE_NAME.ADVANCED_SEARCH_PAGE,
+        verse: "John 3:16",
+        translation: "BSB",
+      },
+    });
   });
 });
