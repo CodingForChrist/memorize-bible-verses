@@ -3,7 +3,7 @@ import {
   getMemorizedVersesFromLocalStorage,
   setMemorizedVersesInLocalStorage,
   type MemorizedVerse,
-} from "./local-storage";
+} from "./sessions";
 
 export function getIndividualVerseKeys(reference: string): string[] {
   const parsed = VerseReferenceSchema.safeParse(reference);

@@ -2,7 +2,7 @@ import { LitElement, css, html } from "lit";
 import { customElement, state } from "lit/decorators.js";
 
 import { getStateFromURL } from "../services/router";
-import { getBibleTranslationFromLocalStorage } from "../services/local-storage";
+import { getBibleTranslationFromLocalStorage } from "../services/sessions";
 import { formControlStyles } from "./shared-styles";
 import { CUSTOM_EVENT } from "../constants";
 import {

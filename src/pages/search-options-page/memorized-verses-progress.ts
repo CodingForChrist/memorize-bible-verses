@@ -4,16 +4,18 @@ import { when } from "lit/directives/when.js";
 
 import {
   clearMemorizedVersesFromLocalStorage,
+  getActiveSessionDisplayName,
   getMemorizedVersesFromLocalStorage,
   type MemorizedVerse,
-} from "../services/local-storage";
+} from "../../services/sessions";
 import {
   getTotalMemorizedPoints,
   getVerseCountForReference,
-} from "../services/memorized-verses-points";
-import { buttonStyles } from "./shared-styles";
+} from "../../services/memorized-verses-points";
+import { buttonStyles } from "../../components/shared-styles";
 
-import "./collapsible-content";
+import "../../components/modal-dialog";
+import "./profile-switcher";
 
 @customElement("memorized-verses-progress")
 export class MemorizedVersesProgress extends LitElement {
@@ -29,28 +31,69 @@ export class MemorizedVersesProgress extends LitElement {
         display: inline-flex;
         align-items: center;
         gap: 0.4rem;
-        padding: 0.4rem 1rem;
+        padding: 0.45rem 1.1rem;
+        border: 1px solid rgba(var(--color-primary-prussian-blue-rgb), 0.16);
         border-radius: 999px;
         background-color: var(--color-primary-sunglow);
         color: var(--color-primary-prussian-blue);
+        font-family: inherit;
         font-weight: 700;
         font-size: 1rem;
+        cursor: pointer;
         box-shadow: 0 2px 6px rgba(var(--color-primary-prussian-blue-rgb), 0.12);
+        transition:
+          transform 120ms ease,
+          filter 120ms ease,
+          box-shadow 120ms ease;
+      }
+      .points-badge:hover {
+        filter: brightness(0.96);
+        box-shadow: 0 3px 8px rgba(var(--color-primary-prussian-blue-rgb), 0.18);
+      }
+      .points-badge:active {
+        transform: translateY(1px);
+      }
+      .points-badge:focus-visible {
+        outline: 0;
+        box-shadow: 0 0 0 0.25rem
+          rgba(var(--color-primary-sunglow-darker-two-rgb), 0.6);
       }
       .points-badge svg {
         width: 1.15rem;
         height: 1.15rem;
         flex-shrink: 0;
       }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+        border: 0;
+      }
+      .modal-body-content {
+        text-align: left;
+      }
       .points-hint {
         margin: 0.5rem 0 0;
         font-size: 0.9rem;
         color: var(--color-gray);
+        text-align: center;
       }
-      collapsible-content {
-        margin-top: 1rem;
+      .profile-section {
+        padding-bottom: 0.75rem;
+        margin-bottom: 0.75rem;
+        border-bottom: 1px solid var(--color-lighter-gray);
+        text-align: center;
+      }
+      .profile-section profile-switcher {
+        margin-bottom: 0;
+      }
+      modal-dialog {
         text-align: left;
-        background-color: var(--color-primary-mint-cream);
       }
       ul {
         list-style: none;
@@ -113,9 +156,19 @@ export class MemorizedVersesProgress extends LitElement {
       .reset-button:hover {
         background-color: var(--status-danger-background-color);
       }
+      .reset-button:focus-visible {
+        outline: 0;
+        box-shadow: 0 0 0 0.25rem var(--color-focus-ring);
+      }
+      .reset-section button.primary,
       .reset-section button.secondary {
         font-size: 0.875rem;
         padding: 0.2rem 0.75rem;
+      }
+      .reset-section button.primary {
+        --primary-box-shadow-color-rgb: var(--color-primary-bright-pink-rgb);
+      }
+      .reset-section button.secondary {
         --secondary-box-shadow-color-rgb: var(--color-primary-bright-pink-rgb);
       }
     `,
@@ -125,10 +178,13 @@ export class MemorizedVersesProgress extends LitElement {
   memorizedVerses: MemorizedVerse[] = getMemorizedVersesFromLocalStorage();
 
   @state()
+  profileDisplayName?: string = getActiveSessionDisplayName();
+
+  @state()
   isConfirmingReset: boolean = false;
 
   @state()
-  isListExpanded: boolean = false;
+  isModalOpen: boolean = false;
 
   get #starIcon() {
     // star (solid) from https://heroicons.com/
@@ -156,15 +212,26 @@ export class MemorizedVersesProgress extends LitElement {
     this.isConfirmingReset = false;
   }
 
-  #handleListToggle(event: CustomEvent<{ expanded: boolean }>) {
-    this.isListExpanded = event.detail.expanded;
+  #handleOpenModal() {
+    this.isModalOpen = true;
+  }
+
+  #handleCloseModal() {
+    this.isModalOpen = false;
+    this.isConfirmingReset = false;
+  }
+
+  #handleSessionChange() {
+    this.memorizedVerses = getMemorizedVersesFromLocalStorage();
+    this.profileDisplayName = getActiveSessionDisplayName();
+    this.isConfirmingReset = false;
   }
 
   #handleConfirmReset() {
     clearMemorizedVersesFromLocalStorage();
     this.memorizedVerses = [];
     this.isConfirmingReset = false;
-    this.isListExpanded = false;
+    this.isModalOpen = false;
   }
 
   #renderResetControls() {
@@ -180,8 +247,12 @@ export class MemorizedVersesProgress extends LitElement {
       `;
     }
 
+    const resetPrompt = this.profileDisplayName
+      ? `Reset ${this.profileDisplayName}'s points?`
+      : "Reset all points?";
+
     return html`
-      <span>Reset all points?</span>
+      <span>${resetPrompt}</span>
       <button type="button" class="primary" @click=${this.#handleConfirmReset}>
         Yes, reset
       </button>
@@ -191,15 +262,21 @@ export class MemorizedVersesProgress extends LitElement {
     `;
   }
 
-  #renderMemorizedList(totalPoints: number) {
+  #renderModalContent(totalPoints: number) {
+    if (!this.isModalOpen) {
+      return;
+    }
+
     return html`
-      <collapsible-content
-        heading=${`Memorized Verses (${totalPoints})`}
-        ?expanded=${this.isListExpanded}
-        @expanded-change=${this.#handleListToggle}
-      >
+      <span slot="heading">Memorized Verses (${totalPoints})</span>
+      <div slot="body" class="modal-body-content">
+        <div class="profile-section">
+          <profile-switcher
+            @update-session=${this.#handleSessionChange}
+          ></profile-switcher>
+        </div>
         ${when(
-          this.isListExpanded,
+          totalPoints > 0,
           () => html`
             <ul>
               ${this.memorizedVerses.map(({ reference, bibleAbbreviation }) => {
@@ -218,35 +295,44 @@ export class MemorizedVersesProgress extends LitElement {
             </ul>
             <div class="reset-section">${this.#renderResetControls()}</div>
           `,
+          () => html`
+            <p class="points-hint">
+              Get 100% on a verse to earn your first point!
+            </p>
+          `,
         )}
-      </collapsible-content>
+      </div>
     `;
   }
 
   render() {
     const count = getTotalMemorizedPoints(this.memorizedVerses);
-    const label = `${count} ${count === 1 ? "point" : "points"}`;
+    const pointsLabel = `${count} ${count === 1 ? "point" : "points"}`;
+    const badgeLabel = this.profileDisplayName
+      ? `${this.profileDisplayName} • ${pointsLabel}`
+      : pointsLabel;
 
     return html`
-      <div class="points-badge" role="status">
+      <span class="sr-only" role="status">${badgeLabel}</span>
+      <button
+        type="button"
+        class="points-badge"
+        @click=${this.#handleOpenModal}
+      >
         ${this.#starIcon}
-        <span>${label}</span>
-      </div>
-      ${when(
-        count > 0,
-        () => this.#renderMemorizedList(count),
-        () =>
-          html`<p class="points-hint">
-            Get 100% on a verse to earn your first point!
-          </p>`,
-      )}
+        <span>${badgeLabel}</span>
+      </button>
+      <modal-dialog ?open=${this.isModalOpen} @close=${this.#handleCloseModal}>
+        ${this.#renderModalContent(count)}
+      </modal-dialog>
     `;
   }
 
   connectedCallback() {
     super.connectedCallback();
     this.memorizedVerses = getMemorizedVersesFromLocalStorage();
+    this.profileDisplayName = getActiveSessionDisplayName();
     this.isConfirmingReset = false;
-    this.isListExpanded = false;
+    this.isModalOpen = false;
   }
 }

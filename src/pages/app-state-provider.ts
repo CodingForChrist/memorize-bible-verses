@@ -4,7 +4,11 @@ import { choose } from "lit/directives/choose.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 
 import { CUSTOM_EVENT, PAGE_NAME, type PageName } from "../constants";
-import { setBibleTranslationInLocalStorage } from "../services/local-storage";
+import {
+  getBibleTranslationFromLocalStorage,
+  setBibleTranslationInLocalStorage,
+} from "../services/sessions";
+import { getAllBibleTranslations } from "../data/bible-translation-model";
 import { fetchHealthCheck } from "../services/api";
 import { logger } from "../services/logger";
 
@@ -118,6 +122,27 @@ export class AppStateProvider extends LitElement {
       payload: {
         verse: bibleVerse.reference,
         bibleId: bibleVerse.bibleId,
+      },
+    });
+  };
+
+  #handleUpdateSession = () => {
+    const savedTranslation = getBibleTranslationFromLocalStorage();
+    this.selectedBibleTranslation = savedTranslation
+      ? getAllBibleTranslations().find(
+          (entry) => entry.id === savedTranslation.id,
+        )
+      : undefined;
+    setStateInURL({
+      pageName: this.currentPage,
+      translation: savedTranslation?.abbreviation ?? "",
+      verse: getStateFromURL()?.verse,
+      shouldUpdateBrowserHistory: false,
+    });
+    logger.info({
+      message: `${CUSTOM_EVENT.UPDATE_SESSION} event`,
+      payload: {
+        translation: savedTranslation?.abbreviation,
       },
     });
   };
@@ -337,6 +362,11 @@ export class AppStateProvider extends LitElement {
     this.addEventListener(
       CUSTOM_EVENT.UPDATE_RECITED_BIBLE_VERSE,
       this.#handleUpdateRecitedBibleVerse,
+      { signal },
+    );
+    this.addEventListener(
+      CUSTOM_EVENT.UPDATE_SESSION,
+      this.#handleUpdateSession,
       { signal },
     );
   }

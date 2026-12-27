@@ -115,6 +115,25 @@ describe("setStateInURL()", () => {
       "http://localhost:3000/memorize-bible-verses/#/advanced-search?translation=NASB+1995&verse=John+3%3A16",
     );
   });
+
+  test("should remove translation parameter when translation is an empty string", () => {
+    stubLocationData({
+      hash: "#/verses-for-awana?translation=NASB+1995&verse=Psalm+9%3A10",
+    });
+
+    const replaceStateSpy = vi.spyOn(history, "replaceState");
+    setStateInURL({
+      pageName: "verses-for-awana",
+      translation: "",
+      shouldUpdateBrowserHistory: false,
+    });
+
+    expect(replaceStateSpy).toHaveBeenCalledWith(
+      {},
+      "",
+      "http://localhost:3000/memorize-bible-verses/#/verses-for-awana?verse=Psalm+9%3A10",
+    );
+  });
 });
 
 describe("deleteUnknownParametersInURL()", () => {
