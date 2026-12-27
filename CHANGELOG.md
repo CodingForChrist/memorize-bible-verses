@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.52.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.51.0...v1.52.0) (2026-12-27)
+
+
+### Features
+
+* make memorized verses clickable to open in advanced search ([#538](https://github.com/CodingForChrist/memorize-bible-verses/issues/538)) ([bed9aa3](https://github.com/CodingForChrist/memorize-bible-verses/commit/bed9aa3fc48e5a1457e8fe6c7c77c3e8a7a2c588))
+
+
+### Bug Fixes
+
+* prevent sticky hover state on read full chapter button ([#536](https://github.com/CodingForChrist/memorize-bible-verses/issues/536)) ([6dd2183](https://github.com/CodingForChrist/memorize-bible-verses/commit/6dd2183cdc3de440ce360c99f4e9f6514521a04a))
+
 ## [1.51.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.50.0...v1.51.0) (2026-12-27)
 
 
