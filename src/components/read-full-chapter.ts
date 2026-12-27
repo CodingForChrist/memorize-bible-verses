@@ -52,9 +52,11 @@ export class ReadFullChapter extends LitElement {
         text-decoration: underline;
         border-radius: 0.25rem;
       }
-      .read-full-chapter-button:hover {
-        background-color: var(--color-primary-bright-pink);
-        color: var(--color-primary-mint-cream);
+      @media (hover: hover) {
+        .read-full-chapter-button:hover {
+          background-color: var(--color-primary-bright-pink);
+          color: var(--color-primary-mint-cream);
+        }
       }
       .read-full-chapter-button:focus-visible {
         outline: none;
