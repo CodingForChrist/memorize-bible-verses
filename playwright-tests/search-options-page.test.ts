@@ -58,11 +58,9 @@ test("awana button", async ({ page }) => {
   );
 });
 
-test("power user button", async ({ page }) => {
+test("search any verse button", async ({ page }) => {
   await page.goto("/#/search-options");
-  await page
-    .getByRole("button", { name: "Power User: Choose Your Verses" })
-    .click();
+  await page.getByRole("button", { name: "Search Any Verse" }).click();
 
   await expect(page).toHaveURL(/\/#\/advanced-search/);
   await expect(page).toHaveTitle("Advanced Search - Memorize Bible Verses");

@@ -17,9 +17,10 @@ export class AppFooter extends LitElement {
     css`
       :host {
         display: block;
+        margin-top: auto;
       }
       footer {
-        margin-top: 8rem;
+        padding-top: 12rem;
       }
       button.svg-icon-container {
         --svg-icon-container-focus-box-shadow: 0 0 0 0.2rem

@@ -15,6 +15,7 @@ export class VerseTextPageTemplate extends LitElement {
       }
       h1 {
         font-family: var(--font-heading);
+        letter-spacing: 0.015em;
         font-size: 2rem;
         font-weight: 400;
         margin: 2rem 0 1rem;
@@ -74,7 +75,8 @@ export class VerseTextPageTemplate extends LitElement {
         z-index: 10;
       }
       .page-navigation button {
-        min-width: 6rem;
+        --base-padding: 0.55rem 1.4rem;
+        min-width: 7.5rem;
       }
       @keyframes forward-button-pulse {
         0%,

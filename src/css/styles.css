@@ -106,7 +106,10 @@ body.no-scroll {
 
 #app-container {
   box-sizing: border-box;
-  margin: 0 auto 4rem;
+  display: flex;
+  flex-direction: column;
+  margin: 0 auto;
+  padding-bottom: 2rem;
   max-width: 48rem;
   min-width: 16rem;
   min-height: 100vh;
@@ -114,6 +117,6 @@ body.no-scroll {
 
   /* small breakpoint - 448 pixels */
   @media (width >= 28rem) {
-    padding: 0 0.5rem;
+    padding-inline: 0.5rem;
   }
 }

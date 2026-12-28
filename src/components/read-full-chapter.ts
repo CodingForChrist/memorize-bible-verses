@@ -41,26 +41,52 @@ export class ReadFullChapter extends LitElement {
     buttonStyles,
     css`
       :host {
-        display: block;
+        display: inline-block;
       }
       .read-full-chapter-button {
-        background: none;
-        border: none;
-        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem;
+        padding: 0.3rem 0.8rem;
+        border: 1px solid var(--color-light-gray);
+        border-radius: 999px;
+        background-color: transparent;
+        color: var(--color-gray);
+        font: inherit;
         font-size: 0.875rem;
-        color: var(--color-primary-bright-pink);
-        text-decoration: underline;
-        border-radius: 0.25rem;
+        line-height: 1.4;
+        white-space: nowrap;
+        cursor: pointer;
+        transition:
+          color 150ms ease,
+          background-color 150ms ease,
+          border-color 150ms ease;
       }
       @media (hover: hover) {
         .read-full-chapter-button:hover {
-          background-color: var(--color-primary-bright-pink);
-          color: var(--color-primary-mint-cream);
+          background-color: var(--color-primary-mint-cream-darker-one);
+          color: var(--color-primary-bright-pink);
+          border-color: rgba(var(--color-primary-bright-pink-rgb), 0.45);
         }
       }
       .read-full-chapter-button:focus-visible {
-        outline: none;
+        outline: 0;
         box-shadow: 0 0 0 0.2rem rgba(var(--color-primary-bright-pink-rgb), 0.4);
+      }
+      .read-full-chapter-button:active {
+        transform: scale(0.95);
+      }
+      .read-full-chapter-button svg {
+        display: block;
+        width: 1.05rem;
+        height: 1.05rem;
+        flex-shrink: 0;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .read-full-chapter-button {
+          transition: none;
+        }
       }
       .retry-button {
         display: block;
@@ -130,6 +156,26 @@ export class ReadFullChapter extends LitElement {
 
   @state()
   isOpen: boolean = false;
+
+  get #bookOpenIcon() {
+    // book-open (outline) from https://heroicons.com/
+    return html`
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke-width="1.5"
+        stroke="currentColor"
+        aria-hidden="true"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25"
+        />
+      </svg>
+    `;
+  }
 
   get #chapterHeading() {
     if (!this.bibleVerse) {
@@ -223,7 +269,8 @@ export class ReadFullChapter extends LitElement {
         aria-label=${`Read the full chapter: ${this.#chapterHeading}`}
         @click=${this.#handleOpen}
       >
-        Read the full chapter
+        ${this.#bookOpenIcon}
+        <span>Read the full chapter</span>
       </button>
       <modal-dialog ?open=${this.isOpen} @close=${this.#handleClose}>
         ${this.#renderModalContent()}
