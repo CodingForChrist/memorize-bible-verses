@@ -27,37 +27,23 @@ export class InstructionsPage extends BasePage(LitElement) {
         line-height: 0;
       }
       header img {
-        margin-bottom: 1rem;
-        width: 10rem;
-
-        @media (min-width: ${breakpointsREM.large}rem) {
-          margin: 1rem 0 1.25rem;
-          width: 14rem;
-        }
+        margin: clamp(0rem, -1.5rem + 7vw, 2rem) 0
+          clamp(1rem, 0.25rem + 3.5vw, 2rem);
+        width: clamp(10rem, 6rem + 18.75vw, 14rem);
       }
       .tagline {
-        margin: 0 auto 1.75rem;
+        margin: 0 auto clamp(1.75rem, 0.25rem + 7vw, 3.5rem);
         max-width: 24rem;
         font-size: 1.05rem;
         color: var(--color-primary-prussian-blue);
         text-wrap: balance;
-
-        @media (min-width: ${breakpointsREM.large}rem) {
-          margin-bottom: 2.5rem;
-          max-width: none;
-        }
       }
       h2 {
         font-family: var(--font-heading);
         letter-spacing: 0.015em;
-        font-size: 1.35rem;
+        font-size: clamp(1.35rem, 1.1rem + 1.2vw, 1.6rem);
         font-weight: 400;
-        margin: 0 0 0.25rem;
-
-        @media (min-width: ${breakpointsREM.large}rem) {
-          font-size: 1.6rem;
-          margin-bottom: 0.5rem;
-        }
+        margin: 0 0 clamp(0.25rem, -0.5rem + 3.5vw, 0.85rem);
       }
       p {
         margin: 0;
@@ -70,25 +56,17 @@ export class InstructionsPage extends BasePage(LitElement) {
       button {
         --base-padding: 0.65rem 1.75rem;
         --primary-box-shadow-color-rgb: var(--color-primary-bright-pink-rgb);
-        margin-top: 2rem;
+        margin-top: clamp(2rem, 0.5rem + 7vw, 3.5rem);
         min-width: 12rem;
         font-family: var(--font-heading);
         font-size: 1.375rem;
         letter-spacing: 0.025em;
-
-        @media (min-width: ${breakpointsREM.large}rem) {
-          margin-top: 2.5rem;
-        }
       }
       .video-section {
-        margin-top: 2.5rem;
-
-        @media (min-width: ${breakpointsREM.large}rem) {
-          margin-top: 4rem;
-        }
+        margin-top: clamp(2.5rem, 0rem + 11.7vw, 5.5rem);
       }
       .video-heading {
-        margin-bottom: 1rem;
+        margin-bottom: clamp(1rem, 0.5rem + 2.35vw, 1.5rem);
       }
       .grid-container {
         list-style: none;
@@ -96,11 +74,12 @@ export class InstructionsPage extends BasePage(LitElement) {
         margin: 0;
         display: grid;
         gap: 1.25rem;
-
-        @media (min-width: ${breakpointsREM.large}rem) {
+      }
+      @media (min-width: ${breakpointsREM.extraLarge}rem) {
+        .grid-container {
           grid-auto-flow: column;
           grid-auto-columns: 1fr;
-          gap: 2rem;
+          gap: 3rem;
         }
       }
     `,
