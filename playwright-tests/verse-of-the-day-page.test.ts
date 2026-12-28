@@ -145,7 +145,7 @@ test("switches bible translation and selects a verse from the verse list modal",
     0,
   );
 
-  await page.getByRole("button", { name: "John 3:16" }).click();
+  await page.getByRole("button", { name: "John 3:16", exact: true }).click();
   await expect(
     page.getByRole("textbox", { name: "Date for Verse of the Day" }),
   ).toHaveValue("2025-12-01");
@@ -154,10 +154,9 @@ test("switches bible translation and selects a verse from the verse list modal",
   ).not.toHaveValue(bibleIdNKJV);
 
   await page.getByRole("button", { name: "Verse List for 2025" }).click();
-  await expect(page.getByRole("button", { name: "John 3:16" })).toHaveAttribute(
-    "aria-current",
-    "date",
-  );
+  await expect(
+    page.getByRole("button", { name: "John 3:16", exact: true }),
+  ).toHaveAttribute("aria-current", "date");
 });
 
 test("keeps Step 2 disabled until verse of the day finishes loading", async ({

@@ -7,13 +7,17 @@ import {
   getActiveSessionDisplayName,
   getAwanaBookFromLocalStorage,
   getBibleTranslationFromLocalStorage,
+  getFavoriteVersesFromLocalStorage,
   getMemorizedVersesFromLocalStorage,
   getSessions,
+  isFavoriteVerse,
+  removeFavoriteVerse,
   renameSession,
   setActiveSession,
   setAwanaBookInLocalStorage,
   setBibleTranslationInLocalStorage,
   setMemorizedVersesInLocalStorage,
+  toggleFavoriteVerse,
 } from "./sessions";
 import { clearLocalStorageFallback } from "./local-storage";
 
@@ -126,6 +130,7 @@ describe("sessions", () => {
             memorizedAt: "2026-01-01T00:00:00.000Z",
           },
         ],
+        favoriteVerses: [],
       },
       {
         id: "delilah",
@@ -133,6 +138,7 @@ describe("sessions", () => {
         bibleTranslation: undefined,
         awanaBook: undefined,
         memorizedVerses: [],
+        favoriteVerses: [],
       },
     ]);
     // Falls back to first valid profile when activeSessionId pointed to the corrupted entry
@@ -203,6 +209,48 @@ describe("sessions", () => {
     // Cannot delete the last remaining session
     expect(deleteSession(first.id)).toBe(false);
     expect(getSessions()).toHaveLength(1);
+  });
+
+  test("toggles, removes, and isolates favorite verses per profile and filters invalid entries", () => {
+    localStorage.setItem(
+      "sessions",
+      `{"activeSessionId":"default","sessions":[{"id":"default","name":"Micah","favoriteVerses":[null,{"reference":"${" ".repeat(3)}","bibleAbbreviation":"NKJV","favoritedAt":"x"},{"reference":"Romans 8:28","bibleAbbreviation":"NKJV","favoritedAt":"2026-01-01T00:00:00.000Z"}]}]}`,
+    );
+
+    expect(getFavoriteVersesFromLocalStorage()).toEqual([
+      {
+        reference: "Romans 8:28",
+        bibleAbbreviation: "NKJV",
+        favoritedAt: "2026-01-01T00:00:00.000Z",
+      },
+    ]);
+    expect(isFavoriteVerse("romans 8:28", "nkjv")).toBe(true);
+    expect(isFavoriteVerse("Romans 8:28", "BSB")).toBe(false);
+
+    // Toggle adds a new favorite and removes an existing one
+    expect(
+      toggleFavoriteVerse({ reference: "John 3:16", bibleAbbreviation: "BSB" }),
+    ).toBe(true);
+    expect(getFavoriteVersesFromLocalStorage()).toHaveLength(2);
+    expect(
+      toggleFavoriteVerse({
+        reference: "romans 8:28",
+        bibleAbbreviation: "nkjv",
+      }),
+    ).toBe(false);
+    expect(getFavoriteVersesFromLocalStorage()).toHaveLength(1);
+
+    // Isolated across profiles
+    const delilah = createSession("Delilah")!;
+    expect(getFavoriteVersesFromLocalStorage()).toEqual([]);
+    toggleFavoriteVerse({ reference: "Psalm 23:1", bibleAbbreviation: "NKJV" });
+    removeFavoriteVerse({ reference: "psalm 23:1", bibleAbbreviation: "nkjv" });
+    expect(getFavoriteVersesFromLocalStorage()).toEqual([]);
+
+    setActiveSession(getSessions()[0].id);
+    expect(getFavoriteVersesFromLocalStorage()[0].reference).toBe("John 3:16");
+    setActiveSession(delilah.id);
+    expect(getFavoriteVersesFromLocalStorage()).toEqual([]);
   });
 
   test("ignores short or blank names and unknown session ids", () => {

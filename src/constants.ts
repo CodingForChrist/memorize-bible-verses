@@ -17,6 +17,7 @@ export const PAGE_NAME = {
   PSALM_23_PAGE: "psalm-23",
   VERSES_FOR_AWANA_PAGE: "verses-for-awana",
   ADVANCED_SEARCH_PAGE: "advanced-search",
+  FAVORITE_VERSES_PAGE: "favorite-verses",
   SPEAK_VERSE_FROM_MEMORY_PAGE: "speak-verse-from-memory",
   SCORE_PAGE: "score",
 } as const;

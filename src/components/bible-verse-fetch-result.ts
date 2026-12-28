@@ -4,12 +4,14 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { Task, TaskStatus } from "@lit/task";
 
 import { fetchBibleVerseWithCache } from "../services/api";
+import { getAllBibleTranslations } from "../data/bible-translation-model";
 import { CUSTOM_EVENT } from "../constants";
 import { buttonStyles } from "./shared-styles";
 
 import "./alert-message";
 import "./loading-spinner";
 import "./bible-verse-blockquote";
+import "./favorite-verse-button";
 import "./read-full-chapter";
 
 import type { BibleVerse } from "../schemas/bible-verse-schema";
@@ -28,8 +30,18 @@ export class BibleVerseFetchResult extends LitElement {
       alert-message {
         margin-top: 3rem;
       }
-      read-full-chapter {
-        margin-top: 1.5rem;
+      .verse-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+        margin-top: 2.5rem;
+        padding-top: 1.25rem;
+        border-top: 1px solid var(--color-lighter-gray);
+      }
+      .stale-verse favorite-verse-button {
+        display: none;
       }
       alert-message {
         margin-bottom: 2rem;
@@ -145,8 +157,17 @@ export class BibleVerseFetchResult extends LitElement {
     if (!bibleVerse || !this.bibleId) {
       return;
     }
-    const { content, verseCount, bibleId, citationText, citationLink } =
-      bibleVerse;
+    const {
+      content,
+      reference,
+      verseCount,
+      bibleId,
+      citationText,
+      citationLink,
+    } = bibleVerse;
+    const bibleAbbreviation = getAllBibleTranslations().find(
+      (entry) => entry.id === bibleId,
+    )?.abbreviation;
     return html`
       <bible-verse-blockquote
         .content=${content}
@@ -156,13 +177,23 @@ export class BibleVerseFetchResult extends LitElement {
         citation-text=${citationText}
         citation-link=${ifDefined(citationLink)}
       >
-        ${
-          this.hideLinkForReadFullChapter
-            ? undefined
-            : html`<read-full-chapter
-                .bibleVerse=${bibleVerse}
-              ></read-full-chapter>`
-        }
+        <div class="verse-actions">
+          ${
+            this.hideLinkForReadFullChapter
+              ? undefined
+              : html`<read-full-chapter
+                  .bibleVerse=${bibleVerse}
+                ></read-full-chapter>`
+          }
+          ${
+            bibleAbbreviation
+              ? html`<favorite-verse-button
+                  verse-reference=${reference}
+                  bible-abbreviation=${bibleAbbreviation}
+                ></favorite-verse-button>`
+              : undefined
+          }
+        </div>
       </bible-verse-blockquote>
     `;
   }

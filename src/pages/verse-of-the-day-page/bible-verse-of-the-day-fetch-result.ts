@@ -4,6 +4,7 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { Task, TaskStatus } from "@lit/task";
 
 import { fetchBibleVerseOfTheDayWithCache } from "../../services/api";
+import { getAllBibleTranslations } from "../../data/bible-translation-model";
 import { parseDate, formatDate } from "./date-time-utility";
 import { CUSTOM_EVENT } from "../../constants";
 import { buttonStyles } from "../../components/shared-styles";
@@ -11,6 +12,7 @@ import { buttonStyles } from "../../components/shared-styles";
 import "../../components/alert-message";
 import "../../components/loading-spinner";
 import "../../components/bible-verse-blockquote";
+import "../../components/favorite-verse-button";
 import "../../components/read-full-chapter";
 
 import type { BibleVerse } from "../../schemas/bible-verse-schema";
@@ -27,8 +29,18 @@ export class BibleVerseOfTheDayFetchResult extends LitElement {
       alert-message {
         margin-top: 3rem;
       }
-      read-full-chapter {
-        margin-top: 1.5rem;
+      .verse-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+        margin-top: 2.5rem;
+        padding-top: 1.25rem;
+        border-top: 1px solid var(--color-lighter-gray);
+      }
+      .stale-verse favorite-verse-button {
+        display: none;
       }
       alert-message {
         margin-bottom: 2rem;
@@ -127,6 +139,9 @@ export class BibleVerseOfTheDayFetchResult extends LitElement {
       citationLink,
       citationText,
     } = bibleVerse;
+    const bibleAbbreviation = getAllBibleTranslations().find(
+      (entry) => entry.id === bibleId,
+    )?.abbreviation;
 
     return html`
       <h2>${reference}</h2>
@@ -137,7 +152,17 @@ export class BibleVerseOfTheDayFetchResult extends LitElement {
         citation-text=${citationText}
         citation-link=${ifDefined(citationLink)}
       >
-        <read-full-chapter .bibleVerse=${bibleVerse}></read-full-chapter>
+        <div class="verse-actions">
+          <read-full-chapter .bibleVerse=${bibleVerse}></read-full-chapter>
+          ${
+            bibleAbbreviation
+              ? html`<favorite-verse-button
+                  verse-reference=${reference}
+                  bible-abbreviation=${bibleAbbreviation}
+                ></favorite-verse-button>`
+              : undefined
+          }
+        </div>
       </bible-verse-blockquote>
     `;
   }

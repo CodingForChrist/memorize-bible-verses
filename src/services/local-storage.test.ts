@@ -2,8 +2,13 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   clearLocalStorageFallback,
   getLocalStorageItem,
+  isLocalStorageSupported,
   logLocalStorageSupport,
+  readFromLocalStorage,
+  readFromMemory,
   setLocalStorageItem,
+  writeToLocalStorage,
+  writeToMemory,
 } from "./local-storage";
 import { logger } from "./logger";
 
@@ -19,12 +24,43 @@ describe("local-storage", () => {
     clearLocalStorageFallback();
   });
 
-  test("round-trips JSON values", () => {
-    setLocalStorageItem("testKey", { name: "Micah", points: 3 });
+  test("round-trips JSON values with dedicated localStorage and memory helpers", () => {
+    writeToLocalStorage("lsKey", { name: "Micah", points: 3 });
+    expect(readFromLocalStorage("lsKey")).toEqual({ name: "Micah", points: 3 });
+
+    writeToMemory("memKey", { name: "Delilah", points: 1 });
+    expect(readFromMemory("memKey")).toEqual({ name: "Delilah", points: 1 });
+
+    setLocalStorageItem("testKey", { name: "Hannah", points: 2 });
     expect(getLocalStorageItem("testKey")).toEqual({
-      name: "Micah",
-      points: 3,
+      name: "Hannah",
+      points: 2,
     });
+  });
+
+  test("readFromLocalStorage and writeToLocalStorage throw when localStorage fails", () => {
+    const getItemSpy = vi
+      .spyOn(localStorage, "getItem")
+      .mockImplementation(() => {
+        throw new DOMException("Storage disabled", "SecurityError");
+      });
+    const setItemSpy = vi
+      .spyOn(localStorage, "setItem")
+      .mockImplementation(() => {
+        throw new DOMException("Quota exceeded", "QuotaExceededError");
+      });
+
+    try {
+      expect(() => readFromLocalStorage("sessions")).toThrow(
+        "Storage disabled",
+      );
+      expect(() => writeToLocalStorage("sessions", { ok: true })).toThrow(
+        "Quota exceeded",
+      );
+    } finally {
+      getItemSpy.mockRestore();
+      setItemSpy.mockRestore();
+    }
   });
 
   test("returns undefined when key is missing or JSON is malformed", () => {
@@ -34,45 +70,54 @@ describe("local-storage", () => {
     expect(getLocalStorageItem("badKey")).toBeUndefined();
   });
 
-  test("falls back to in-memory storage when localStorage throws", () => {
+  test("remembers when localStorage is unsupported and routes reads/writes to memory", () => {
     const setItemSpy = vi
       .spyOn(localStorage, "setItem")
       .mockImplementation(() => {
-        throw new Error("Quota exceeded");
+        throw new DOMException("Storage disabled", "SecurityError");
       });
     const getItemSpy = vi
       .spyOn(localStorage, "getItem")
       .mockImplementation(() => {
-        throw new Error("Storage disabled");
+        throw new DOMException("Storage disabled", "SecurityError");
       });
 
     try {
+      expect(isLocalStorageSupported()).toBe(false);
       setLocalStorageItem("sessions", { activeSessionId: "a", sessions: [] });
       expect(getLocalStorageItem("sessions")).toEqual({
         activeSessionId: "a",
         sessions: [],
       });
-      expect(getItemSpy).toHaveBeenCalledWith("sessions");
+
+      // Only the initial support probe touched localStorage
+      expect(setItemSpy).toHaveBeenCalledTimes(1);
+      expect(getItemSpy).not.toHaveBeenCalled();
     } finally {
       setItemSpy.mockRestore();
       getItemSpy.mockRestore();
     }
   });
 
-  test("uses in-memory fallback when setItem throws and getItem returns nothing", () => {
+  test("returns newer in-memory value instead of stale localStorage when storage is full", () => {
+    setLocalStorageItem("sessions", { version: 1 });
+    expect(getLocalStorageItem("sessions")).toEqual({ version: 1 });
+
     const setItemSpy = vi
       .spyOn(localStorage, "setItem")
       .mockImplementation(() => {
-        throw new Error("Quota exceeded");
+        throw new DOMException("Quota exceeded", "QuotaExceededError");
       });
 
     try {
       setLocalStorageItem("sessions", { version: 2 });
+      // Must return the newer in-memory value, not the stale version 1 in localStorage
       expect(getLocalStorageItem("sessions")).toEqual({ version: 2 });
     } finally {
       setItemSpy.mockRestore();
     }
 
+    // Recovers and persists once space is available again
     setLocalStorageItem("sessions", { version: 3 });
     expect(getLocalStorageItem("sessions")).toEqual({ version: 3 });
     expect(JSON.parse(localStorage.getItem("sessions")!)).toEqual({
@@ -80,7 +125,7 @@ describe("local-storage", () => {
     });
   });
 
-  test("logs whether local storage is supported", () => {
+  test("logs cached localStorage support status", () => {
     const infoSpy = vi.spyOn(logger, "info").mockImplementation(() => {});
     const warnSpy = vi.spyOn(logger, "warn").mockImplementation(() => {});
 
@@ -90,6 +135,7 @@ describe("local-storage", () => {
     });
     expect(warnSpy).not.toHaveBeenCalled();
 
+    clearLocalStorageFallback();
     const setItemSpy = vi
       .spyOn(localStorage, "setItem")
       .mockImplementation(() => {

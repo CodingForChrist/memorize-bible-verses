@@ -1,10 +1,11 @@
 import { LitElement, css, html } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { customElement, property, state } from "lit/decorators.js";
 
 import { BasePage } from "../base-page-mixin";
 import { PAGE_NAME } from "../../constants";
 import { breakpointsREM, buttonStyles } from "../../components/shared-styles";
 import { logLocalStorageSupport } from "../../services/local-storage";
+import { getFavoriteVersesFromLocalStorage } from "../../services/sessions";
 
 import "./memorized-verses-progress";
 
@@ -112,13 +113,32 @@ export class SearchOptionsPage extends BasePage(LitElement) {
           --color-secondary-cerulean-darker-two
         );
       }
+      .button-color-sunglow {
+        --primary-color: var(--color-primary-prussian-blue);
+        --primary-color-hover: var(--color-primary-prussian-blue);
+        --primary-background-color: var(--color-primary-sunglow);
+        --primary-box-shadow-color-rgb: var(
+          --color-primary-sunglow-darker-two-rgb
+        );
+        --primary-background-color-hover: var(
+          --color-primary-sunglow-darker-one
+        );
+        --primary-border-color-hover: var(--color-primary-sunglow-darker-two);
+      }
     `,
   ];
 
   @property({ attribute: "bible-id", reflect: true })
   bibleId?: string;
 
+  @state()
+  favoriteCount: number = 0;
+
   pageTitle = "Search Options";
+
+  #syncFavoriteCount() {
+    this.favoriteCount = getFavoriteVersesFromLocalStorage().length;
+  }
 
   render() {
     const {
@@ -127,14 +147,21 @@ export class SearchOptionsPage extends BasePage(LitElement) {
       PSALM_23_PAGE,
       VERSES_FOR_AWANA_PAGE,
       ADVANCED_SEARCH_PAGE,
+      FAVORITE_VERSES_PAGE,
     } = PAGE_NAME;
+    const favoritesLabel =
+      this.favoriteCount > 0
+        ? `Favorite Verses (${this.favoriteCount})`
+        : "Favorite Verses";
 
     return html`
       <h1>Search</h1>
 
       <p>Ready to memorize? Pick a verse below!</p>
 
-      <memorized-verses-progress></memorized-verses-progress>
+      <memorized-verses-progress
+        @update-session=${this.#syncFavoriteCount}
+      ></memorized-verses-progress>
 
       <nav class="buttons-container" aria-label="Search options">
         <button
@@ -191,8 +218,23 @@ export class SearchOptionsPage extends BasePage(LitElement) {
         >
           Search Any Verse
         </button>
+        <button
+          type="button"
+          class="primary button-color-sunglow"
+          @click=${() =>
+            this.navigateToPage({
+              nextPage: FAVORITE_VERSES_PAGE,
+            })}
+        >
+          ${favoritesLabel}
+        </button>
       </nav>
     `;
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.#syncFavoriteCount();
   }
 
   firstUpdated() {
