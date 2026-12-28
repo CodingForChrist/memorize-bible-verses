@@ -38,6 +38,7 @@ export class InstructionsPage extends BasePage(LitElement) {
       }
       h2 {
         font-family: var(--font-heading);
+        letter-spacing: 0.015em;
         font-size: 1.3rem;
         font-weight: 400;
         margin: 0;

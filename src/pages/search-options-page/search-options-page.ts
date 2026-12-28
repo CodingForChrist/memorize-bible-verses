@@ -21,6 +21,7 @@ export class SearchOptionsPage extends BasePage(LitElement) {
       }
       h1 {
         font-family: var(--font-heading);
+        letter-spacing: 0.015em;
         font-size: 2rem;
         font-weight: 400;
         margin: 2rem 0 1rem;
@@ -31,8 +32,12 @@ export class SearchOptionsPage extends BasePage(LitElement) {
         }
       }
       p {
-        margin: 0 2.5rem 1rem;
+        margin: 0 1rem 1rem;
         text-wrap: balance;
+
+        @media (min-width: ${breakpointsREM.small}rem) {
+          margin: 0 2.5rem 1rem;
+        }
       }
       .buttons-container {
         margin-top: 2rem;
@@ -51,16 +56,19 @@ export class SearchOptionsPage extends BasePage(LitElement) {
       .buttons-container button {
         --base-padding: 1rem;
         display: block;
-        font-size: 1.25rem;
+        font-size: 1.375rem;
         font-family: var(--font-heading);
+        letter-spacing: 0.025em;
         margin-bottom: 1.25rem;
         width: 100%;
       }
       .button-color-blue-green {
-        --primary-background-color: var(--color-secondary-blue-green);
+        --primary-background-color: var(
+          --color-secondary-blue-green-darker-one
+        );
         --primary-box-shadow-color-rgb: var(--color-secondary-blue-green-rgb);
         --primary-background-color-hover: var(
-          --color-secondary-blue-green-darker-one
+          --color-secondary-blue-green-darker-two
         );
         --primary-border-color-hover: var(
           --color-secondary-blue-green-darker-two
@@ -77,20 +85,20 @@ export class SearchOptionsPage extends BasePage(LitElement) {
         );
       }
       .button-color-ut-orange {
-        --primary-background-color: var(--color-secondary-ut-orange);
+        --primary-background-color: var(--color-secondary-ut-orange-darker-one);
         --primary-box-shadow-color-rgb: var(--color-secondary-ut-orange-rgb);
         --primary-background-color-hover: var(
-          --color-secondary-ut-orange-darker-one
+          --color-secondary-ut-orange-darker-two
         );
         --primary-border-color-hover: var(
           --color-secondary-ut-orange-darker-two
         );
       }
       .button-color-jade {
-        --primary-background-color: var(--color-secondary-jade);
+        --primary-background-color: var(--color-secondary-jade-darker-one);
         --primary-box-shadow-color-rgb: var(--color-secondary-jade-rgb);
         --primary-background-color-hover: var(
-          --color-secondary-jade-darker-one
+          --color-secondary-jade-darker-two
         );
         --primary-border-color-hover: var(--color-secondary-jade-darker-two);
       }
@@ -124,11 +132,11 @@ export class SearchOptionsPage extends BasePage(LitElement) {
     return html`
       <h1>Search</h1>
 
-      <p>Choose to memorize verses from the options below.</p>
+      <p>Ready to memorize? Pick a verse below!</p>
 
       <memorized-verses-progress></memorized-verses-progress>
 
-      <div class="buttons-container">
+      <nav class="buttons-container" aria-label="Search options">
         <button
           type="button"
           class="primary button-color-blue-green"
@@ -181,9 +189,9 @@ export class SearchOptionsPage extends BasePage(LitElement) {
               nextPage: ADVANCED_SEARCH_PAGE,
             })}
         >
-          Power User: Choose Your Verses
+          Search Any Verse
         </button>
-      </div>
+      </nav>
     `;
   }
 
