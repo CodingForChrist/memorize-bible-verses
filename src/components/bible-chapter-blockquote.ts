@@ -18,6 +18,23 @@ export class BibleChapterBlockquote extends BibleVerseBlockquote {
       .scripture-styles p.p {
         text-indent: 1em;
       }
+      .scripture-styles .q,
+      .scripture-styles .q1,
+      .scripture-styles .qm,
+      .scripture-styles .qm1 {
+        margin-inline-start: 1em;
+      }
+      .scripture-styles .q2,
+      .scripture-styles .qm2 {
+        margin-inline-start: 1.5em;
+      }
+      .scripture-styles .q3,
+      .scripture-styles .qm3 {
+        margin-inline-start: 2em;
+      }
+      .scripture-styles .q4 {
+        margin-inline-start: 2.5em;
+      }
       .highlighted-verse {
         background-color: rgba(254, 240, 138, 0.5);
         border-radius: 0.15rem;
