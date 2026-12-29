@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.55.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.54.0...v1.55.0) (2026-12-29)
+
+
+### Features
+
+* refine background gradient, focus tokens, and footer hover ([#543](https://github.com/CodingForChrist/memorize-bible-verses/issues/543)) ([a7468bb](https://github.com/CodingForChrist/memorize-bible-verses/commit/a7468bba279ce277165adba34fcec76f26e4c65f))
+* verse of the day page improvements ([#546](https://github.com/CodingForChrist/memorize-bible-verses/issues/546)) ([13f74f5](https://github.com/CodingForChrist/memorize-bible-verses/commit/13f74f56e23c0bd03996d0cc9b1e3ecfdd1a5b91))
+
+
+### Bug Fixes
+
+* prevent Eph. 2:8-9 wrap and polish share the gospel page ([#545](https://github.com/CodingForChrist/memorize-bible-verses/issues/545)) ([70ef53d](https://github.com/CodingForChrist/memorize-bible-verses/commit/70ef53d66a381cdde5e7e8f10421dde3485f663f))
+
 ## [1.54.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.53.0...v1.54.0) (2026-12-29)
 
 
