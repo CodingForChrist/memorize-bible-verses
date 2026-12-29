@@ -6,8 +6,8 @@ import { classMap } from "lit/directives/class-map.js";
 export class CollapsibleContent extends LitElement {
   static styles = css`
     :host {
-      --active-color: var(--color-dark-gray);
-      --active-background-color: var(--color-primary-mint-cream-darker-one);
+      --active-color: var(--color-primary-prussian-blue);
+      --active-background-color: rgba(var(--color-primary-sky-blue-rgb), 0.28);
       --border-color: var(--color-light-gray);
       --border-top-right-radius: 1.5rem;
       --border-top-left-radius: 1.5rem;

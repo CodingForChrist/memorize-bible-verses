@@ -125,3 +125,28 @@ test("keeps Step 2 disabled until verse finishes loading", async ({ page }) => {
   releaseResponse();
   await expect(step2Button).toBeEnabled();
 });
+
+test("keeps Eph. 2:8-9 on a single line at iPad portrait width", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto("/#/share-the-gospel");
+
+  await page
+    .getByRole("button", { name: "Believe in Jesus and be saved" })
+    .click();
+
+  const ephesiansButton = page.getByRole("button", { name: "Ephesians 2:8-9" });
+  await expect(ephesiansButton).toBeVisible();
+
+  const lineCount = await ephesiansButton.evaluate((button) => {
+    const range = document.createRange();
+    range.selectNodeContents(button);
+    return new Set(
+      [...range.getClientRects()]
+        .filter((rect) => rect.width > 0)
+        .map((rect) => Math.round(rect.top)),
+    ).size;
+  });
+  expect(lineCount).toBe(1);
+});
