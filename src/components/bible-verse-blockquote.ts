@@ -34,8 +34,28 @@ export class BibleVerseBlockquote extends LitElement {
       blockquote {
         margin: 0;
       }
+      .scripture-styles p {
+        text-wrap: pretty;
+      }
       .scripture-styles p.p {
         text-indent: 0;
+      }
+      .scripture-styles .q,
+      .scripture-styles .q1,
+      .scripture-styles .qm,
+      .scripture-styles .qm1 {
+        margin-inline-start: 0;
+      }
+      .scripture-styles .q2,
+      .scripture-styles .qm2 {
+        margin-inline-start: 0.5em;
+      }
+      .scripture-styles .q3,
+      .scripture-styles .qm3 {
+        margin-inline-start: 1em;
+      }
+      .scripture-styles .q4 {
+        margin-inline-start: 1.5em;
       }
       .citation {
         font-size: 0.75rem;
