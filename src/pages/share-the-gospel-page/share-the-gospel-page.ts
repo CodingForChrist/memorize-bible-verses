@@ -111,7 +111,7 @@ export class ShareTheGospelPage extends BasePage(LitElement) {
           Pick and practice a verse for sharing the gospel.
         </p>
         <p slot="page-description">
-          When you have the verse memorized go to Step 2.
+          When you have the verse memorized, go to Step 2.
         </p>
 
         <div slot="page-content">

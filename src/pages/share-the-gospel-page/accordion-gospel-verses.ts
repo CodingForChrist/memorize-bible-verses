@@ -46,7 +46,10 @@ const accordionSections: AccordionSection[] = [
   {
     heading: "Believe in Jesus and be saved",
     verses: [
-      { verseReference: "Ephesians 2:8-9" },
+      {
+        verseReference: "Ephesians 2:8-9",
+        verseLabel: "Eph. 2:8-9",
+      },
       { verseReference: "John 3:16-17" },
       { verseReference: "John 14:6" },
       { verseReference: "Romans 10:9" },
@@ -64,6 +67,11 @@ export class AccordionGospelVerses extends LitElement {
       }
       button.secondary {
         --secondary-box-shadow-color-rgb: var(--color-primary-bright-pink-rgb);
+      }
+      .verse-container button.secondary {
+        --base-padding: 0.45rem 0.6rem;
+        min-height: 2.5rem;
+        white-space: nowrap;
       }
       .verse-container {
         display: grid;
@@ -88,6 +96,9 @@ export class AccordionGospelVerses extends LitElement {
         --secondary-border-color: var(--color-primary-bright-pink);
         --secondary-color-hover: var(--color-primary-mint-cream);
         --secondary-background-color-hover: var(
+          --color-primary-bright-pink-darker-one
+        );
+        --secondary-border-color-hover: var(
           --color-primary-bright-pink-darker-one
         );
       }
@@ -171,10 +182,10 @@ export class AccordionGospelVerses extends LitElement {
   }
 
   #handleVerseButtonClick(event: Event, sectionIndex: number) {
-    const selectedButtonElement = event.target as HTMLButtonElement;
+    const selectedButtonElement = event.currentTarget as HTMLButtonElement;
     const verseReference = selectedButtonElement.dataset.verseReference;
 
-    if (!verseReference) {
+    if (!verseReference || verseReference === this.selectedVerseReference) {
       return;
     }
 
@@ -198,18 +209,29 @@ export class AccordionGospelVerses extends LitElement {
     this.dispatchEvent(eventUpdateSelectedVerseReference);
   }
 
-  #renderButtonGroup(verses: VerseOption[], sectionIndex: number) {
+  #renderButtonGroup({
+    heading,
+    verses,
+    sectionIndex,
+  }: {
+    heading: string;
+    verses: VerseOption[];
+    sectionIndex: number;
+  }) {
     return html`
-      <div class="verse-container">
+      <div class="verse-container" role="group" aria-label="${heading} verses">
         ${map(verses, ({ verseReference, verseLabel = verseReference }) => {
+          const isSelected = this.selectedVerseReference === verseReference;
           const classes = {
-            active: this.selectedVerseReference === verseReference,
+            active: isSelected,
             secondary: true,
           };
           return html`
             <button
               type="button"
               class=${classMap(classes)}
+              aria-label=${verseReference}
+              aria-pressed=${isSelected}
               @click=${(event: Event) =>
                 this.#handleVerseButtonClick(event, sectionIndex)}
               data-verse-reference=${verseReference}
@@ -236,7 +258,7 @@ export class AccordionGospelVerses extends LitElement {
             @expanded-change=${(event: CustomEvent<{ expanded: boolean }>) =>
               this.#handleSectionToggle(index, event)}
           >
-            ${this.#renderButtonGroup(verses, index)}
+            ${this.#renderButtonGroup({ heading, verses, sectionIndex: index })}
           </collapsible-content>
         `,
       )}

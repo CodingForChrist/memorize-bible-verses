@@ -163,11 +163,17 @@ export const buttonStyles = css`
     opacity: 0.5;
     cursor: not-allowed;
   }
-  button.secondary:hover:not(:disabled),
   button.secondary:active:not(:disabled) {
     color: var(--secondary-color-hover);
     background-color: var(--secondary-background-color-hover);
     border-color: var(--secondary-border-color-hover);
+  }
+  @media (hover: hover) {
+    button.secondary:hover:not(:disabled) {
+      color: var(--secondary-color-hover);
+      background-color: var(--secondary-background-color-hover);
+      border-color: var(--secondary-border-color-hover);
+    }
   }
   button.secondary:focus-visible {
     outline: 0;
