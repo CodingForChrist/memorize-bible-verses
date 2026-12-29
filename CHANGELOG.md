@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.54.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.53.0...v1.54.0) (2026-12-29)
+
+
+### Features
+
+* polish instructions page layout and lazy-load video player ([#541](https://github.com/CodingForChrist/memorize-bible-verses/issues/541)) ([3c1416f](https://github.com/CodingForChrist/memorize-bible-verses/commit/3c1416f89d04dd887616b70d63420c4d3ff8c570))
+
 ## [1.53.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.52.0...v1.53.0) (2026-12-28)
 
 
