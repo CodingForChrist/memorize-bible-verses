@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.55.1](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.55.0...v1.55.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* remove extra poetry indent on single verses and prevent orphans ([#547](https://github.com/CodingForChrist/memorize-bible-verses/issues/547)) ([5bf0713](https://github.com/CodingForChrist/memorize-bible-verses/commit/5bf07136d513c6d3c5a7cbe9f761a1c8642d9d9f))
+
 ## [1.55.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.54.0...v1.55.0) (2026-12-29)
 
 
