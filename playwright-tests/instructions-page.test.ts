@@ -21,7 +21,7 @@ test("redirect to instructions page for unknown url hash", async ({ page }) => {
 
 test("get started button", async ({ page }) => {
   await page.goto("");
-  await page.getByRole("button", { name: "Get Started" }).click();
+  await page.getByRole("button", { name: "Get Started" }).first().click();
 
   await expect(page).toHaveURL(/\/#\/search-options/);
   await expect(page).toHaveTitle("Search Options - Memorize Bible Verses");
