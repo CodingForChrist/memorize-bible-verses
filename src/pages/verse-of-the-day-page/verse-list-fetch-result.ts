@@ -1,10 +1,17 @@
-import { LitElement, css, html } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { LitElement, css, html, type PropertyValues } from "lit";
+import { customElement, property, state } from "lit/decorators.js";
+import { ifDefined } from "lit/directives/if-defined.js";
+import { classMap } from "lit/directives/class-map.js";
+import { when } from "lit/directives/when.js";
 import { Task, TaskStatus } from "@lit/task";
 
 import { fetchVerseOfTheDayVerseListWithCache } from "../../services/api";
 import { parseDate, getMonthName } from "./date-time-utility";
-import { buttonStyles, breakpointsREM } from "../../components/shared-styles";
+import {
+  buttonStyles,
+  breakpointsREM,
+  formControlStyles,
+} from "../../components/shared-styles";
 
 import "../../components/alert-message";
 import "../../components/loading-spinner";
@@ -18,10 +25,30 @@ type VerseOfTheDayVerse = {
 @customElement("verse-list-fetch-result")
 export class VerseListFetchResult extends LitElement {
   static styles = [
+    formControlStyles,
     buttonStyles,
     css`
       :host {
         display: block;
+      }
+      .filter-container {
+        position: sticky;
+        top: -1rem;
+        z-index: 1;
+        margin: -1rem 0 0.5rem;
+        padding: 1rem 0 0.75rem;
+        background-color: var(--color-primary-mint-cream);
+      }
+      .filter-summary {
+        margin: 0.5rem 0 0;
+        font-size: 0.875rem;
+        color: var(--color-gray);
+        text-align: center;
+      }
+      .empty-state {
+        margin: 2rem 0;
+        text-align: center;
+        color: var(--color-gray);
       }
       h2 {
         padding: 2rem 0;
@@ -32,8 +59,8 @@ export class VerseListFetchResult extends LitElement {
         border-bottom: 1px solid var(--color-light-gray);
         text-align: center;
       }
-      h2:first-child {
-        margin-top: 0;
+      h2:first-of-type {
+        margin-top: 0.5rem;
       }
       .grid-container {
         display: grid;
@@ -47,6 +74,19 @@ export class VerseListFetchResult extends LitElement {
       }
       button.secondary {
         --secondary-box-shadow-color-rgb: var(--color-primary-bright-pink-rgb);
+        scroll-margin-top: 5rem;
+      }
+      button.secondary.active {
+        --secondary-color: var(--color-primary-mint-cream);
+        --secondary-background-color: var(--color-primary-bright-pink);
+        --secondary-border-color: var(--color-primary-bright-pink);
+        --secondary-color-hover: var(--color-primary-mint-cream);
+        --secondary-background-color-hover: var(
+          --color-primary-bright-pink-darker-one
+        );
+        --secondary-border-color-hover: var(
+          --color-primary-bright-pink-darker-one
+        );
       }
       .retry-button {
         display: block;
@@ -54,6 +94,8 @@ export class VerseListFetchResult extends LitElement {
       }
     `,
   ];
+
+  #hasScrolledToSelected = false;
 
   #verseListTask = new Task(this, {
     task: async ([year], { signal }) => {
@@ -69,7 +111,13 @@ export class VerseListFetchResult extends LitElement {
   });
 
   @property({ reflect: true })
-  year: string = "2026";
+  year: string = new Date().getFullYear().toString();
+
+  @property({ attribute: "selected-date", reflect: true })
+  selectedDate?: string;
+
+  @state()
+  filterQuery = "";
 
   #abbreviatedDate(dateAsString: string) {
     const date = parseDate(dateAsString, "YYYY-MM-DD");
@@ -80,6 +128,20 @@ export class VerseListFetchResult extends LitElement {
     };
 
     return date.toLocaleDateString("en-US", options);
+  }
+
+  #filterVerses(verseList: VerseOfTheDayVerse[], normalizedQuery: string) {
+    if (!normalizedQuery) {
+      return verseList;
+    }
+
+    return verseList.filter((entry) => {
+      return (
+        entry.verse.toLowerCase().includes(normalizedQuery) ||
+        entry.formattedDate.toLowerCase().includes(normalizedQuery) ||
+        entry.date.includes(normalizedQuery)
+      );
+    });
   }
 
   #groupByMonth(verseList: VerseOfTheDayVerse[]) {
@@ -97,8 +159,12 @@ export class VerseListFetchResult extends LitElement {
     return Object.entries(monthMap);
   }
 
+  #handleFilterInput(event: Event) {
+    this.filterQuery = (event.currentTarget as HTMLInputElement).value;
+  }
+
   #handleClick(event: Event) {
-    const date = (event.target as HTMLButtonElement).dataset.date;
+    const date = (event.currentTarget as HTMLButtonElement).dataset.date;
     if (!date) {
       throw new Error("verse of the day button missing date");
     }
@@ -112,6 +178,12 @@ export class VerseListFetchResult extends LitElement {
     this.dispatchEvent(changeEvent);
   }
 
+  willUpdate(changedProperties: PropertyValues<this>) {
+    if (changedProperties.has("year")) {
+      this.filterQuery = "";
+    }
+  }
+
   render() {
     return this.#verseListTask.render({
       pending: () =>
@@ -120,33 +192,76 @@ export class VerseListFetchResult extends LitElement {
         if (!verseListData) {
           return;
         }
-        return this.#groupByMonth(verseListData).map(
-          ([monthName, verseSet]) => html`
-            <h2>${monthName}</h2>
-            <div class="grid-container">
-              ${verseSet.map(
-                ({ verse, date }) => html`
-                  <span>${this.#abbreviatedDate(date)}</span>
-                  <button
-                    type="button"
-                    class="secondary"
-                    @click=${this.#handleClick}
-                    data-date=${date}
-                  >
-                    ${verse}
-                  </button>
-                `,
-              )}
-            </div>
-          `,
+        const trimmedQuery = this.filterQuery.trim();
+        const normalizedQuery = trimmedQuery.toLowerCase();
+        const filteredVerses = this.#filterVerses(
+          verseListData,
+          normalizedQuery,
         );
+
+        return html`
+          <div class="filter-container">
+            <input
+              type="search"
+              id="verse-list-filter"
+              placeholder="Filter by verse or date…"
+              aria-label="Filter verse list"
+              .value=${this.filterQuery}
+              @input=${this.#handleFilterInput}
+            />
+            ${when(
+              normalizedQuery,
+              () => html`
+                <p class="filter-summary" role="status" aria-live="polite">
+                  ${filteredVerses.length}
+                  ${filteredVerses.length === 1 ? "verse" : "verses"} found
+                </p>
+              `,
+            )}
+          </div>
+          ${when(
+            filteredVerses.length > 0,
+            () =>
+              this.#groupByMonth(filteredVerses).map(
+                ([monthName, verseSet]) => html`
+                  <h2>${monthName}</h2>
+                  <div class="grid-container">
+                    ${verseSet.map(({ verse, date }) => {
+                      const isSelected = date === this.selectedDate;
+                      return html`
+                        <span>${this.#abbreviatedDate(date)}</span>
+                        <button
+                          type="button"
+                          class=${classMap({
+                            secondary: true,
+                            active: isSelected,
+                          })}
+                          aria-current=${ifDefined(
+                            isSelected ? "date" : undefined,
+                          )}
+                          @click=${this.#handleClick}
+                          data-date=${date}
+                        >
+                          ${verse}
+                        </button>
+                      `;
+                    })}
+                  </div>
+                `,
+              ),
+            () => html`
+              <p class="empty-state">No verses match "${trimmedQuery}".</p>
+            `,
+          )}
+        `;
       },
       error: (error) => {
         const errorMessage =
           error instanceof Error ? error.message : "Internal Server Error";
         return html`
           <alert-message type="danger">
-            Failed to load verse list. <br />${errorMessage}
+            <p><strong>Failed to load verse list</strong></p>
+            <p>${errorMessage}</p>
             <button
               type="button"
               class="secondary retry-button"
@@ -163,8 +278,27 @@ export class VerseListFetchResult extends LitElement {
   updated() {
     if (this.#verseListTask.status === TaskStatus.PENDING) {
       this.setAttribute("aria-busy", "true");
+      this.#hasScrolledToSelected = false;
       return;
     }
     this.removeAttribute("aria-busy");
+
+    if (
+      this.#verseListTask.status !== TaskStatus.COMPLETE ||
+      this.#hasScrolledToSelected ||
+      !this.selectedDate
+    ) {
+      return;
+    }
+
+    const selectedButton = this.shadowRoot?.querySelector<HTMLButtonElement>(
+      'button[aria-current="date"]',
+    );
+    if (!selectedButton) {
+      return;
+    }
+
+    this.#hasScrolledToSelected = true;
+    selectedButton.scrollIntoView({ block: "center" });
   }
 }

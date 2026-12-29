@@ -1,6 +1,7 @@
-import { LitElement, css, html } from "lit";
+import { LitElement, css, html, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
+import { when } from "lit/directives/when.js";
 
 import { BasePage } from "../base-page-mixin";
 import { PAGE_NAME } from "../../constants";
@@ -14,6 +15,7 @@ import {
   addDays,
   subtractDays,
 } from "./date-time-utility";
+import type { BibleVerse } from "../../schemas/bible-verse-schema";
 
 import "./bible-verse-of-the-day-fetch-result";
 import "./verse-list-fetch-result";
@@ -21,8 +23,13 @@ import "../verse-text-page-template";
 import "../../components/bible-translation-drop-down-list";
 import "../../components/modal-dialog";
 
+const MIN_VERSE_DATE = "2025-01-01";
+const MAX_VERSE_DATE = "2026-12-31";
+
 @customElement("verse-of-the-day-page")
 export class VerseOfTheDayPage extends BasePage(LitElement) {
+  static defaultPageTitle = "Verse of the Day";
+
   static styles = [
     formControlStyles,
     buttonStyles,
@@ -37,20 +44,56 @@ export class VerseOfTheDayPage extends BasePage(LitElement) {
         max-width: 20rem;
         margin: 0 auto 2rem;
       }
+      .date-picker-container.has-today-button {
+        margin-bottom: 0.75rem;
+      }
+      .today-button-container {
+        text-align: center;
+        margin-bottom: 1.5rem;
+      }
+      .today-button {
+        background: none;
+        border: 0;
+        padding: 0.25rem 0.75rem;
+        font-family: var(--font-body);
+        font-size: 0.9rem;
+        color: var(--color-primary-prussian-blue);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+        cursor: pointer;
+        border-radius: 0.5rem;
+      }
+      @media (hover: hover) {
+        .today-button:hover {
+          color: var(--color-secondary-cerulean);
+        }
+      }
+      .today-button:focus-visible {
+        outline: 0;
+        box-shadow: 0 0 0 0.2rem rgba(var(--color-primary-bright-pink-rgb), 0.4);
+      }
       button.svg-icon-container {
+        --svg-icon-container-focus-box-shadow: 0 0 0 0.2rem
+          rgba(var(--color-primary-bright-pink-rgb), 0.45);
         padding: 0.5rem;
         margin: 0 0.5rem;
+        border-radius: 999px;
+      }
+      button.svg-icon-container:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
       }
       button.svg-icon-container svg {
         width: 1.5rem;
         height: 1.5rem;
       }
-      button.svg-icon-container:hover svg,
+      @media (hover: hover) {
+        button.svg-icon-container:hover:not(:disabled) svg {
+          stroke-width: 2;
+        }
+      }
       button.svg-icon-container:focus-visible svg {
         stroke-width: 2;
-      }
-      button.svg-icon-container:focus-visible {
-        box-shadow: none;
       }
       .verse-list-container {
         margin-top: 4rem;
@@ -75,9 +118,12 @@ export class VerseOfTheDayPage extends BasePage(LitElement) {
   @state()
   isForwardButtonHighlighted: boolean = false;
 
-  pageTitle = "Verse of the Day";
+  @state()
+  loadedVerseReference?: string;
 
-  #renderModalDialogContent(selectedYear: string) {
+  pageTitle = VerseOfTheDayPage.defaultPageTitle;
+
+  #renderModalDialogContent(selectedYear: string, dateShortFormat: string) {
     if (!this.isDialogOpen) {
       return;
     }
@@ -86,6 +132,7 @@ export class VerseOfTheDayPage extends BasePage(LitElement) {
       <div slot="body">
         <verse-list-fetch-result
           year=${selectedYear}
+          selected-date=${dateShortFormat}
           @change=${this.#handleVerseListChangeEvent}
         ></verse-list-fetch-result>
       </div>
@@ -132,24 +179,52 @@ export class VerseOfTheDayPage extends BasePage(LitElement) {
     `;
   }
 
+  #setDate(nextDate: Date) {
+    const currentShortDate = formatDate(
+      this.dateForVerseOfTheDay,
+      "YYYY-MM-DD",
+    );
+    const nextShortDate = formatDate(nextDate, "YYYY-MM-DD");
+    if (
+      nextShortDate === currentShortDate ||
+      nextShortDate < MIN_VERSE_DATE ||
+      nextShortDate > MAX_VERSE_DATE
+    ) {
+      return;
+    }
+
+    this.dateForVerseOfTheDay = nextDate;
+    this.isForwardButtonHighlighted = false;
+    this.loadedVerseReference = undefined;
+  }
+
   #handleDateInputChange(event: Event) {
-    const value = (event.target as HTMLInputElement).value;
+    const value = (event.currentTarget as HTMLInputElement).value;
 
     if (value) {
-      this.dateForVerseOfTheDay = parseDate(value, "YYYY-MM-DD");
+      this.#setDate(parseDate(value, "YYYY-MM-DD"));
     }
   }
 
   #handlePreviousDay() {
-    this.dateForVerseOfTheDay = subtractDays(this.dateForVerseOfTheDay, 1);
+    this.#setDate(subtractDays(this.dateForVerseOfTheDay, 1));
   }
 
   #handleNextDay() {
-    this.dateForVerseOfTheDay = addDays(this.dateForVerseOfTheDay, 1);
+    this.#setDate(addDays(this.dateForVerseOfTheDay, 1));
+  }
+
+  #handleTodayClick() {
+    this.#setDate(new Date());
   }
 
   #handleButtonClickToShowDialog() {
     this.isDialogOpen = true;
+  }
+
+  #handleVerseUpdated(event: CustomEventInit<{ bibleVerse: BibleVerse }>) {
+    this.isForwardButtonHighlighted = true;
+    this.loadedVerseReference = event.detail?.bibleVerse.reference;
   }
 
   #handleVerseListChangeEvent(event: CustomEventInit<{ date: string }>) {
@@ -159,7 +234,7 @@ export class VerseOfTheDayPage extends BasePage(LitElement) {
       return;
     }
 
-    this.dateForVerseOfTheDay = parseDate(dateAsString, "YYYY-MM-DD");
+    this.#setDate(parseDate(dateAsString, "YYYY-MM-DD"));
     this.isDialogOpen = false;
   }
 
@@ -174,9 +249,32 @@ export class VerseOfTheDayPage extends BasePage(LitElement) {
     });
   }
 
+  willUpdate(changedProperties: PropertyValues<this>) {
+    if (
+      changedProperties.has("bibleId") &&
+      changedProperties.get("bibleId") !== undefined
+    ) {
+      this.isForwardButtonHighlighted = false;
+      this.loadedVerseReference = undefined;
+    }
+
+    if (changedProperties.has("loadedVerseReference")) {
+      this.pageTitle = this.loadedVerseReference
+        ? `${this.loadedVerseReference} - ${VerseOfTheDayPage.defaultPageTitle}`
+        : VerseOfTheDayPage.defaultPageTitle;
+    }
+  }
+
   render() {
     const selectedYear = this.dateForVerseOfTheDay.getFullYear().toString();
     const dateShortFormat = formatDate(this.dateForVerseOfTheDay, "YYYY-MM-DD");
+    const todayShortFormat = formatDate(new Date(), "YYYY-MM-DD");
+    const canJumpToToday =
+      dateShortFormat !== todayShortFormat &&
+      todayShortFormat >= MIN_VERSE_DATE &&
+      todayShortFormat <= MAX_VERSE_DATE;
+    const isAtMinDate = dateShortFormat <= MIN_VERSE_DATE;
+    const isAtMaxDate = dateShortFormat >= MAX_VERSE_DATE;
     const dateLongFormat = formatDate(
       this.dateForVerseOfTheDay,
       "dddd, MMMM D, YYYY",
@@ -195,14 +293,21 @@ export class VerseOfTheDayPage extends BasePage(LitElement) {
           Practice memorizing the verse of the day for
           <span id="page-heading-date">${dateLongFormat}</span>.
         </p>
-        <p slot="page-description">When you have it memorized go to Step 2.</p>
+        <p slot="page-description">When you have it memorized, go to Step 2.</p>
 
         <div slot="page-content">
-          <div class="date-picker-container">
+          <div
+            class=${
+              canJumpToToday
+                ? "date-picker-container has-today-button"
+                : "date-picker-container"
+            }
+          >
             <button
               type="button"
               aria-label="show verse for previous day"
               class="svg-icon-container"
+              ?disabled=${isAtMinDate}
               @click=${this.#handlePreviousDay}
             >
               ${this.#chevronLeftIcon}
@@ -211,8 +316,8 @@ export class VerseOfTheDayPage extends BasePage(LitElement) {
               type="date"
               id="date-picker-for-verse-of-the-day"
               aria-label="Date for Verse of the Day"
-              min="2025-01-01"
-              max="2026-12-31"
+              min=${MIN_VERSE_DATE}
+              max=${MAX_VERSE_DATE}
               .value=${dateShortFormat}
               @input=${this.#handleDateInputChange}
             />
@@ -220,19 +325,32 @@ export class VerseOfTheDayPage extends BasePage(LitElement) {
               type="button"
               aria-label="show verse for next day"
               class="svg-icon-container"
+              ?disabled=${isAtMaxDate}
               @click=${this.#handleNextDay}
             >
               ${this.#chevronRightIcon}
             </button>
           </div>
+          ${when(
+            canJumpToToday,
+            () => html`
+              <div class="today-button-container">
+                <button
+                  type="button"
+                  class="today-button"
+                  @click=${this.#handleTodayClick}
+                >
+                  Today
+                </button>
+              </div>
+            `,
+          )}
           <bible-translation-drop-down-list></bible-translation-drop-down-list>
 
           <bible-verse-of-the-day-fetch-result
             date=${dateShortFormat}
             bible-id=${ifDefined(this.bibleId)}
-            @update-bible-verse=${() => {
-              this.isForwardButtonHighlighted = true;
-            }}
+            @update-bible-verse=${this.#handleVerseUpdated}
           >
           </bible-verse-of-the-day-fetch-result>
 
@@ -242,7 +360,7 @@ export class VerseOfTheDayPage extends BasePage(LitElement) {
               this.isDialogOpen = false;
             }}
           >
-            ${this.#renderModalDialogContent(selectedYear)}
+            ${this.#renderModalDialogContent(selectedYear, dateShortFormat)}
           </modal-dialog>
 
           <div class="verse-list-container">
