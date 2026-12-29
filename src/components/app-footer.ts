@@ -29,11 +29,13 @@ export class AppFooter extends LitElement {
         padding: 0.5rem;
         margin: 0 auto;
       }
-      button.svg-icon-container:hover {
-        color: var(--color-primary-bright-pink);
-      }
-      button.svg-icon-container:hover svg {
-        fill: var(--color-primary-mint-cream);
+      @media (hover: hover) {
+        button.svg-icon-container:hover {
+          color: var(--color-primary-bright-pink);
+        }
+        button.svg-icon-container:hover svg {
+          fill: var(--color-primary-mint-cream);
+        }
       }
       .dialog-content {
         text-align: center;
