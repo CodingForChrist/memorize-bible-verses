@@ -148,7 +148,7 @@ describe("<verse-list-fetch-result>", () => {
     expect(
       element
         .shadowRoot!.querySelector(".filter-summary")
-        ?.textContent?.replace(/\s+/g, " ")
+        ?.textContent?.replaceAll(/\s+/g, " ")
         .trim(),
     ).toBe("2 verses found");
 
