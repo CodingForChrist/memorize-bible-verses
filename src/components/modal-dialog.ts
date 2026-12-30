@@ -60,6 +60,9 @@ export class ModalDialog extends LitElement {
         font-weight: 400;
         margin: 0;
       }
+      .modal-header h2:focus {
+        outline: none;
+      }
       .modal-header button.svg-icon-container {
         width: 1.5rem;
         height: 1.5rem;
@@ -87,6 +90,7 @@ export class ModalDialog extends LitElement {
   ];
 
   #dialogElementReference: Ref<HTMLDialogElement> = createRef();
+  #headingElementReference: Ref<HTMLHeadingElement> = createRef();
 
   @property({
     type: Boolean,
@@ -126,7 +130,11 @@ export class ModalDialog extends LitElement {
       >
         <div class="modal-container">
           <div class="modal-header">
-            <h2 id="modal-dialog-heading">
+            <h2
+              id="modal-dialog-heading"
+              tabindex="-1"
+              ${ref(this.#headingElementReference)}
+            >
               <slot name="heading">MODAL DIALOG HEADING CONTENT MISSING</slot>
             </h2>
             <button
@@ -155,6 +163,7 @@ export class ModalDialog extends LitElement {
     if (this.open) {
       if (!dialog.open) {
         dialog.showModal();
+        this.#headingElementReference.value?.focus({ preventScroll: true });
       }
       document.body.classList.add("no-scroll");
       return;

@@ -40,6 +40,7 @@ describe("<modal-dialog>", () => {
 
     expect(dialog.getAttribute("aria-labelledby")).toBe("modal-dialog-heading");
     expect(heading.tagName).toBe("H2");
+    expect(heading.getAttribute("tabindex")).toBe("-1");
     expect(icon.getAttribute("aria-hidden")).toBe("true");
   });
 
@@ -49,15 +50,23 @@ describe("<modal-dialog>", () => {
     expect(closeSpy).not.toHaveBeenCalled();
     expect(document.body.classList.contains("no-scroll")).toBe(false);
 
+    const heading = element.shadowRoot!.querySelector<HTMLHeadingElement>(
+      "#modal-dialog-heading",
+    )!;
+    const headingFocusSpy = vi.spyOn(heading, "focus");
+
     element.open = true;
     await element.updateComplete;
     expect(showModalSpy).toHaveBeenCalledTimes(1);
+    expect(headingFocusSpy).toHaveBeenCalledTimes(1);
+    expect(headingFocusSpy).toHaveBeenCalledWith({ preventScroll: true });
     expect(document.body.classList.contains("no-scroll")).toBe(true);
 
-    // Re-updating while already open should not call showModal() again
+    // Re-updating while already open should not call showModal() or refocus again
     element.requestUpdate();
     await element.updateComplete;
     expect(showModalSpy).toHaveBeenCalledTimes(1);
+    expect(headingFocusSpy).toHaveBeenCalledTimes(1);
 
     element.open = false;
     await element.updateComplete;
