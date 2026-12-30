@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.56.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.55.1...v1.56.0) (2026-12-30)
+
+
+### Features
+
+* add favorite verses using local storage ([#549](https://github.com/CodingForChrist/memorize-bible-verses/issues/549)) ([ff0ac6d](https://github.com/CodingForChrist/memorize-bible-verses/commit/ff0ac6df659aa6796f163b3c88ca54303c341278))
+
 ## [1.55.1](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.55.0...v1.55.1) (2026-12-29)
 
 
