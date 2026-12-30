@@ -192,8 +192,8 @@ export class FavoriteVersesPage extends BasePage(LitElement) {
 
   render() {
     const description = this.profileDisplayName
-      ? `Pick a favorite verse for ${this.profileDisplayName}, then go to Step 2.`
-      : "Pick a favorite verse to practice, then go to Step 2.";
+      ? `Pick a favorite for ${this.profileDisplayName}, then go to Step 2.`
+      : "Pick a favorite to practice, then go to Step 2.";
     const selectValue = this.#getSelectValue();
     const isSelectedVerseRemoved = Boolean(!selectValue && this.selectedVerse);
     const placeholderLabel =
@@ -218,7 +218,9 @@ export class FavoriteVersesPage extends BasePage(LitElement) {
             Boolean(this.selectedVerse) || this.favoriteVerses.length > 0,
             () => html`
               <div class="select-label-row">
-                <label for="select-favorite-verse">Favorite verse</label>
+                <label for="select-favorite-verse"
+                  >Favorite verse reference</label
+                >
                 <span class="count-pill" role="status">
                   ${this.favoriteVerses.length} saved
                 </span>
