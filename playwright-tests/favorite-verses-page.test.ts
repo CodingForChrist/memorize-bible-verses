@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-test("saves, views, reopens, and removes a favorite verse", async ({
+test("saves, selects from dropdown, practices, and removes a favorite verse", async ({
   page,
 }) => {
   await page.goto("/#/advanced-search?translation=NKJV&verse=John+3%3A16");
@@ -38,25 +38,37 @@ test("saves, views, reopens, and removes a favorite verse", async ({
 
   await expect(page).toHaveURL(/\/#\/favorite-verses/);
   await expect(page).toHaveTitle("Favorite Verses - Memorize Bible Verses");
-  const favoriteVerseRow = page.getByRole("button", {
-    name: "John 3:16 NKJV",
-    exact: true,
-  });
-  await expect(favoriteVerseRow).toBeVisible();
 
-  // Clicking the favorite opens it on Advanced Search
-  await favoriteVerseRow.click();
-  await expect(page).toHaveURL(/\/#\/advanced-search\?/);
-  const currentUrl = new URL(page.url().replace("/#/", "/"));
-  expect(currentUrl.searchParams.get("verse")).toBe("John 3:16");
-  expect(currentUrl.searchParams.get("translation")).toBe("NKJV");
+  // Navigating from Advanced Search keeps the verse/translation query params,
+  // so Favorite Verses auto-selects and loads John 3:16 (NKJV)
+  const verseSelect = page.getByRole("combobox", {
+    name: "Favorite Verse Selection",
+  });
+  const step2Button = page.getByRole("button", { name: "Step 2 >" });
+  await expect(verseSelect).toHaveValue("NKJV::john 3:16");
   await expect(page.locator("bible-verse-blockquote")).toHaveText(
     /For God so loved the world/,
   );
+  await expect(step2Button).toBeEnabled();
 
-  // Return to Favorite Verses and remove it
+  // Step 2 goes straight to the Speak page, and Back returns with it still selected
+  await step2Button.click();
+  await expect(page).toHaveURL(/\/#\/speak-verse-from-memory/);
   await page.getByRole("button", { name: "< Back" }).click();
-  await page.getByRole("button", { name: "Favorite Verses (1)" }).click();
+  await expect(page).toHaveURL(/\/#\/favorite-verses/);
+  await expect(verseSelect).toHaveValue("NKJV::john 3:16");
+
+  // Visiting without query params starts unselected, then dropdown selection loads it
+  await page.goto("/#/favorite-verses");
+  await expect(verseSelect).toHaveValue("");
+  await expect(step2Button).toBeDisabled();
+  await verseSelect.selectOption({ label: "John 3:16 (NKJV)" });
+  await expect(page.locator("bible-verse-blockquote")).toHaveText(
+    /For God so loved the world/,
+  );
+  await expect(step2Button).toBeEnabled();
+
+  // Unfavoriting via the heart button below the loaded verse removes it
   await page
     .getByRole("button", { name: "Remove John 3:16 (NKJV) from favorites" })
     .click();

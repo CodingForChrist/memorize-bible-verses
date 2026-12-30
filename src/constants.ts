@@ -5,6 +5,7 @@ export const CUSTOM_EVENT = {
   UPDATE_RECITED_BIBLE_VERSE: "update-recited-bible-verse",
   UPDATE_SESSION: "update-session",
   NAVIGATE_TO_PAGE: "navigate-to-page",
+  LOCAL_STORAGE_STATUS: "local-storage-status",
 } as const;
 
 export type CustomEvent = (typeof CUSTOM_EVENT)[keyof typeof CUSTOM_EVENT];

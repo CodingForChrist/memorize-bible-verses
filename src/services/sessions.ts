@@ -382,18 +382,3 @@ export function toggleFavoriteVerse({
   });
   return isNowFavorite;
 }
-
-export function removeFavoriteVerse({
-  reference,
-  bibleAbbreviation,
-}: {
-  reference: string;
-  bibleAbbreviation: string;
-}) {
-  updateActiveSession((session) => ({
-    ...session,
-    favoriteVerses: session.favoriteVerses.filter(
-      (entry) => !isSameFavoriteVerse(entry, reference, bibleAbbreviation),
-    ),
-  }));
-}

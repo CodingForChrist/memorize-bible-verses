@@ -1,8 +1,21 @@
+import { CUSTOM_EVENT } from "../constants";
 import { logger } from "./logger";
 
 const memoryStorage = new Map<string, string>();
 const supportTestKey = "__local_storage_test__";
-const supportState: { supported?: boolean; errorMessage?: string } = {};
+const supportState: {
+  supported?: boolean;
+  errorMessage?: string;
+  writeFailed: boolean;
+} = { writeFailed: false };
+
+function notifyLocalStorageStatus(isAvailable: boolean) {
+  dispatchEvent(
+    new CustomEvent(CUSTOM_EVENT.LOCAL_STORAGE_STATUS, {
+      detail: { isAvailable },
+    }),
+  );
+}
 
 function formatErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : String(error);
@@ -36,6 +49,10 @@ export function isLocalStorageSupported() {
   }
 
   return supportState.supported;
+}
+
+export function isLocalStorageAvailable() {
+  return isLocalStorageSupported() && !supportState.writeFailed;
 }
 
 export function logLocalStorageSupport() {
@@ -95,7 +112,24 @@ export function setLocalStorageItem(key: string, value: unknown) {
   try {
     writeToLocalStorage(key, value);
     memoryStorage.delete(key);
-  } catch {
+    if (supportState.writeFailed && memoryStorage.size === 0) {
+      supportState.writeFailed = false;
+      notifyLocalStorageStatus(true);
+    }
+  } catch (error) {
+    const wasWriteFailed = supportState.writeFailed;
+    supportState.writeFailed = true;
+    if (!wasWriteFailed) {
+      logger.warn({
+        message: "Failed to write to local storage; using in-memory fallback",
+        payload: {
+          key,
+          errorMessage: formatErrorMessage(error),
+        },
+      });
+      notifyLocalStorageStatus(false);
+    }
+
     try {
       writeToMemory(key, value);
     } catch {
@@ -108,4 +142,5 @@ export function clearLocalStorageFallback() {
   memoryStorage.clear();
   supportState.supported = undefined;
   supportState.errorMessage = undefined;
+  supportState.writeFailed = false;
 }

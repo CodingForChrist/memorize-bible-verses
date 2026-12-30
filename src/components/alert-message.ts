@@ -15,8 +15,8 @@ export class AlertMessage extends LitElement {
       gap: 0.75rem;
       text-align: left;
       line-height: 1.5;
-      border-radius: 1.5rem;
-      padding: 1rem 1.25rem;
+      border-radius: var(--alert-border-radius, 1.5rem);
+      padding: var(--alert-padding, 1rem 1.25rem);
       border: 1px solid var(--status-info-border-color);
     }
     .alert-container svg {

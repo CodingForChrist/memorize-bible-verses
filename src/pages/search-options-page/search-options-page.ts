@@ -125,6 +125,9 @@ export class SearchOptionsPage extends BasePage(LitElement) {
         );
         --primary-border-color-hover: var(--color-primary-sunglow-darker-two);
       }
+      button.primary.button-color-sunglow {
+        border-color: rgba(var(--color-primary-prussian-blue-rgb), 0.16);
+      }
     `,
   ];
 

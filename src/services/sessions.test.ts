@@ -11,7 +11,6 @@ import {
   getMemorizedVersesFromLocalStorage,
   getSessions,
   isFavoriteVerse,
-  removeFavoriteVerse,
   renameSession,
   setActiveSession,
   setAwanaBookInLocalStorage,
@@ -244,7 +243,12 @@ describe("sessions", () => {
     const delilah = createSession("Delilah")!;
     expect(getFavoriteVersesFromLocalStorage()).toEqual([]);
     toggleFavoriteVerse({ reference: "Psalm 23:1", bibleAbbreviation: "NKJV" });
-    removeFavoriteVerse({ reference: "psalm 23:1", bibleAbbreviation: "nkjv" });
+    expect(
+      toggleFavoriteVerse({
+        reference: "psalm 23:1",
+        bibleAbbreviation: "nkjv",
+      }),
+    ).toBe(false);
     expect(getFavoriteVersesFromLocalStorage()).toEqual([]);
 
     setActiveSession(getSessions()[0].id);

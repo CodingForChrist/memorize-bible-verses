@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   clearLocalStorageFallback,
   getLocalStorageItem,
+  isLocalStorageAvailable,
   isLocalStorageSupported,
   logLocalStorageSupport,
   readFromLocalStorage,
@@ -10,6 +11,7 @@ import {
   writeToLocalStorage,
   writeToMemory,
 } from "./local-storage";
+import { CUSTOM_EVENT } from "../constants";
 import { logger } from "./logger";
 
 describe("local-storage", () => {
@@ -100,8 +102,17 @@ describe("local-storage", () => {
   });
 
   test("returns newer in-memory value instead of stale localStorage when storage is full", () => {
+    const warnSpy = vi.spyOn(logger, "warn").mockImplementation(() => {});
+    const statusEvents: boolean[] = [];
+    const handleStatus = (event: Event) => {
+      const detail = (event as CustomEvent<{ isAvailable: boolean }>).detail;
+      statusEvents.push(detail.isAvailable);
+    };
+    addEventListener(CUSTOM_EVENT.LOCAL_STORAGE_STATUS, handleStatus);
+
     setLocalStorageItem("sessions", { version: 1 });
     expect(getLocalStorageItem("sessions")).toEqual({ version: 1 });
+    expect(isLocalStorageAvailable()).toBe(true);
 
     const setItemSpy = vi
       .spyOn(localStorage, "setItem")
@@ -111,18 +122,33 @@ describe("local-storage", () => {
 
     try {
       setLocalStorageItem("sessions", { version: 2 });
+      setLocalStorageItem("sessions", { version: 3 });
       // Must return the newer in-memory value, not the stale version 1 in localStorage
-      expect(getLocalStorageItem("sessions")).toEqual({ version: 2 });
+      expect(getLocalStorageItem("sessions")).toEqual({ version: 3 });
+      expect(isLocalStorageAvailable()).toBe(false);
+      expect(warnSpy).toHaveBeenCalledTimes(1);
+      expect(warnSpy).toHaveBeenCalledWith({
+        message: "Failed to write to local storage; using in-memory fallback",
+        payload: {
+          key: "sessions",
+          errorMessage: "Quota exceeded",
+        },
+      });
+      expect(statusEvents).toEqual([false]);
     } finally {
       setItemSpy.mockRestore();
     }
 
     // Recovers and persists once space is available again
-    setLocalStorageItem("sessions", { version: 3 });
-    expect(getLocalStorageItem("sessions")).toEqual({ version: 3 });
+    setLocalStorageItem("sessions", { version: 4 });
+    expect(getLocalStorageItem("sessions")).toEqual({ version: 4 });
     expect(JSON.parse(localStorage.getItem("sessions")!)).toEqual({
-      version: 3,
+      version: 4,
     });
+    expect(isLocalStorageAvailable()).toBe(true);
+    expect(statusEvents).toEqual([false, true]);
+
+    removeEventListener(CUSTOM_EVENT.LOCAL_STORAGE_STATUS, handleStatus);
   });
 
   test("logs cached localStorage support status", () => {
