@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.57.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.56.0...v1.57.0) (2026-12-30)
+
+
+### Features
+
+* update search options button order and colors ([#552](https://github.com/CodingForChrist/memorize-bible-verses/issues/552)) ([d1a77f4](https://github.com/CodingForChrist/memorize-bible-verses/commit/d1a77f41a60209edeadd7dd9b487fb61db484efd))
+
 ## [1.56.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.55.1...v1.56.0) (2026-12-30)
 
 
