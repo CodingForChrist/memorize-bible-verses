@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.57.1](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.57.0...v1.57.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* restore footer top padding ([#555](https://github.com/CodingForChrist/memorize-bible-verses/issues/555)) ([58e3b95](https://github.com/CodingForChrist/memorize-bible-verses/commit/58e3b9565f4ab9555e2a56139e8637c53b104570))
+
 ## [1.57.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.56.0...v1.57.0) (2026-12-30)
 
 
