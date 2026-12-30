@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.58.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.57.1...v1.58.0) (2026-12-30)
+
+
+### Features
+
+* improve advanced search UX and state flow ([#559](https://github.com/CodingForChrist/memorize-bible-verses/issues/559)) ([f8353a6](https://github.com/CodingForChrist/memorize-bible-verses/commit/f8353a667bdd415dffeb4312b22d347d815e156d))
+* improve search options button readability and order ([#563](https://github.com/CodingForChrist/memorize-bible-verses/issues/563)) ([0ed78ca](https://github.com/CodingForChrist/memorize-bible-verses/commit/0ed78ca05538a5f52850f2c2ad6e338d3b431ae7))
+* reorder search options buttons and swap gospel/awana colors ([#560](https://github.com/CodingForChrist/memorize-bible-verses/issues/560)) ([cfbba8a](https://github.com/CodingForChrist/memorize-bible-verses/commit/cfbba8a24f6fb3d59912ca583b9c1afd343a6590))
+
+
+### Bug Fixes
+
+* avoid unnecessary auto-scroll when verse text is visible ([#562](https://github.com/CodingForChrist/memorize-bible-verses/issues/562)) ([ed3b28c](https://github.com/CodingForChrist/memorize-bible-verses/commit/ed3b28c81efcd2fb7ded5c6ed79df416fcb7c58d))
+* focus modal heading on open for consistent initial focus ([#561](https://github.com/CodingForChrist/memorize-bible-verses/issues/561)) ([6cc434e](https://github.com/CodingForChrist/memorize-bible-verses/commit/6cc434ec3aa887449d7d4d2de5c5e038094da9f7))
+* refine Favorites page subtitle and select label ([#557](https://github.com/CodingForChrist/memorize-bible-verses/issues/557)) ([1dfeb00](https://github.com/CodingForChrist/memorize-bible-verses/commit/1dfeb005033956401906e71c503d45e8ecb7dcad))
+
 ## [1.57.1](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.57.0...v1.57.1) (2026-12-30)
 
 
