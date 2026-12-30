@@ -24,7 +24,7 @@ export class BibleVerseFetchResult extends LitElement {
       :host {
         display: block;
         scroll-margin-top: 1rem;
-        scroll-margin-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+        scroll-margin-bottom: calc(4rem + env(safe-area-inset-bottom));
       }
       bible-verse-blockquote,
       alert-message {
@@ -200,6 +200,15 @@ export class BibleVerseFetchResult extends LitElement {
 
   get isLoading() {
     return this.#bibleVerseTask.status === TaskStatus.PENDING;
+  }
+
+  get scrollVisibilityElement(): Element | undefined {
+    const blockquoteElement = this.shadowRoot?.querySelector(
+      "bible-verse-blockquote",
+    );
+    return (
+      blockquoteElement?.shadowRoot?.querySelector("blockquote") ?? undefined
+    );
   }
 
   render() {

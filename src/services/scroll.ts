@@ -1,5 +1,5 @@
 const DEFAULT_TOP_MARGIN_PX = 18; // 1rem at 1.125rem root font-size
-const DEFAULT_BOTTOM_CLEARANCE_PX = 99; // 5.5rem at 1.125rem root font-size
+const DEFAULT_BOTTOM_CLEARANCE_PX = 72; // 4rem at 1.125rem root font-size
 
 function getScrollMarginPx(value: string | undefined, fallback: number) {
   if (!value) {
@@ -28,8 +28,14 @@ export function scrollElementIntoView(
   });
 }
 
-export function scrollFullElementIntoView(element: Element) {
+export function scrollFullElementIntoView(
+  element: Element,
+  visibilityElement?: Element,
+) {
   const { top, bottom, height } = element.getBoundingClientRect();
+  const visibilityBottom = visibilityElement
+    ? visibilityElement.getBoundingClientRect().bottom
+    : bottom;
   const computedStyle = globalThis.getComputedStyle?.(element);
   const topMargin = getScrollMarginPx(
     computedStyle?.scrollMarginTop,
@@ -41,12 +47,16 @@ export function scrollFullElementIntoView(element: Element) {
   );
   const availableBottom = innerHeight - bottomClearance;
 
-  if (top >= topMargin && bottom <= availableBottom) {
+  if (top >= topMargin && visibilityBottom <= availableBottom) {
     return;
   }
 
   const doesFitInViewport = height + topMargin <= availableBottom;
   if (!doesFitInViewport) {
+    // Avoid scrolling when the top of a tall verse is already comfortably in view
+    if (top >= topMargin && top < innerHeight * 0.5) {
+      return;
+    }
     scrollElementIntoView(element, "start");
     return;
   }
@@ -67,7 +77,15 @@ export async function scrollFullElementIntoViewAfterUpdate(
       .updateComplete;
   }
 
-  if (host.isConnected) {
-    scrollFullElementIntoView(targetElement);
+  if (!host.isConnected) {
+    return;
   }
+
+  const visibilityElement =
+    "scrollVisibilityElement" in targetElement
+      ? (targetElement as { scrollVisibilityElement?: Element })
+          .scrollVisibilityElement
+      : undefined;
+
+  scrollFullElementIntoView(targetElement, visibilityElement);
 }
