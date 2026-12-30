@@ -5,6 +5,7 @@ import { when } from "lit/directives/when.js";
 
 import { BasePage } from "../base-page-mixin";
 import { PAGE_NAME } from "../../constants";
+import { chevronRightIcon } from "../../components/icons";
 import {
   formControlStyles,
   buttonStyles,
@@ -159,26 +160,6 @@ export class VerseOfTheDayPage extends BasePage(LitElement) {
     `;
   }
 
-  get #chevronRightIcon() {
-    // chevron-right from https://heroicons.com/
-    return html`
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke-width="1.5"
-        stroke="currentColor"
-        aria-hidden="true"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          d="m8.25 4.5 7.5 7.5-7.5 7.5"
-        />
-      </svg>
-    `;
-  }
-
   #setDate(nextDate: Date) {
     const currentShortDate = formatDate(
       this.dateForVerseOfTheDay,
@@ -328,7 +309,7 @@ export class VerseOfTheDayPage extends BasePage(LitElement) {
               ?disabled=${isAtMaxDate}
               @click=${this.#handleNextDay}
             >
-              ${this.#chevronRightIcon}
+              ${chevronRightIcon}
             </button>
           </div>
           ${when(

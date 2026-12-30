@@ -65,10 +65,16 @@ export class ModalDialog extends LitElement {
         color: var(--color-dark-gray);
         opacity: 0.6;
         cursor: pointer;
+        border-radius: 50%;
         padding: 0.25rem;
         margin-left: auto;
       }
-      .modal-header button.svg-icon-container:hover {
+      @media (hover: hover) {
+        .modal-header button.svg-icon-container:hover {
+          opacity: 1;
+        }
+      }
+      .modal-header button.svg-icon-container:focus-visible {
         opacity: 1;
       }
       .modal-body {

@@ -210,6 +210,7 @@ export const hyperlinkStyles = css`
   }
   a:focus-visible {
     outline: none;
+    border-radius: 0.25rem;
     box-shadow: 0 0 0 0.2rem rgba(var(--color-primary-bright-pink-rgb), 0.4);
   }
   a:active {

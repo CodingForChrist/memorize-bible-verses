@@ -13,6 +13,7 @@ import {
   getTotalMemorizedPoints,
   getVerseCountForReference,
 } from "../../services/memorized-verses-points";
+import { chevronRightIcon } from "../../components/icons";
 import {
   buttonStyles,
   visuallyHiddenStyles,
@@ -123,10 +124,10 @@ export class MemorizedVersesProgress extends LitElement {
           background-color: var(--color-primary-mint-cream-darker-one);
         }
         .verse-button:hover .verse-reference,
-        .verse-button:hover .chevron-icon {
+        .verse-button:hover .item-meta svg {
           color: var(--color-primary-bright-pink-darker-one);
         }
-        .verse-button:hover .chevron-icon {
+        .verse-button:hover .item-meta svg {
           transform: translateX(3px);
         }
       }
@@ -138,7 +139,7 @@ export class MemorizedVersesProgress extends LitElement {
         color: var(--color-primary-bright-pink);
         text-decoration: underline;
       }
-      .chevron-icon {
+      .item-meta svg {
         width: 1rem;
         height: 1rem;
         flex-shrink: 0;
@@ -148,7 +149,7 @@ export class MemorizedVersesProgress extends LitElement {
           color 150ms ease;
       }
       @media (prefers-reduced-motion: reduce) {
-        .chevron-icon {
+        .item-meta svg {
           transition: none;
         }
       }
@@ -236,27 +237,6 @@ export class MemorizedVersesProgress extends LitElement {
           fill-rule="evenodd"
           d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.006 5.404.434c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.434 2.082-5.005Z"
           clip-rule="evenodd"
-        />
-      </svg>
-    `;
-  }
-
-  get #chevronRightIcon() {
-    // chevron-right from https://heroicons.com/
-    return html`
-      <svg
-        class="chevron-icon"
-        xmlns="http://www.w3.org/2000/svg"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke-width="1.5"
-        stroke="currentColor"
-        aria-hidden="true"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          d="m8.25 4.5 7.5 7.5-7.5 7.5"
         />
       </svg>
     `;
@@ -373,7 +353,7 @@ export class MemorizedVersesProgress extends LitElement {
                         <span class="translation-pill"
                           >${bibleAbbreviation}</span
                         >
-                        ${this.#chevronRightIcon}
+                        ${chevronRightIcon}
                       </span>
                     </button>
                   </li>
