@@ -21,6 +21,7 @@ import {
 import "./instructions-page/instructions-page";
 import "./search-options-page/search-options-page";
 import "./advanced-search-page/advanced-search-page";
+import "./favorite-verses-page/favorite-verses-page";
 import "./psalm-23-page/psalm-23-page";
 import "./verses-for-awana-page/verses-for-awana-page";
 import "./verse-of-the-day-page/verse-of-the-day-page";
@@ -306,6 +307,10 @@ export class AppStateProvider extends LitElement {
               bible-id=${ifDefined(this.selectedBibleTranslation?.id)}
             ></advanced-search-page>
           `,
+        ],
+        [
+          PAGE_NAME.FAVORITE_VERSES_PAGE,
+          () => html`<favorite-verses-page></favorite-verses-page>`,
         ],
         [
           PAGE_NAME.SPEAK_VERSE_FROM_MEMORY_PAGE,

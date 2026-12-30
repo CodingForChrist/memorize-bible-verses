@@ -112,6 +112,21 @@ export class SearchOptionsPage extends BasePage(LitElement) {
           --color-secondary-cerulean-darker-two
         );
       }
+      .button-color-sunglow {
+        --primary-color: var(--color-primary-prussian-blue);
+        --primary-color-hover: var(--color-primary-prussian-blue);
+        --primary-background-color: var(--color-primary-sunglow);
+        --primary-box-shadow-color-rgb: var(
+          --color-primary-sunglow-darker-two-rgb
+        );
+        --primary-background-color-hover: var(
+          --color-primary-sunglow-darker-one
+        );
+        --primary-border-color-hover: var(--color-primary-sunglow-darker-two);
+      }
+      button.primary.button-color-sunglow {
+        border-color: rgba(var(--color-primary-prussian-blue-rgb), 0.16);
+      }
     `,
   ];
 
@@ -127,6 +142,7 @@ export class SearchOptionsPage extends BasePage(LitElement) {
       PSALM_23_PAGE,
       VERSES_FOR_AWANA_PAGE,
       ADVANCED_SEARCH_PAGE,
+      FAVORITE_VERSES_PAGE,
     } = PAGE_NAME;
 
     return html`
@@ -190,6 +206,16 @@ export class SearchOptionsPage extends BasePage(LitElement) {
             })}
         >
           Search Any Verse
+        </button>
+        <button
+          type="button"
+          class="primary button-color-sunglow"
+          @click=${() =>
+            this.navigateToPage({
+              nextPage: FAVORITE_VERSES_PAGE,
+            })}
+        >
+          Favorite Verses
         </button>
       </nav>
     `;

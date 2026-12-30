@@ -19,6 +19,7 @@ import {
 } from "../../components/shared-styles";
 
 import "../../components/modal-dialog";
+import "../../components/storage-warning-banner";
 import "./profile-switcher";
 
 @customElement("memorized-verses-progress")
@@ -345,6 +346,7 @@ export class MemorizedVersesProgress extends LitElement {
     return html`
       <span slot="heading">Memorized Verses (${totalPoints})</span>
       <div slot="body" class="modal-body-content">
+        <storage-warning-banner></storage-warning-banner>
         <div class="profile-section">
           <profile-switcher
             @update-session=${this.#handleSessionChange}

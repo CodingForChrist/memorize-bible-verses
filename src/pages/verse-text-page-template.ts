@@ -4,6 +4,7 @@ import { ref, createRef, type Ref } from "lit/directives/ref.js";
 import { classMap } from "lit/directives/class-map.js";
 
 import { breakpointsREM, buttonStyles } from "../components/shared-styles";
+import "../components/storage-warning-banner";
 
 @customElement("verse-text-page-template")
 export class VerseTextPageTemplate extends LitElement {
@@ -63,6 +64,9 @@ export class VerseTextPageTemplate extends LitElement {
         @media (min-width: ${breakpointsREM.small}rem) {
           padding: 1.5rem;
         }
+      }
+      storage-warning-banner {
+        --storage-warning-margin: 0 0 1rem;
       }
       .page-navigation {
         display: flex;
@@ -214,6 +218,7 @@ export class VerseTextPageTemplate extends LitElement {
         })}
       >
         <div class="page-content">
+          <storage-warning-banner></storage-warning-banner>
           <slot name="page-content">PAGE CONTENT MISSING</slot>
         </div>
 

@@ -15,6 +15,12 @@ export const MemorizedVerseSchema = z.object({
   memorizedAt: z.string().min(1),
 });
 
+export const FavoriteVerseSchema = z.object({
+  reference: z.string().trim().min(1),
+  bibleAbbreviation: z.string().min(1),
+  favoritedAt: z.string().min(1),
+});
+
 export const ProfileNameSchema = z
   .string()
   .trim()
@@ -26,6 +32,7 @@ export const SessionProfileSchema = z.object({
   bibleTranslation: z.unknown().optional(),
   awanaBook: z.unknown().optional(),
   memorizedVerses: z.unknown().optional(),
+  favoriteVerses: z.unknown().optional(),
 });
 
 export const SessionsStorageSchema = z.object({
@@ -38,10 +45,12 @@ export type BibleTranslationForLocalStorage = z.infer<
 >;
 export type AwanaBookForLocalStorage = z.infer<typeof AwanaBookStorageSchema>;
 export type MemorizedVerse = z.infer<typeof MemorizedVerseSchema>;
+export type FavoriteVerse = z.infer<typeof FavoriteVerseSchema>;
 export type SessionProfile = {
   id: string;
   name: string;
   bibleTranslation?: BibleTranslationForLocalStorage;
   awanaBook?: AwanaBookForLocalStorage;
   memorizedVerses: MemorizedVerse[];
+  favoriteVerses: FavoriteVerse[];
 };

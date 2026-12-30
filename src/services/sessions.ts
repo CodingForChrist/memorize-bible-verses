@@ -1,18 +1,24 @@
 import {
   AwanaBookStorageSchema,
   BibleTranslationStorageSchema,
+  FavoriteVerseSchema,
   MemorizedVerseSchema,
   ProfileNameSchema,
   SessionProfileSchema,
   SessionsStorageSchema,
   type AwanaBookForLocalStorage,
   type BibleTranslationForLocalStorage,
+  type FavoriteVerse,
   type MemorizedVerse,
   type SessionProfile,
 } from "../schemas/session-schema";
 import { getLocalStorageItem, setLocalStorageItem } from "./local-storage";
 
-export type { MemorizedVerse, SessionProfile } from "../schemas/session-schema";
+export type {
+  FavoriteVerse,
+  MemorizedVerse,
+  SessionProfile,
+} from "../schemas/session-schema";
 
 const sessionsLocalStorageKey = "sessions";
 export const DEFAULT_SESSION_ID = "default";
@@ -28,6 +34,7 @@ function createDefaultSession(): SessionProfile {
     id: DEFAULT_SESSION_ID,
     name: DEFAULT_SESSION_NAME,
     memorizedVerses: [],
+    favoriteVerses: [],
   };
 }
 
@@ -43,6 +50,25 @@ function parseMemorizedVerses(entries: unknown[]): MemorizedVerse[] {
     const result = MemorizedVerseSchema.safeParse(entry);
     return result.success ? [result.data] : [];
   });
+}
+
+function parseFavoriteVerses(entries: unknown[]): FavoriteVerse[] {
+  return entries.flatMap((entry) => {
+    const result = FavoriteVerseSchema.safeParse(entry);
+    return result.success ? [result.data] : [];
+  });
+}
+
+function isSameFavoriteVerse(
+  entry: FavoriteVerse,
+  reference: string,
+  bibleAbbreviation: string,
+) {
+  return (
+    entry.reference.trim().toLowerCase() === reference.trim().toLowerCase() &&
+    entry.bibleAbbreviation.trim().toUpperCase() ===
+      bibleAbbreviation.trim().toUpperCase()
+  );
 }
 
 function parseSessions(entries: unknown[]): SessionProfile[] {
@@ -62,6 +88,9 @@ function parseSessions(entries: unknown[]): SessionProfile[] {
     const memorizedVerses = Array.isArray(result.data.memorizedVerses)
       ? parseMemorizedVerses(result.data.memorizedVerses)
       : [];
+    const favoriteVerses = Array.isArray(result.data.favoriteVerses)
+      ? parseFavoriteVerses(result.data.favoriteVerses)
+      : [];
 
     sessions.push({
       id: result.data.id,
@@ -71,6 +100,7 @@ function parseSessions(entries: unknown[]): SessionProfile[] {
         : undefined,
       awanaBook: awanaBookResult.success ? awanaBookResult.data : undefined,
       memorizedVerses,
+      favoriteVerses,
     });
   }
   return sessions;
@@ -188,6 +218,7 @@ export function createSession(name: string) {
     id: crypto.randomUUID(),
     name: trimmedName,
     memorizedVerses: [],
+    favoriteVerses: [],
   };
   writeSessionsState({
     activeSessionId: newSession.id,
@@ -295,4 +326,59 @@ export function clearMemorizedVersesFromLocalStorage() {
     ...session,
     memorizedVerses: [],
   }));
+}
+
+export function getFavoriteVersesFromLocalStorage(): FavoriteVerse[] {
+  return getActiveSession().favoriteVerses;
+}
+
+export function isFavoriteVerse(reference: string, bibleAbbreviation: string) {
+  return getFavoriteVersesFromLocalStorage().some((entry) =>
+    isSameFavoriteVerse(entry, reference, bibleAbbreviation),
+  );
+}
+
+export function toggleFavoriteVerse({
+  reference,
+  bibleAbbreviation,
+}: {
+  reference: string;
+  bibleAbbreviation: string;
+}) {
+  const trimmedReference = reference.trim();
+  const trimmedAbbreviation = bibleAbbreviation.trim();
+  if (!trimmedReference || !trimmedAbbreviation) {
+    return false;
+  }
+
+  let isNowFavorite = false;
+  updateActiveSession((session) => {
+    const exists = session.favoriteVerses.some((entry) =>
+      isSameFavoriteVerse(entry, trimmedReference, trimmedAbbreviation),
+    );
+    if (exists) {
+      isNowFavorite = false;
+      return {
+        ...session,
+        favoriteVerses: session.favoriteVerses.filter(
+          (entry) =>
+            !isSameFavoriteVerse(entry, trimmedReference, trimmedAbbreviation),
+        ),
+      };
+    }
+
+    isNowFavorite = true;
+    return {
+      ...session,
+      favoriteVerses: [
+        ...session.favoriteVerses,
+        {
+          reference: trimmedReference,
+          bibleAbbreviation: trimmedAbbreviation,
+          favoritedAt: new Date().toISOString(),
+        },
+      ],
+    };
+  });
+  return isNowFavorite;
 }
