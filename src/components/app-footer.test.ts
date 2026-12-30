@@ -18,7 +18,7 @@ describe("<app-footer>", () => {
     await element.updateComplete;
 
     const button = element.shadowRoot!.querySelector(
-      'button[aria-label="more information"]',
+      'button[aria-label="About the app"]',
     ) as HTMLButtonElement;
     const modal = element.shadowRoot!.querySelector("modal-dialog")!;
     const icon = button.querySelector("svg")!;
@@ -39,7 +39,7 @@ describe("<app-footer>", () => {
     await element.updateComplete;
 
     const infoButton = element.shadowRoot!.querySelector(
-      'button[aria-label="more information"]',
+      'button[aria-label="About the app"]',
     ) as HTMLButtonElement;
     const modal = element.shadowRoot!.querySelector("modal-dialog")!;
 

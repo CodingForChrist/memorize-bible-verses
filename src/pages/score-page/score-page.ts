@@ -4,6 +4,7 @@ import { when } from "lit/directives/when.js";
 
 import { BasePage } from "../base-page-mixin";
 import { CUSTOM_EVENT, PAGE_NAME } from "../../constants";
+import { userIcon } from "../../components/icons";
 import { breakpointsREM } from "../../components/shared-styles";
 import {
   getTotalMemorizedPoints,
@@ -106,24 +107,6 @@ export class ScorePage extends BasePage(LitElement) {
 
   pageTitle = "Score";
 
-  get #userIcon() {
-    // user (solid) from https://heroicons.com/
-    return html`
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 24 24"
-        fill="currentColor"
-        aria-hidden="true"
-      >
-        <path
-          fill-rule="evenodd"
-          d="M7.5 6a4.5 4.5 0 1 1 9 0 4.5 4.5 0 0 1-9 0ZM3.751 20.105a8.25 8.25 0 0 1 16.498 0 .75.75 0 0 1-.437.695A18.683 18.683 0 0 1 12 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 0 1-.437-.695Z"
-          clip-rule="evenodd"
-        />
-      </svg>
-    `;
-  }
-
   #handleBackButtonClick() {
     this.dispatchEvent(
       new CustomEvent<{ recitedBibleVerse: string }>(
@@ -165,7 +148,7 @@ export class ScorePage extends BasePage(LitElement) {
         this.profileDisplayName,
         (name) => html`
           <div class="profile-badge-row">
-            <span class="profile-badge">${this.#userIcon} ${name}</span>
+            <span class="profile-badge">${userIcon} ${name}</span>
           </div>
         `,
       )}
