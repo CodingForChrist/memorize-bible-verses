@@ -56,9 +56,10 @@ export class SearchOptionsPage extends BasePage(LitElement) {
       .buttons-container button {
         --base-padding: 1rem;
         display: block;
-        font-size: 1.375rem;
+        font-size: 1.5rem;
         font-family: var(--font-heading);
-        letter-spacing: 0.025em;
+        letter-spacing: 0.04em;
+        text-shadow: 0 1px 2px rgba(var(--color-primary-prussian-blue-rgb), 0.3);
         margin-bottom: 1.25rem;
         width: 100%;
       }
@@ -161,17 +162,6 @@ export class SearchOptionsPage extends BasePage(LitElement) {
 
         <button
           type="button"
-          class="primary button-color-jade"
-          @click=${() =>
-            this.navigateToPage({
-              nextPage: ADVANCED_SEARCH_PAGE,
-            })}
-        >
-          Search Any Verse
-        </button>
-
-        <button
-          type="button"
           class="primary button-color-bright-pink"
           @click=${() =>
             this.navigateToPage({
@@ -183,7 +173,18 @@ export class SearchOptionsPage extends BasePage(LitElement) {
 
         <button
           type="button"
-          class="primary button-color-cerulean"
+          class="primary button-color-jade"
+          @click=${() =>
+            this.navigateToPage({
+              nextPage: ADVANCED_SEARCH_PAGE,
+            })}
+        >
+          Search Any Verse
+        </button>
+
+        <button
+          type="button"
+          class="primary button-color-mulberry"
           @click=${() =>
             this.navigateToPage({
               nextPage: SHARE_THE_GOSPEL_PAGE,
@@ -205,7 +206,7 @@ export class SearchOptionsPage extends BasePage(LitElement) {
 
         <button
           type="button"
-          class="primary button-color-mulberry"
+          class="primary button-color-cerulean"
           @click=${() =>
             this.navigateToPage({
               nextPage: VERSES_FOR_AWANA_PAGE,
