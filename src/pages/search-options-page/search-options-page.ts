@@ -84,14 +84,14 @@ export class SearchOptionsPage extends BasePage(LitElement) {
           --color-primary-bright-pink-darker-two
         );
       }
-      .button-color-ut-orange {
-        --primary-background-color: var(--color-secondary-ut-orange-darker-one);
-        --primary-box-shadow-color-rgb: var(--color-secondary-ut-orange-rgb);
+      .button-color-tangerine {
+        --primary-background-color: var(--color-secondary-tangerine);
+        --primary-box-shadow-color-rgb: var(--color-secondary-tangerine-rgb);
         --primary-background-color-hover: var(
-          --color-secondary-ut-orange-darker-two
+          --color-secondary-tangerine-darker-one
         );
         --primary-border-color-hover: var(
-          --color-secondary-ut-orange-darker-two
+          --color-secondary-tangerine-darker-two
         );
       }
       .button-color-jade {
@@ -112,20 +112,15 @@ export class SearchOptionsPage extends BasePage(LitElement) {
           --color-secondary-cerulean-darker-two
         );
       }
-      .button-color-sunglow {
-        --primary-color: var(--color-primary-prussian-blue);
-        --primary-color-hover: var(--color-primary-prussian-blue);
-        --primary-background-color: var(--color-primary-sunglow);
-        --primary-box-shadow-color-rgb: var(
-          --color-primary-sunglow-darker-two-rgb
-        );
+      .button-color-mulberry {
+        --primary-background-color: var(--color-secondary-mulberry);
+        --primary-box-shadow-color-rgb: var(--color-secondary-mulberry-rgb);
         --primary-background-color-hover: var(
-          --color-primary-sunglow-darker-one
+          --color-secondary-mulberry-darker-one
         );
-        --primary-border-color-hover: var(--color-primary-sunglow-darker-two);
-      }
-      button.primary.button-color-sunglow {
-        border-color: rgba(var(--color-primary-prussian-blue-rgb), 0.16);
+        --primary-border-color-hover: var(
+          --color-secondary-mulberry-darker-two
+        );
       }
     `,
   ];
@@ -169,6 +164,28 @@ export class SearchOptionsPage extends BasePage(LitElement) {
           class="primary button-color-bright-pink"
           @click=${() =>
             this.navigateToPage({
+              nextPage: FAVORITE_VERSES_PAGE,
+            })}
+        >
+          Favorite Verses
+        </button>
+
+        <button
+          type="button"
+          class="primary button-color-jade"
+          @click=${() =>
+            this.navigateToPage({
+              nextPage: ADVANCED_SEARCH_PAGE,
+            })}
+        >
+          Search Any Verse
+        </button>
+
+        <button
+          type="button"
+          class="primary button-color-mulberry"
+          @click=${() =>
+            this.navigateToPage({
               nextPage: SHARE_THE_GOSPEL_PAGE,
             })}
         >
@@ -177,7 +194,7 @@ export class SearchOptionsPage extends BasePage(LitElement) {
 
         <button
           type="button"
-          class="primary button-color-ut-orange"
+          class="primary button-color-tangerine"
           @click=${() =>
             this.navigateToPage({
               nextPage: PSALM_23_PAGE,
@@ -188,34 +205,13 @@ export class SearchOptionsPage extends BasePage(LitElement) {
 
         <button
           type="button"
-          class="primary button-color-jade"
+          class="primary button-color-cerulean"
           @click=${() =>
             this.navigateToPage({
               nextPage: VERSES_FOR_AWANA_PAGE,
             })}
         >
           Awana Club for Kids
-        </button>
-
-        <button
-          type="button"
-          class="primary button-color-cerulean"
-          @click=${() =>
-            this.navigateToPage({
-              nextPage: ADVANCED_SEARCH_PAGE,
-            })}
-        >
-          Search Any Verse
-        </button>
-        <button
-          type="button"
-          class="primary button-color-sunglow"
-          @click=${() =>
-            this.navigateToPage({
-              nextPage: FAVORITE_VERSES_PAGE,
-            })}
-        >
-          Favorite Verses
         </button>
       </nav>
     `;
