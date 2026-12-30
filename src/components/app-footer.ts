@@ -26,7 +26,7 @@ export class AppFooter extends LitElement {
         margin-top: auto;
       }
       footer {
-        padding-top: clamp(4rem, 12vh, 10rem);
+        padding-top: 12rem;
       }
       button.svg-icon-container {
         --svg-icon-container-focus-box-shadow: 0 0 0 0.2rem
