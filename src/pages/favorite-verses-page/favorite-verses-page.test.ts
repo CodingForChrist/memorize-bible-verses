@@ -78,11 +78,11 @@ describe("<favorite-verses-page>", () => {
     await mountPage();
 
     expect(element.shadowRoot!.textContent).toContain(
-      "Pick a favorite verse for Micah",
+      "Pick a favorite for Micah",
     );
     expect(
       element.shadowRoot!.querySelector("label")?.textContent?.trim(),
-    ).toBe("Favorite verse");
+    ).toBe("Favorite verse reference");
     expect(
       element.shadowRoot!.querySelector(".count-pill")?.textContent?.trim(),
     ).toBe("2 saved");
