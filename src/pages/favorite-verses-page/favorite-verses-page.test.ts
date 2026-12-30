@@ -80,6 +80,12 @@ describe("<favorite-verses-page>", () => {
     expect(element.shadowRoot!.textContent).toContain(
       "Pick a favorite verse for Micah",
     );
+    expect(
+      element.shadowRoot!.querySelector("label")?.textContent?.trim(),
+    ).toBe("Favorite verse");
+    expect(
+      element.shadowRoot!.querySelector(".count-pill")?.textContent?.trim(),
+    ).toBe("2 saved");
 
     const select = element.shadowRoot!.querySelector(
       "select#select-favorite-verse",
@@ -190,6 +196,9 @@ describe("<favorite-verses-page>", () => {
     expect(
       element.shadowRoot!.querySelector(".removed-note")?.textContent,
     ).toContain("Removed from favorites — tap Save to undo.");
+    expect(
+      element.shadowRoot!.querySelector(".count-pill")?.textContent?.trim(),
+    ).toBe("0 saved");
     const placeholderOption = element.shadowRoot!.querySelector(
       "select#select-favorite-verse option",
     );

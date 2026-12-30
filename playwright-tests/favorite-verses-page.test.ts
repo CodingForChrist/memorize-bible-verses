@@ -34,7 +34,7 @@ test("saves, selects from dropdown, practices, and removes a favorite verse", as
 
   // Go to Search Options -> Favorite Verses
   await page.getByRole("button", { name: "< Back" }).click();
-  await page.getByRole("button", { name: "Favorite Verses (1)" }).click();
+  await page.getByRole("button", { name: "Favorite Verses" }).click();
 
   await expect(page).toHaveURL(/\/#\/favorite-verses/);
   await expect(page).toHaveTitle(

@@ -32,9 +32,23 @@ export class FavoriteVersesPage extends BasePage(LitElement) {
       :host {
         display: block;
       }
-      label {
-        display: block;
+      .select-label-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
         margin-bottom: 0.35rem;
+      }
+      .count-pill {
+        font-size: 0.75rem;
+        font-weight: 700;
+        line-height: 1.2;
+        padding: 0.15rem 0.55rem;
+        border-radius: 999px;
+        border: 1px solid rgba(var(--color-primary-prussian-blue-rgb), 0.14);
+        background-color: var(--color-primary-sunglow);
+        color: var(--color-primary-prussian-blue);
+        white-space: nowrap;
       }
       .removed-note {
         margin: 0.5rem 0 0;
@@ -203,7 +217,12 @@ export class FavoriteVersesPage extends BasePage(LitElement) {
           ${when(
             Boolean(this.selectedVerse) || this.favoriteVerses.length > 0,
             () => html`
-              <label for="select-favorite-verse">Favorite verse</label>
+              <div class="select-label-row">
+                <label for="select-favorite-verse">Favorite verse</label>
+                <span class="count-pill" role="status">
+                  ${this.favoriteVerses.length} saved
+                </span>
+              </div>
               <select
                 id="select-favorite-verse"
                 aria-label="Favorite Verse Selection"
