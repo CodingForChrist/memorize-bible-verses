@@ -46,7 +46,7 @@ test("search for verse", async ({ page }) => {
   const step2Button = page.getByRole("button", { name: "Step 2 >" });
   await expect(step2Button).toBeDisabled();
 
-  await page.getByLabel("Enter a bible verse reference").fill("John 3:16");
+  await page.getByLabel("Enter a Bible verse reference").fill("John 3:16");
   await page.getByRole("button", { name: "Search" }).click();
 
   await expect(page.locator("bible-verse-blockquote")).toHaveText(
@@ -68,7 +68,7 @@ test("display validation error for invalid verse reference", async ({
 }) => {
   await page.goto("/#/advanced-search");
   await page
-    .getByLabel("Enter a bible verse reference")
+    .getByLabel("Enter a Bible verse reference")
     .fill("UnknownBookName 1:1");
   await page.getByRole("button", { name: "Search" }).click();
 
@@ -81,7 +81,7 @@ test("display validation error for invalid verse reference", async ({
 
 test("change bible translation", async ({ page }) => {
   await page.goto("/#/advanced-search");
-  await page.getByLabel("Enter a bible verse reference").fill("John 3:16");
+  await page.getByLabel("Enter a Bible verse reference").fill("John 3:16");
   await page.getByRole("button", { name: "Search" }).click();
   await page
     .getByRole("combobox", { name: "Bible Translation Selection" })
@@ -95,7 +95,7 @@ test("change bible translation", async ({ page }) => {
 
 test("auto-fill form based on query parameter values", async ({ page }) => {
   await page.goto("/#/advanced-search?translation=BSB&verse=John+3%3A16");
-  await expect(page.getByLabel("Enter a bible verse reference")).toHaveValue(
+  await expect(page.getByLabel("Enter a Bible verse reference")).toHaveValue(
     "John 3:16",
   );
   await expect(
@@ -123,7 +123,7 @@ test("displays an alert when verse reference api returns invalid json content", 
   );
 
   await page.goto("/#/advanced-search");
-  await page.getByLabel("Enter a bible verse reference").fill("John 3:16");
+  await page.getByLabel("Enter a Bible verse reference").fill("John 3:16");
   await page.getByRole("button", { name: "Search" }).click();
 
   const alertElement = page.locator('alert-message[type="danger"]');
@@ -150,7 +150,7 @@ test("displays an alert when verse reference api returns a 500 error", async ({
   );
 
   await page.goto("/#/advanced-search");
-  await page.getByLabel("Enter a bible verse reference").fill("John 3:16");
+  await page.getByLabel("Enter a Bible verse reference").fill("John 3:16");
   await page.getByRole("button", { name: "Search" }).click();
 
   const alertElement = page.locator('alert-message[type="danger"]');
@@ -192,7 +192,7 @@ test("auto-suggest combobox supports typing, keyboard navigation, and selection"
 
   await page.goto("/#/advanced-search");
   const input = page.getByRole("combobox", {
-    name: "Enter a bible verse reference",
+    name: "Enter a Bible verse reference",
   });
   await input.fill("John 3:1");
 

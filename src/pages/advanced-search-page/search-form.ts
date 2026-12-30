@@ -1,16 +1,14 @@
-import { LitElement, css, html } from "lit";
+import { LitElement, css, html, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { ref, createRef, type Ref } from "lit/directives/ref.js";
 import { classMap } from "lit/directives/class-map.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 
 import { VerseReferenceSchema } from "../../schemas/verse-reference-schema";
-import { getStateFromURL } from "../../services/router";
 import { breakpointsREM, buttonStyles } from "../../components/shared-styles";
 
 import "./verse-reference-input";
 import type { VerseReferenceInput } from "./verse-reference-input";
-import "../../components/bible-translation-drop-down-list";
 
 @customElement("search-form")
 export class SearchForm extends LitElement {
@@ -24,7 +22,7 @@ export class SearchForm extends LitElement {
       }
 
       label {
-        display: block;
+        display: inline-block;
       }
       label small {
         font-size: 0.75rem;
@@ -59,40 +57,42 @@ export class SearchForm extends LitElement {
     `,
   ];
 
-  #textInput = getStateFromURL()?.verse ?? "";
+  #hasInitializedFromProps = false;
   #submitButtonRef: Ref<HTMLButtonElement> = createRef();
   inputElementReference: Ref<VerseReferenceInput> = createRef();
 
   @property({ attribute: "bible-id", reflect: true })
   bibleId?: string;
 
-  @state()
-  verseReference = "";
+  @property({ attribute: false })
+  initialValue = "";
+
+  @property({ attribute: false })
+  initialErrorMessage = "";
 
   @state()
-  isValidVerseReference = true;
+  textInput = "";
 
   @state()
   validationErrorMessage = "";
 
   #handleVerseInput(event: CustomEvent<{ value: string }>) {
     const nextValue = event.detail.value;
-    if (nextValue === this.#textInput) {
+    if (nextValue === this.textInput) {
       return;
     }
 
-    this.#textInput = nextValue;
+    this.textInput = nextValue;
 
-    if (this.isValidVerseReference && !this.validationErrorMessage) {
+    if (!this.validationErrorMessage) {
       return;
     }
 
-    this.isValidVerseReference = true;
     this.validationErrorMessage = "";
   }
 
   #handleCompleteVerseReference() {
-    if (!VerseReferenceSchema.safeParse(this.#textInput).success) {
+    if (!VerseReferenceSchema.safeParse(this.textInput).success) {
       return;
     }
 
@@ -103,19 +103,19 @@ export class SearchForm extends LitElement {
   #handleFormSubmit(event: Event) {
     event.preventDefault();
 
-    const results = VerseReferenceSchema.safeParse(this.#textInput);
+    const trimmedInput = this.textInput.trim();
+    this.textInput = trimmedInput;
+
+    const results = VerseReferenceSchema.safeParse(trimmedInput);
     if (results.success) {
-      this.verseReference = this.#textInput;
-      this.isValidVerseReference = true;
       this.validationErrorMessage = "";
-    } else {
-      this.isValidVerseReference = false;
-      this.validationErrorMessage = results.error.issues[0].message;
-      this.verseReference = "";
-      this.inputElementReference.value?.focus();
+      this.#sendFormSubmitEvent(trimmedInput);
+      return;
     }
 
-    this.#sendFormSubmitEvent(this.verseReference);
+    this.validationErrorMessage = results.error.issues[0].message;
+    this.inputElementReference.value?.focus();
+    this.#sendFormSubmitEvent("");
   }
 
   #sendFormSubmitEvent(verseReference: string) {
@@ -130,19 +130,22 @@ export class SearchForm extends LitElement {
   }
 
   render() {
+    const isValid = !this.validationErrorMessage;
+    const errorText = isValid
+      ? ""
+      : `Please enter a valid verse reference. ${this.validationErrorMessage}`;
+
     return html`
-      <label
-        for="input-verse-reference"
-        @click=${() => this.inputElementReference.value?.focus()}
-      >
-        <span>Enter a bible verse reference</span><br />
+      <label @click=${() => this.inputElementReference.value?.focus()}>
+        <span>Enter a Bible verse reference</span><br />
         <small>e.g. "John 1:1" or "John 3:16-21"</small>
       </label>
       <form @submit=${this.#handleFormSubmit}>
         <div class="input-container">
           <verse-reference-input
-            .value=${this.#textInput}
-            ?invalid=${!this.isValidVerseReference}
+            .value=${this.textInput}
+            ?invalid=${!isValid}
+            error-message=${errorText}
             bible-id=${ifDefined(this.bibleId)}
             @verse-input=${this.#handleVerseInput}
             @complete-verse-reference=${this.#handleCompleteVerseReference}
@@ -152,10 +155,10 @@ export class SearchForm extends LitElement {
             role="alert"
             class=${classMap({
               "invalid-feedback": true,
-              hidden: this.isValidVerseReference,
+              hidden: isValid,
             })}
           >
-            Please enter a valid verse reference. ${this.validationErrorMessage}
+            ${errorText}
           </div>
         </div>
         <button type="submit" class="primary" ${ref(this.#submitButtonRef)}>
@@ -165,9 +168,26 @@ export class SearchForm extends LitElement {
     `;
   }
 
+  willUpdate(changedProperties: PropertyValues<this>) {
+    if (this.#hasInitializedFromProps) {
+      return;
+    }
+
+    if (
+      !changedProperties.has("initialValue") &&
+      !changedProperties.has("initialErrorMessage")
+    ) {
+      return;
+    }
+
+    this.#hasInitializedFromProps = true;
+    this.textInput = this.initialValue;
+    this.validationErrorMessage = this.initialErrorMessage;
+  }
+
   firstUpdated() {
-    if (this.#textInput) {
-      this.#handleFormSubmit(new Event("submit"));
+    if (this.validationErrorMessage) {
+      this.inputElementReference.value?.focus();
     }
   }
 }

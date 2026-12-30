@@ -1,23 +1,20 @@
 import { LitElement, css, html, type PropertyValues } from "lit";
-import { customElement, property, state } from "lit/decorators.js";
+import { customElement, property } from "lit/decorators.js";
 import { ref, createRef, type Ref } from "lit/directives/ref.js";
 import { map } from "lit/directives/map.js";
 import { classMap } from "lit/directives/class-map.js";
 import { ifDefined } from "lit/directives/if-defined.js";
-import { Task, TaskStatus } from "@lit/task";
 
-import { formControlStyles } from "../../components/shared-styles";
+import { xMarkIcon } from "../../components/icons";
 import {
-  fetchBookListWithCache,
-  fetchChapterVerseListWithCache,
-} from "../../services/api";
-import type { Book } from "../../schemas/book-list-schema";
+  formControlStyles,
+  visuallyHiddenStyles,
+} from "../../components/shared-styles";
 
 import { ComboboxController } from "./combobox-controller";
-import { getVerseSuggestions } from "./suggestions/verse-suggestions";
+import { VerseSuggestionsController } from "./verse-suggestions-controller";
 import {
   findMatchedBook,
-  findMatchedChapterId,
   parseReferenceInput,
 } from "./suggestions/reference-parser";
 
@@ -25,11 +22,57 @@ import {
 export class VerseReferenceInput extends LitElement {
   static styles = [
     formControlStyles,
+    visuallyHiddenStyles,
     css`
       :host {
         position: relative;
         display: block;
         width: 100%;
+      }
+
+      .input-wrap {
+        position: relative;
+      }
+
+      input {
+        padding-right: 2.6rem;
+      }
+
+      .clear-button {
+        position: absolute;
+        top: 50%;
+        right: 0.125rem;
+        transform: translateY(-50%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.25rem;
+        height: 2.25rem;
+        padding: 0.25rem;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: var(--color-gray);
+        cursor: pointer;
+        opacity: 0.7;
+        transition: opacity 120ms ease;
+      }
+
+      @media (hover: hover) {
+        .clear-button:hover {
+          opacity: 1;
+        }
+      }
+
+      .clear-button:focus-visible {
+        opacity: 1;
+        outline: 0;
+        box-shadow: 0 0 0 0.2rem var(--color-focus-ring);
+      }
+
+      .clear-button svg {
+        width: 1.25rem;
+        height: 1.25rem;
       }
 
       input.invalid {
@@ -49,6 +92,7 @@ export class VerseReferenceInput extends LitElement {
         list-style: none;
         max-height: 160px;
         overflow-y: auto;
+        overscroll-behavior: contain;
         background-color: var(--color-primary-mint-cream);
         color: var(--color-primary-prussian-blue);
         border: 1px solid var(--color-light-gray);
@@ -64,6 +108,13 @@ export class VerseReferenceInput extends LitElement {
         transition:
           background-color 120ms ease,
           color 120ms ease;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .clear-button,
+        .suggestion-option {
+          transition: none;
+        }
       }
 
       .suggestion-option[aria-selected="true"],
@@ -90,40 +141,17 @@ export class VerseReferenceInput extends LitElement {
 
   #internals = this.attachInternals();
   #inputRef: Ref<HTMLInputElement> = createRef();
-  #suggestions: string[] = [];
+
+  #suggestionsController = new VerseSuggestionsController(this, {
+    getBibleId: () => this.bibleId,
+    getValue: () => this.value,
+  });
 
   #combobox: ComboboxController = new ComboboxController(this, {
-    getSuggestions: () => this.#suggestions,
+    getSuggestions: () => this.#suggestionsController.suggestions,
     getValue: () => this.value,
     onSelect: (suggestion) => this.#selectSuggestion(suggestion),
     onSubmit: () => this.#internals.form?.requestSubmit(),
-  });
-
-  #booksTask = new Task(this, {
-    task: async ([bibleId]) => {
-      if (!bibleId) {
-        return;
-      }
-      return fetchBookListWithCache({
-        bibleId,
-        includeChapters: true,
-        includeChaptersAndSections: false,
-      });
-    },
-    args: () => [this.bibleId],
-  });
-
-  #chapterVerseListTask = new Task(this, {
-    task: async ([bibleId, chapterId]) => {
-      if (!bibleId || !chapterId) {
-        return;
-      }
-      return fetchChapterVerseListWithCache({
-        bibleId,
-        chapterId,
-      });
-    },
-    args: () => [this.bibleId, this.matchedChapterId],
   });
 
   @property({ attribute: "bible-id", reflect: true })
@@ -135,94 +163,11 @@ export class VerseReferenceInput extends LitElement {
   @property({ type: Boolean })
   invalid = false;
 
+  @property({ type: String, attribute: "error-message" })
+  errorMessage = "";
+
   @property({ type: String })
-  label = "Enter a bible verse reference";
-
-  @state()
-  matchedChapterId?: string;
-
-  get #currentBooks(): Book[] | undefined {
-    return this.#booksTask.status === TaskStatus.COMPLETE
-      ? this.#booksTask.value
-      : undefined;
-  }
-
-  get #isLoadingBooks() {
-    return (
-      this.#combobox.isOpen && this.#booksTask.status === TaskStatus.PENDING
-    );
-  }
-
-  get #isLoadingVerses() {
-    return (
-      this.#combobox.isOpen &&
-      Boolean(this.matchedChapterId) &&
-      this.#chapterVerseListTask.status === TaskStatus.PENDING
-    );
-  }
-
-  get #hasBooksError() {
-    return this.#combobox.isOpen && this.#booksTask.status === TaskStatus.ERROR;
-  }
-
-  get #hasVersesError() {
-    return (
-      this.#combobox.isOpen &&
-      Boolean(this.matchedChapterId) &&
-      this.#chapterVerseListTask.status === TaskStatus.ERROR
-    );
-  }
-
-  get #statusMessage(): { text: string; isBusy: boolean } | undefined {
-    if (this.#isLoadingBooks) {
-      return { text: "Loading books...", isBusy: true };
-    }
-    if (this.#hasBooksError) {
-      return { text: "Unable to load books. Please try again.", isBusy: false };
-    }
-    if (this.#isLoadingVerses) {
-      const label = this.#loadingChapterLabel;
-      return {
-        text: label ? `Loading verses for ${label}...` : "Loading verses...",
-        isBusy: true,
-      };
-    }
-    if (this.#hasVersesError) {
-      return {
-        text: "Unable to load verses. Please try again.",
-        isBusy: false,
-      };
-    }
-  }
-
-  get #loadingChapterLabel() {
-    const books = this.#currentBooks ?? [];
-    const matchedBook = findMatchedBook(this.value, books);
-    const parsed = parseReferenceInput(this.value);
-
-    return matchedBook && parsed?.chapter
-      ? `${matchedBook.name} ${parsed.chapter}`
-      : undefined;
-  }
-
-  #computeSuggestions(): string[] {
-    const books = this.#currentBooks;
-    if (!books) {
-      return [];
-    }
-
-    const chapterVerses =
-      this.matchedChapterId &&
-      this.#chapterVerseListTask.status === TaskStatus.COMPLETE
-        ? this.#chapterVerseListTask.value
-        : undefined;
-
-    return getVerseSuggestions({
-      rawInput: this.value,
-      books,
-      chapterVerses,
-    });
-  }
+  label = "Enter a Bible verse reference";
 
   #emitValueChange() {
     this.#internals.setFormValue(this.value);
@@ -246,7 +191,7 @@ export class VerseReferenceInput extends LitElement {
   }
 
   #selectSuggestion(suggestion: string) {
-    const books = this.#currentBooks ?? [];
+    const books = this.#suggestionsController.books ?? [];
     const matchedBook = findMatchedBook(suggestion, books);
     const parsed = parseReferenceInput(suggestion);
     const hasChapter = Boolean(parsed?.chapter);
@@ -273,6 +218,13 @@ export class VerseReferenceInput extends LitElement {
     }
   }
 
+  #handleClear() {
+    this.value = "";
+    this.#combobox.resetIndex();
+    this.#emitValueChange();
+    this.focus();
+  }
+
   #handleInput(event: Event) {
     const target = event.currentTarget as HTMLInputElement;
     this.value = target.value;
@@ -282,7 +234,9 @@ export class VerseReferenceInput extends LitElement {
   }
 
   #renderListbox(suggestions: string[]) {
-    const status = this.#statusMessage;
+    const status = this.#suggestionsController.getStatusMessage(
+      this.#combobox.isOpen,
+    );
     if (!status && suggestions.length === 0) {
       return;
     }
@@ -321,31 +275,64 @@ export class VerseReferenceInput extends LitElement {
   }
 
   #renderInput(isExpanded: boolean) {
+    const hasErrorDescription = this.invalid && Boolean(this.errorMessage);
     return html`
-      <input
-        type="text"
-        id="input-verse-reference"
-        role="combobox"
-        aria-label=${this.label}
-        aria-invalid=${this.invalid}
-        aria-autocomplete="list"
-        aria-expanded=${isExpanded}
-        aria-controls=${ifDefined(
-          isExpanded ? "verse-suggestions-listbox" : undefined,
-        )}
-        aria-activedescendant=${ifDefined(
-          this.#combobox.activeOptionId || undefined,
-        )}
-        autocomplete="off"
-        .value=${this.value}
-        @focus=${() => this.#combobox.open()}
-        @blur=${() => this.#combobox.close()}
-        @input=${this.#handleInput}
-        @keydown=${(event: KeyboardEvent) => this.#combobox.handleKeyDown(event)}
-        ${ref(this.#inputRef)}
-        class=${classMap({ invalid: this.invalid })}
-      />
+      <div class="input-wrap">
+        <input
+          type="text"
+          id="input-verse-reference"
+          role="combobox"
+          enterkeyhint="search"
+          spellcheck="false"
+          aria-label=${this.label}
+          aria-invalid=${this.invalid}
+          aria-describedby=${ifDefined(
+            hasErrorDescription ? "input-error-description" : undefined,
+          )}
+          aria-autocomplete="list"
+          aria-expanded=${isExpanded}
+          aria-controls=${ifDefined(
+            isExpanded ? "verse-suggestions-listbox" : undefined,
+          )}
+          aria-activedescendant=${ifDefined(
+            this.#combobox.activeOptionId || undefined,
+          )}
+          autocomplete="off"
+          .value=${this.value}
+          @focus=${() => this.#combobox.open()}
+          @blur=${() => this.#combobox.close()}
+          @input=${this.#handleInput}
+          @keydown=${(event: KeyboardEvent) =>
+            this.#combobox.handleKeyDown(event)}
+          ${ref(this.#inputRef)}
+          class=${classMap({ invalid: this.invalid })}
+        />
+        ${
+          this.value
+            ? html`<button
+                type="button"
+                class="clear-button"
+                aria-label="Clear verse reference"
+                @mousedown=${(event: MouseEvent) => event.preventDefault()}
+                @click=${this.#handleClear}
+              >
+                ${xMarkIcon}
+              </button>`
+            : undefined
+        }
+        ${
+          hasErrorDescription
+            ? html`<span id="input-error-description" class="sr-only"
+                >${this.errorMessage}</span
+              >`
+            : undefined
+        }
+      </div>
     `;
+  }
+
+  get matchedChapterId() {
+    return this.#suggestionsController.matchedChapterId;
   }
 
   render() {
@@ -354,7 +341,10 @@ export class VerseReferenceInput extends LitElement {
     }
 
     const suggestions = this.#combobox.visibleSuggestions;
-    const isExpanded = Boolean(this.#statusMessage) || suggestions.length > 0;
+    const isExpanded =
+      Boolean(
+        this.#suggestionsController.getStatusMessage(this.#combobox.isOpen),
+      ) || suggestions.length > 0;
 
     return html`
       ${this.#renderInput(isExpanded)} ${this.#renderListbox(suggestions)}
@@ -370,16 +360,8 @@ export class VerseReferenceInput extends LitElement {
       this.#internals.setFormValue(this.value);
     }
 
-    if (changedProperties.has("bibleId")) {
-      this.matchedChapterId = undefined;
-      this.#suggestions = [];
-      return;
-    }
-
-    const books = this.#currentBooks;
-    this.matchedChapterId = books
-      ? findMatchedChapterId(this.value, books)
-      : undefined;
-    this.#suggestions = this.#computeSuggestions();
+    this.#suggestionsController.sync({
+      isBibleIdChanged: changedProperties.has("bibleId"),
+    });
   }
 }

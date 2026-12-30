@@ -205,4 +205,43 @@ describe("<verse-reference-input>", () => {
       });
     });
   });
+
+  test("renders clear button, mobile hints, and links error description via aria-describedby", async () => {
+    mockedFetchBooks.mockResolvedValue(SAMPLE_BOOKS);
+
+    const inputListener = vi.fn();
+    element.addEventListener("verse-input", inputListener);
+
+    element.bibleId = "bible-1";
+    element.value = "John 3:16";
+    element.invalid = true;
+    element.errorMessage = "Please enter a valid verse reference.";
+    document.body.append(element);
+    await element.updateComplete;
+
+    const input = element.shadowRoot!.querySelector("input")!;
+    expect(input.getAttribute("enterkeyhint")).toBe("search");
+    expect(input.getAttribute("spellcheck")).toBe("false");
+    expect(input.getAttribute("aria-describedby")).toBe(
+      "input-error-description",
+    );
+    expect(
+      element.shadowRoot!.querySelector("#input-error-description")
+        ?.textContent,
+    ).toBe("Please enter a valid verse reference.");
+
+    const clearButton =
+      element.shadowRoot!.querySelector<HTMLButtonElement>(".clear-button")!;
+    expect(clearButton).toBeTruthy();
+
+    clearButton.click();
+    await element.updateComplete;
+
+    expect(element.value).toBe("");
+    expect(element.shadowRoot!.querySelector(".clear-button")).toBeNull();
+    expect(inputListener).toHaveBeenCalledTimes(1);
+    expect((inputListener.mock.calls[0][0] as CustomEvent).detail).toEqual({
+      value: "",
+    });
+  });
 });
