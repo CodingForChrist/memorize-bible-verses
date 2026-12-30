@@ -6,6 +6,12 @@ import { isLocalStorageAvailable } from "../services/local-storage";
 
 import "./alert-message";
 
+const warningState = { isDismissed: false };
+
+export function resetStorageWarningDismissed() {
+  warningState.isDismissed = false;
+}
+
 @customElement("storage-warning-banner")
 export class StorageWarningBanner extends LitElement {
   static styles = css`
@@ -29,7 +35,10 @@ export class StorageWarningBanner extends LitElement {
     }
     .storage-warning-dismiss {
       flex-shrink: 0;
-      padding: 0.15rem 0.25rem;
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.25rem;
+      padding: 0.25rem 0.5rem;
       border: none;
       border-radius: 0.25rem;
       background: transparent;
@@ -61,12 +70,14 @@ export class StorageWarningBanner extends LitElement {
     }
 
     if (!isAvailable && this.isLocalStorageAvailable) {
+      warningState.isDismissed = false;
       this.isDismissed = false;
     }
     this.isLocalStorageAvailable = isAvailable;
   };
 
   #handleDismiss = () => {
+    warningState.isDismissed = true;
     this.isDismissed = true;
   };
 
@@ -74,7 +85,7 @@ export class StorageWarningBanner extends LitElement {
   isLocalStorageAvailable: boolean = true;
 
   @state()
-  isDismissed: boolean = false;
+  isDismissed: boolean = warningState.isDismissed;
 
   render() {
     if (this.isLocalStorageAvailable || this.isDismissed) {
@@ -105,6 +116,7 @@ export class StorageWarningBanner extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     this.isLocalStorageAvailable = isLocalStorageAvailable();
+    this.isDismissed = warningState.isDismissed;
 
     this.#listenersAbortController?.abort();
     this.#listenersAbortController = new AbortController();

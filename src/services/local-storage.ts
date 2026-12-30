@@ -100,17 +100,21 @@ export function getLocalStorageItem(key: string): unknown {
 }
 
 export function setLocalStorageItem(key: string, value: unknown) {
+  let serialized: string;
+  try {
+    serialized = JSON.stringify(value);
+  } catch {
+    // Ignore values that cannot be serialized to JSON without marking storage unavailable
+    return;
+  }
+
   if (!isLocalStorageSupported()) {
-    try {
-      writeToMemory(key, value);
-    } catch {
-      // Ignore values that cannot be serialized to JSON
-    }
+    memoryStorage.set(key, serialized);
     return;
   }
 
   try {
-    writeToLocalStorage(key, value);
+    localStorage.setItem(key, serialized);
     memoryStorage.delete(key);
     if (supportState.writeFailed && memoryStorage.size === 0) {
       supportState.writeFailed = false;
@@ -130,11 +134,7 @@ export function setLocalStorageItem(key: string, value: unknown) {
       notifyLocalStorageStatus(false);
     }
 
-    try {
-      writeToMemory(key, value);
-    } catch {
-      // Ignore values that cannot be serialized to JSON
-    }
+    memoryStorage.set(key, serialized);
   }
 }
 

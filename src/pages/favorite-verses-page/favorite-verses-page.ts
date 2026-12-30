@@ -1,4 +1,4 @@
-import { LitElement, css, html } from "lit";
+import { LitElement, css, html, type PropertyValues } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { when } from "lit/directives/when.js";
 
@@ -24,6 +24,8 @@ function getFavoriteKey(verse: FavoriteVerse) {
 
 @customElement("favorite-verses-page")
 export class FavoriteVersesPage extends BasePage(LitElement) {
+  static defaultPageTitle = "Favorite Verses";
+
   static styles = [
     formControlStyles,
     css`
@@ -33,6 +35,11 @@ export class FavoriteVersesPage extends BasePage(LitElement) {
       label {
         display: block;
         margin-bottom: 0.35rem;
+      }
+      .removed-note {
+        margin: 0.5rem 0 0;
+        font-size: 0.875rem;
+        color: var(--color-gray);
       }
       .empty-state {
         margin: 2rem 0;
@@ -61,7 +68,7 @@ export class FavoriteVersesPage extends BasePage(LitElement) {
   @state()
   highlightForwardButtonTrigger: number = 0;
 
-  pageTitle = "Favorite Verses";
+  pageTitle = FavoriteVersesPage.defaultPageTitle;
 
   #syncFromStorage() {
     const favorites = getFavoriteVersesFromLocalStorage();
@@ -174,6 +181,11 @@ export class FavoriteVersesPage extends BasePage(LitElement) {
       ? `Pick a favorite verse for ${this.profileDisplayName}, then go to Step 2.`
       : "Pick a favorite verse to practice, then go to Step 2.";
     const selectValue = this.#getSelectValue();
+    const isSelectedVerseRemoved = Boolean(!selectValue && this.selectedVerse);
+    const placeholderLabel =
+      this.favoriteVerses.length === 0
+        ? "-- no saved verses --"
+        : "-- select a verse --";
 
     return html`
       <verse-text-page-template
@@ -189,7 +201,7 @@ export class FavoriteVersesPage extends BasePage(LitElement) {
 
         <div slot="page-content">
           ${when(
-            this.favoriteVerses.length > 0,
+            Boolean(this.selectedVerse) || this.favoriteVerses.length > 0,
             () => html`
               <label for="select-favorite-verse">Favorite verse</label>
               <select
@@ -198,7 +210,7 @@ export class FavoriteVersesPage extends BasePage(LitElement) {
                 @change=${this.#handleSelectChange}
               >
                 <option disabled value="" .selected=${!selectValue}>
-                  -- select a verse --
+                  ${placeholderLabel}
                 </option>
                 ${this.favoriteVerses.map((verse) => {
                   const key = getFavoriteKey(verse);
@@ -209,6 +221,14 @@ export class FavoriteVersesPage extends BasePage(LitElement) {
                   `;
                 })}
               </select>
+              ${when(
+                isSelectedVerseRemoved,
+                () => html`
+                  <p class="removed-note" role="status">
+                    Removed from favorites — tap Save to undo.
+                  </p>
+                `,
+              )}
             `,
             () => html`
               <p class="empty-state">
@@ -236,6 +256,16 @@ export class FavoriteVersesPage extends BasePage(LitElement) {
     super.connectedCallback();
     this.#syncFromStorage();
     this.#selectFavoriteFromUrl();
+  }
+
+  willUpdate(changedProperties: PropertyValues<this>) {
+    if (!changedProperties.has("selectedVerse")) {
+      return;
+    }
+
+    this.pageTitle = this.selectedVerse
+      ? `${this.selectedVerse.reference} - ${FavoriteVersesPage.defaultPageTitle}`
+      : FavoriteVersesPage.defaultPageTitle;
   }
 
   updated() {

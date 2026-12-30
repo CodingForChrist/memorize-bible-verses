@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import "./storage-warning-banner";
-import type { StorageWarningBanner } from "./storage-warning-banner";
+import {
+  resetStorageWarningDismissed,
+  type StorageWarningBanner,
+} from "./storage-warning-banner";
 import { CUSTOM_EVENT } from "../constants";
 import { clearLocalStorageFallback } from "../services/local-storage";
 
@@ -10,12 +12,14 @@ describe("<storage-warning-banner>", () => {
   beforeEach(() => {
     localStorage.clear();
     clearLocalStorageFallback();
+    resetStorageWarningDismissed();
   });
 
   afterEach(() => {
     banner?.remove();
     localStorage.clear();
     clearLocalStorageFallback();
+    resetStorageWarningDismissed();
     vi.restoreAllMocks();
   });
 
@@ -78,6 +82,11 @@ describe("<storage-warning-banner>", () => {
     ) as HTMLButtonElement;
     dismissButton.click();
     await banner.updateComplete;
+    expect(banner.shadowRoot!.querySelector("alert-message")).toBeNull();
+
+    // A newly mounted banner stays dismissed during the same failure episode
+    banner.remove();
+    await mountBanner();
     expect(banner.shadowRoot!.querySelector("alert-message")).toBeNull();
 
     // Recovery followed by a new failure should show the warning again

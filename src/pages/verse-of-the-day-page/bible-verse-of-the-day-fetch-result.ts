@@ -40,7 +40,7 @@ export class BibleVerseOfTheDayFetchResult extends LitElement {
         border-top: 1px solid var(--color-lighter-gray);
       }
       .stale-verse favorite-verse-button {
-        display: none;
+        visibility: hidden;
       }
       alert-message {
         margin-bottom: 2rem;

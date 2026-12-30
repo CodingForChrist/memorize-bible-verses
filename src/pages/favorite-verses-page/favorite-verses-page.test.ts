@@ -10,6 +10,14 @@ import {
 } from "../../services/sessions";
 import { findBibleTranslationByAbbreviation } from "../../data/bible-translation-model";
 
+vi.mock("../../services/api", async () => {
+  const { mockApiModule } = await import("../../services/api-mock");
+  return {
+    ...mockApiModule,
+    fetchBibleVerseWithCache: vi.fn().mockResolvedValue(undefined),
+  };
+});
+
 describe("<favorite-verses-page>", () => {
   let element: FavoriteVersesPage;
 
@@ -103,6 +111,9 @@ describe("<favorite-verses-page>", () => {
     )!;
     expect(fetchResult.getAttribute("verse-reference")).toBe("Romans 3:23");
     expect(fetchResult.getAttribute("bible-id")).toBe(bsb.id);
+    expect(element.pageTitle).toBe(
+      "Romans 3:23 - Favorite Verses - Memorize Bible Verses",
+    );
 
     // Forward button unlocks once the verse finishes loading
     expect(getTemplate().disableForwardButton).toBe(true);
@@ -175,9 +186,16 @@ describe("<favorite-verses-page>", () => {
 
     expect(fetchResult.getAttribute("verse-reference")).toBe("John 3:16");
     expect(getTemplate().disableForwardButton).toBe(false);
+    expect(element.shadowRoot!.querySelector(".empty-state")).toBeNull();
     expect(
-      element.shadowRoot!.querySelector(".empty-state")?.textContent,
-    ).toContain("No favorite verses yet.");
+      element.shadowRoot!.querySelector(".removed-note")?.textContent,
+    ).toContain("Removed from favorites — tap Save to undo.");
+    const placeholderOption = element.shadowRoot!.querySelector(
+      "select#select-favorite-verse option",
+    );
+    expect(placeholderOption?.textContent?.trim()).toBe(
+      "-- no saved verses --",
+    );
   });
 
   test("auto-selects a favorited verse from URL query params", async () => {

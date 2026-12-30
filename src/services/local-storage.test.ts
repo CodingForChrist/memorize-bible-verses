@@ -151,6 +151,28 @@ describe("local-storage", () => {
     removeEventListener(CUSTOM_EVENT.LOCAL_STORAGE_STATUS, handleStatus);
   });
 
+  test("ignores non-serializable values without marking localStorage unavailable", () => {
+    const warnSpy = vi.spyOn(logger, "warn").mockImplementation(() => {});
+    const statusEvents: boolean[] = [];
+    const handleStatus = (event: Event) => {
+      const detail = (event as CustomEvent<{ isAvailable: boolean }>).detail;
+      statusEvents.push(detail.isAvailable);
+    };
+    addEventListener(CUSTOM_EVENT.LOCAL_STORAGE_STATUS, handleStatus);
+
+    try {
+      const circular: Record<string, unknown> = {};
+      circular.self = circular;
+      setLocalStorageItem("bad", circular);
+
+      expect(isLocalStorageAvailable()).toBe(true);
+      expect(warnSpy).not.toHaveBeenCalled();
+      expect(statusEvents).toEqual([]);
+    } finally {
+      removeEventListener(CUSTOM_EVENT.LOCAL_STORAGE_STATUS, handleStatus);
+    }
+  });
+
   test("logs cached localStorage support status", () => {
     const infoSpy = vi.spyOn(logger, "info").mockImplementation(() => {});
     const warnSpy = vi.spyOn(logger, "warn").mockImplementation(() => {});

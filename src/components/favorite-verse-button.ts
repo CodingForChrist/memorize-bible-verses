@@ -82,6 +82,8 @@ export class FavoriteVerseButton extends LitElement {
     }
   `;
 
+  #animationFrameId?: number;
+
   @property({ attribute: "verse-reference", reflect: true })
   verseReference?: string;
 
@@ -153,7 +155,11 @@ export class FavoriteVerseButton extends LitElement {
     });
     this.isFavorite = nextIsFavorite;
     this.isAnimating = false;
-    requestAnimationFrame(() => {
+    if (this.#animationFrameId !== undefined) {
+      cancelAnimationFrame(this.#animationFrameId);
+    }
+    this.#animationFrameId = requestAnimationFrame(() => {
+      this.#animationFrameId = undefined;
       this.isAnimating = true;
     });
 
@@ -202,6 +208,16 @@ export class FavoriteVerseButton extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     this.#syncFavoriteState();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    if (this.#animationFrameId === undefined) {
+      return;
+    }
+
+    cancelAnimationFrame(this.#animationFrameId);
+    this.#animationFrameId = undefined;
   }
 
   willUpdate(changedProperties: PropertyValues<this>) {

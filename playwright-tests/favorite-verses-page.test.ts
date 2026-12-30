@@ -37,7 +37,9 @@ test("saves, selects from dropdown, practices, and removes a favorite verse", as
   await page.getByRole("button", { name: "Favorite Verses (1)" }).click();
 
   await expect(page).toHaveURL(/\/#\/favorite-verses/);
-  await expect(page).toHaveTitle("Favorite Verses - Memorize Bible Verses");
+  await expect(page).toHaveTitle(
+    "John 3:16 - Favorite Verses - Memorize Bible Verses",
+  );
 
   // Navigating from Advanced Search keeps the verse/translation query params,
   // so Favorite Verses auto-selects and loads John 3:16 (NKJV)
@@ -68,10 +70,19 @@ test("saves, selects from dropdown, practices, and removes a favorite verse", as
   );
   await expect(step2Button).toBeEnabled();
 
-  // Unfavoriting via the heart button below the loaded verse removes it
+  // Unfavoriting via the heart button keeps the verse visible with an undo note
   await page
     .getByRole("button", { name: "Remove John 3:16 (NKJV) from favorites" })
     .click();
 
+  await expect(
+    page.getByText("Removed from favorites — tap Save to undo."),
+  ).toBeVisible();
+  await expect(page.locator("bible-verse-blockquote")).toHaveText(
+    /For God so loved the world/,
+  );
+
+  // Returning to Favorites with no saved verses shows the empty state
+  await page.goto("/#/favorite-verses");
   await expect(page.getByText("No favorite verses yet.")).toBeVisible();
 });
