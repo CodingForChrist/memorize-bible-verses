@@ -5,6 +5,8 @@ import { createRef, ref, type Ref } from "lit/directives/ref.js";
 
 import { BasePage } from "../base-page-mixin";
 import { PAGE_NAME } from "../../constants";
+import { VerseReferenceSchema } from "../../schemas/verse-reference-schema";
+import { getStateFromURL } from "../../services/router";
 import { scrollFullElementIntoViewAfterUpdate } from "../../services/scroll";
 
 import "./search-form";
@@ -24,6 +26,8 @@ export class AdvancedSearchPage extends BasePage(LitElement) {
 
   #verseFetchResultReference: Ref<HTMLElement> = createRef();
   #shouldScrollVerseIntoView = false;
+  #initialSearchQuery = "";
+  #initialValidationError = "";
 
   @property({ attribute: "bible-id", reflect: true })
   bibleId?: string;
@@ -48,7 +52,8 @@ export class AdvancedSearchPage extends BasePage(LitElement) {
 
     if (
       typeof verseReference !== "string" ||
-      verseReference === this.verseReference
+      verseReference.trim().toLowerCase() ===
+        this.verseReference?.trim().toLowerCase()
     ) {
       return;
     }
@@ -83,6 +88,8 @@ export class AdvancedSearchPage extends BasePage(LitElement) {
     return html`
       <search-form
         bible-id=${ifDefined(this.bibleId)}
+        .initialValue=${this.#initialSearchQuery}
+        .initialErrorMessage=${this.#initialValidationError}
         @submit=${this.#handleFormSubmit}
       ></search-form>
     `;
@@ -99,12 +106,9 @@ export class AdvancedSearchPage extends BasePage(LitElement) {
         <span slot="page-heading">Advanced Search</span>
 
         <p slot="page-description">
-          Power Users can enter specific verses. Simply type in the book,
-          chapter number and verse number you wish to learn.
+          Enter any book, chapter, and verse (or range) you want to memorize.
         </p>
-        <p slot="page-description">
-          When you have the verse memorized go to Step 2.
-        </p>
+        <p slot="page-description">When you're ready, go to Step 2.</p>
 
         <div slot="page-content">
           <bible-translation-drop-down-list></bible-translation-drop-down-list>
@@ -125,7 +129,33 @@ export class AdvancedSearchPage extends BasePage(LitElement) {
     `;
   }
 
+  connectedCallback() {
+    super.connectedCallback();
+    const rawVerse = getStateFromURL()?.verse?.trim() ?? "";
+    this.#initialSearchQuery = rawVerse;
+    if (!rawVerse) {
+      return;
+    }
+
+    const results = VerseReferenceSchema.safeParse(rawVerse);
+    if (results.success) {
+      this.verseReference = rawVerse;
+      this.#initialValidationError = "";
+    } else {
+      this.verseReference = undefined;
+      this.#initialValidationError = results.error.issues[0].message;
+    }
+  }
+
   willUpdate(changedProperties: PropertyValues<this>) {
+    if (
+      changedProperties.has("bibleId") &&
+      changedProperties.get("bibleId") !== undefined &&
+      this.verseReference
+    ) {
+      this.isForwardButtonHighlighted = false;
+    }
+
     if (!changedProperties.has("verseReference")) {
       return;
     }
