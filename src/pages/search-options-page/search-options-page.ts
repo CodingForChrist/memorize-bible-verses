@@ -161,17 +161,6 @@ export class SearchOptionsPage extends BasePage(LitElement) {
 
         <button
           type="button"
-          class="primary button-color-bright-pink"
-          @click=${() =>
-            this.navigateToPage({
-              nextPage: FAVORITE_VERSES_PAGE,
-            })}
-        >
-          Favorite Verses
-        </button>
-
-        <button
-          type="button"
           class="primary button-color-jade"
           @click=${() =>
             this.navigateToPage({
@@ -183,7 +172,18 @@ export class SearchOptionsPage extends BasePage(LitElement) {
 
         <button
           type="button"
-          class="primary button-color-mulberry"
+          class="primary button-color-bright-pink"
+          @click=${() =>
+            this.navigateToPage({
+              nextPage: FAVORITE_VERSES_PAGE,
+            })}
+        >
+          Favorite Verses
+        </button>
+
+        <button
+          type="button"
+          class="primary button-color-cerulean"
           @click=${() =>
             this.navigateToPage({
               nextPage: SHARE_THE_GOSPEL_PAGE,
@@ -205,7 +205,7 @@ export class SearchOptionsPage extends BasePage(LitElement) {
 
         <button
           type="button"
-          class="primary button-color-cerulean"
+          class="primary button-color-mulberry"
           @click=${() =>
             this.navigateToPage({
               nextPage: VERSES_FOR_AWANA_PAGE,
