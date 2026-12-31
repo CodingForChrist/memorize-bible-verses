@@ -290,9 +290,9 @@ export class FavoriteVersesPage extends BasePage(LitElement) {
   }
 
   updated() {
-    const select = this.shadowRoot?.querySelector(
+    const select = this.shadowRoot?.querySelector<HTMLSelectElement>(
       "select#select-favorite-verse",
-    ) as HTMLSelectElement | null;
+    );
     if (select) {
       select.value = this.#getSelectValue();
     }

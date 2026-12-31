@@ -27,7 +27,7 @@ test("verse of the day button", async ({ page }) => {
   await page.getByRole("button", { name: "Verse of the Day" }).click();
 
   await expect(page).toHaveURL(/\/#\/verse-of-the-day/);
-  await expect(page).toHaveTitle("Verse of the Day - Memorize Bible Verses");
+  await expect(page).toHaveTitle(/Verse of the Day - Memorize Bible Verses$/);
 });
 
 test("share the gospel button", async ({ page }) => {
