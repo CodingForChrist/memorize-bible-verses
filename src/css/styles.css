@@ -1,6 +1,13 @@
 @import "modern-normalize/modern-normalize.css";
 
 :root {
+  /*
+   * Color token conventions:
+   * - `-rgb`: comma-separated channels for use inside rgba() (shadows, rings)
+   * - `-darker-one` / `-darker-two`: hover background and border shades
+   */
+
+  /* Primary brand palette (page gradient, text, primary CTAs, points badge) */
   --color-primary-prussian-blue: #013047;
   --color-primary-prussian-blue-rgb: 1, 48, 71;
   --color-primary-prussian-blue-darker-one: #012a3e;
@@ -27,6 +34,7 @@
   --color-primary-mint-cream-darker-one: #dce0da;
   --color-primary-mint-cream-darker-two: #c2c5c0;
 
+  /* Secondary palette (search options buttons & UI accents) */
   --color-secondary-cerulean: #126883;
   --color-secondary-cerulean-rgb: 18, 104, 131;
   --color-secondary-cerulean-darker-one: #0f5c74;
@@ -42,16 +50,6 @@
   --color-secondary-jade-darker-one: #059a5d;
   --color-secondary-jade-darker-two: #048751;
 
-  --color-secondary-ut-orange: #f6851f;
-  --color-secondary-ut-orange-rgb: 246, 133, 31;
-  --color-secondary-ut-orange-darker-one: #db761a;
-  --color-secondary-ut-orange-darker-two: #c16716;
-
-  --color-secondary-orange-peel: #f99e1c;
-  --color-secondary-orange-peel-rgb: 249, 158, 28;
-  --color-secondary-orange-peel-darker-one: #de8c18;
-  --color-secondary-orange-peel-darker-two: #c37b13;
-
   --color-secondary-muted-lavender: #8b6aa8;
   --color-secondary-muted-lavender-rgb: 139, 106, 168;
   --color-secondary-muted-lavender-darker-one: #7c5e96;
@@ -62,14 +60,33 @@
   --color-secondary-soft-copper-darker-one: #ae5e37;
   --color-secondary-soft-copper-darker-two: #995330;
 
-  --color-focus-ring: rgba(var(--color-secondary-blue-green-rgb), 0.35);
-  --color-focus-border: var(--color-secondary-blue-green);
+  /* Retained palette colors (currently unused) */
+  --color-secondary-ut-orange: #f6851f;
+  --color-secondary-ut-orange-rgb: 246, 133, 31;
+  --color-secondary-ut-orange-darker-one: #db761a;
+  --color-secondary-ut-orange-darker-two: #c16716;
 
+  --color-secondary-orange-peel: #f99e1c;
+  --color-secondary-orange-peel-rgb: 249, 158, 28;
+  --color-secondary-orange-peel-darker-one: #de8c18;
+  --color-secondary-orange-peel-darker-two: #c37b13;
+
+  /* Neutrals (borders, subtle surfaces, secondary text) */
   --color-dark-gray: #111111;
   --color-gray: #404040;
   --color-light-gray: #b3b3b3;
   --color-lighter-gray: #e9ecef;
 
+  /* Focus indicators */
+  --color-focus-ring: rgba(var(--color-secondary-blue-green-rgb), 0.35);
+  --color-focus-border: var(--color-secondary-blue-green);
+
+  /* Form validation */
+  --form-invalid-color: #c82333;
+  --form-invalid-border-color: #c82333;
+  --form-invalid-color-focus-ring: rgba(200, 35, 51, 0.25);
+
+  /* Status / alert themes (text, background, and border triplets) */
   --status-success-color: #084a22;
   --status-success-background-color: #d0f1dd;
   --status-success-border-color: #a1e3bb;
@@ -86,12 +103,14 @@
   --status-danger-background-color: #fed7d7;
   --status-danger-border-color: #feb0b0;
 
+  /* Typography */
   --font-body: "PT Sans", ui-sans-serif, system-ui, sans-serif;
   --font-heading: "Bebas Neue", ui-sans-serif, system-ui, sans-serif;
 }
 
 html {
   background-color: var(--color-primary-mint-cream);
+  /* sRGB fallback followed by oklab interpolation for smoother gradient transitions */
   background-image: linear-gradient(
     to bottom,
     var(--color-primary-mint-cream) 0%,

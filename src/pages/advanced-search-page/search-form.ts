@@ -15,12 +15,6 @@ export class SearchForm extends LitElement {
   static styles = [
     buttonStyles,
     css`
-      :host {
-        --form-invalid-color: #dc3545;
-        --form-invalid-border-color: #dc3545;
-        --form-invalid-color-focus-ring: rgba(220, 53, 69, 0.25);
-      }
-
       label {
         display: inline-block;
       }

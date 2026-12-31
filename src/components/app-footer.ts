@@ -35,14 +35,11 @@ export class AppFooter extends LitElement {
         border-radius: 50%;
         padding: 0.5rem;
         margin: 0 auto;
-        transition:
-          color 150ms ease,
-          background-color 150ms ease;
+        transition: background-color 150ms ease;
       }
       @media (hover: hover) {
         button.svg-icon-container:hover {
-          color: var(--color-primary-bright-pink);
-          background-color: rgba(var(--color-primary-bright-pink-rgb), 0.14);
+          background-color: rgba(var(--color-primary-mint-cream-rgb), 0.14);
         }
       }
       @media (prefers-reduced-motion: reduce) {
