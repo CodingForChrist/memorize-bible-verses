@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.60.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.59.0...v1.60.0) (2026-12-31)
+
+
+### Features
+
+* polish search options, profile setup, and footer hover state ([#567](https://github.com/CodingForChrist/memorize-bible-verses/issues/567)) ([5936a6a](https://github.com/CodingForChrist/memorize-bible-verses/commit/5936a6a12115fd4d6ecd8b06c5466e794808f8ef))
+* support 2027 in verse of the day date picker ([#571](https://github.com/CodingForChrist/memorize-bible-verses/issues/571)) ([6180911](https://github.com/CodingForChrist/memorize-bible-verses/commit/6180911cb4d4d2a4d990feb2b082abaf6ff5cabf))
+
 ## [1.59.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.58.0...v1.59.0) (2026-12-31)
 
 
