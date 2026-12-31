@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.59.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.58.0...v1.59.0) (2026-12-31)
+
+
+### Features
+
+* soften share the gospel and psalm 23 button colors ([#564](https://github.com/CodingForChrist/memorize-bible-verses/issues/564)) ([6207686](https://github.com/CodingForChrist/memorize-bible-verses/commit/6207686780bbd0939ee029dddff1042e936107a4))
+
 ## [1.58.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.57.1...v1.58.0) (2026-12-30)
 
 
