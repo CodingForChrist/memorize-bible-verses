@@ -52,15 +52,15 @@
   --color-secondary-orange-peel-darker-one: #de8c18;
   --color-secondary-orange-peel-darker-two: #c37b13;
 
-  --color-secondary-mulberry: #9d4edd;
-  --color-secondary-mulberry-rgb: 157, 78, 221;
-  --color-secondary-mulberry-darker-one: #8d46c7;
-  --color-secondary-mulberry-darker-two: #7e3eb1;
+  --color-secondary-muted-lavender: #8b6aa8;
+  --color-secondary-muted-lavender-rgb: 139, 106, 168;
+  --color-secondary-muted-lavender-darker-one: #7c5e96;
+  --color-secondary-muted-lavender-darker-two: #6c5383;
 
-  --color-secondary-tangerine: #e06315;
-  --color-secondary-tangerine-rgb: 224, 99, 21;
-  --color-secondary-tangerine-darker-one: #d45d14;
-  --color-secondary-tangerine-darker-two: #bd5312;
+  --color-secondary-soft-copper: #c46a3e;
+  --color-secondary-soft-copper-rgb: 196, 106, 62;
+  --color-secondary-soft-copper-darker-one: #ae5e37;
+  --color-secondary-soft-copper-darker-two: #995330;
 
   --color-focus-ring: rgba(var(--color-secondary-blue-green-rgb), 0.35);
   --color-focus-border: var(--color-secondary-blue-green);
