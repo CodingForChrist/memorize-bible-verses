@@ -13,7 +13,7 @@ import {
   getTotalMemorizedPoints,
   getVerseCountForReference,
 } from "../../services/memorized-verses-points";
-import { chevronRightIcon } from "../../components/icons";
+import { chevronRightIcon, starIcon } from "../../components/icons";
 import {
   buttonStyles,
   visuallyHiddenStyles,
@@ -53,9 +53,15 @@ export class MemorizedVersesProgress extends LitElement {
           filter 120ms ease,
           box-shadow 120ms ease;
       }
-      .points-badge:hover {
-        filter: brightness(0.96);
-        box-shadow: 0 3px 8px rgba(var(--color-primary-prussian-blue-rgb), 0.18);
+      @media (hover: hover) {
+        .points-badge:hover {
+          filter: brightness(0.96);
+          box-shadow: 0 3px 8px
+            rgba(var(--color-primary-prussian-blue-rgb), 0.18);
+        }
+        .points-badge:hover .badge-chevron {
+          transform: translateX(2px);
+        }
       }
       .points-badge:active {
         transform: translateY(1px);
@@ -69,6 +75,21 @@ export class MemorizedVersesProgress extends LitElement {
         width: 1.15rem;
         height: 1.15rem;
         flex-shrink: 0;
+      }
+      .points-badge .badge-chevron {
+        display: inline-flex;
+        opacity: 0.7;
+        transition: transform 150ms ease;
+      }
+      .points-badge .badge-chevron svg {
+        width: 0.95rem;
+        height: 0.95rem;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .points-badge,
+        .points-badge .badge-chevron {
+          transition: none;
+        }
       }
       .modal-body-content {
         text-align: left;
@@ -156,6 +177,7 @@ export class MemorizedVersesProgress extends LitElement {
       .item-meta {
         display: inline-flex;
         align-items: center;
+        flex-shrink: 0;
         gap: 0.4rem;
       }
       .points-pill {
@@ -195,8 +217,10 @@ export class MemorizedVersesProgress extends LitElement {
         text-decoration: underline;
         border-radius: 0.25rem;
       }
-      .reset-button:hover {
-        background-color: var(--status-danger-background-color);
+      @media (hover: hover) {
+        .reset-button:hover {
+          background-color: var(--status-danger-background-color);
+        }
       }
       .reset-button:focus-visible {
         outline: 0;
@@ -223,24 +247,6 @@ export class MemorizedVersesProgress extends LitElement {
 
   @state()
   isModalOpen: boolean = false;
-
-  get #starIcon() {
-    // star (solid) from https://heroicons.com/
-    return html`
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 24 24"
-        fill="currentColor"
-        aria-hidden="true"
-      >
-        <path
-          fill-rule="evenodd"
-          d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.006 5.404.434c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.434 2.082-5.005Z"
-          clip-rule="evenodd"
-        />
-      </svg>
-    `;
-  }
 
   #handleVerseClick(verse: MemorizedVerse) {
     this.isModalOpen = false;
@@ -323,8 +329,10 @@ export class MemorizedVersesProgress extends LitElement {
       return;
     }
 
+    const headingPointsLabel = `${totalPoints} ${totalPoints === 1 ? "pt" : "pts"}`;
+
     return html`
-      <span slot="heading">Memorized Verses (${totalPoints})</span>
+      <span slot="heading">Memorized Verses (${headingPointsLabel})</span>
       <div slot="body" class="modal-body-content">
         <storage-warning-banner></storage-warning-banner>
         <div class="profile-section">
@@ -384,10 +392,12 @@ export class MemorizedVersesProgress extends LitElement {
       <button
         type="button"
         class="points-badge"
+        aria-haspopup="dialog"
         @click=${this.#handleOpenModal}
       >
-        ${this.#starIcon}
+        ${starIcon}
         <span>${badgeLabel}</span>
+        <span class="badge-chevron">${chevronRightIcon}</span>
       </button>
       <modal-dialog ?open=${this.isModalOpen} @close=${this.#handleCloseModal}>
         ${this.#renderModalContent(count)}

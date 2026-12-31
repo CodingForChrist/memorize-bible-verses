@@ -5,7 +5,9 @@ import { when } from "lit/directives/when.js";
 import { CUSTOM_EVENT } from "../../constants";
 import {
   getActiveSession,
+  getActiveSessionDisplayName,
   getSessions,
+  renameSession,
   setActiveSession,
   type SessionProfile,
 } from "../../services/sessions";
@@ -13,6 +15,7 @@ import { userIcon } from "../../components/icons";
 import { formControlStyles } from "../../components/shared-styles";
 
 import "./profile-manage-panel";
+import "./profile-name-form";
 
 @customElement("profile-switcher")
 export class ProfileSwitcher extends LitElement {
@@ -39,6 +42,10 @@ export class ProfileSwitcher extends LitElement {
         background-color: var(--color-primary-mint-cream);
         border: 1px solid var(--color-light-gray);
       }
+      .profile-select-wrap:focus-within {
+        border-color: var(--color-focus-border);
+        box-shadow: 0 0 0 0.25rem var(--color-focus-ring);
+      }
       .profile-select-wrap svg {
         width: 1rem;
         height: 1rem;
@@ -56,6 +63,9 @@ export class ProfileSwitcher extends LitElement {
         font-weight: 700;
         color: var(--color-primary-prussian-blue);
       }
+      .profile-select-wrap select:focus {
+        box-shadow: none;
+      }
       .manage-toggle {
         background: none;
         border: none;
@@ -67,12 +77,18 @@ export class ProfileSwitcher extends LitElement {
         cursor: pointer;
         border-radius: 0.25rem;
       }
-      .manage-toggle:hover {
-        opacity: 0.75;
+      @media (hover: hover) {
+        .manage-toggle:hover {
+          opacity: 0.75;
+        }
       }
       .manage-toggle:focus-visible {
         outline: 0;
         box-shadow: 0 0 0 0.25rem var(--color-focus-ring);
+      }
+      .setup-footer {
+        margin-top: 0.45rem;
+        text-align: right;
       }
     `,
   ];
@@ -86,6 +102,23 @@ export class ProfileSwitcher extends LitElement {
   @state()
   isManaging: boolean = false;
 
+  get #isDefaultUnnamedProfile() {
+    return getActiveSessionDisplayName() === undefined;
+  }
+
+  #dispatchSessionUpdate(session: SessionProfile) {
+    this.dispatchEvent(
+      new CustomEvent<{ session: SessionProfile }>(
+        CUSTOM_EVENT.UPDATE_SESSION,
+        {
+          detail: { session },
+          bubbles: true,
+          composed: true,
+        },
+      ),
+    );
+  }
+
   #syncFromStorage() {
     this.sessions = getSessions();
     this.activeSession = getActiveSession();
@@ -97,23 +130,51 @@ export class ProfileSwitcher extends LitElement {
       return;
     }
     this.#syncFromStorage();
-    this.dispatchEvent(
-      new CustomEvent<{ session: SessionProfile }>(
-        CUSTOM_EVENT.UPDATE_SESSION,
-        {
-          detail: { session: this.activeSession },
-          bubbles: true,
-          composed: true,
-        },
-      ),
-    );
+    this.#dispatchSessionUpdate(this.activeSession);
   }
 
   #handleToggleManage() {
     this.isManaging = !this.isManaging;
   }
 
+  #handleSetupSubmit(event: CustomEvent<{ name: string }>) {
+    const renamed = renameSession(this.activeSession.id, event.detail.name);
+    if (!renamed) {
+      return;
+    }
+    this.#syncFromStorage();
+    this.#dispatchSessionUpdate(renamed);
+  }
+
+  #renderDefaultSetup() {
+    return html`
+      <profile-name-form
+        input-id="setup-profile-name"
+        label="Personalize your profile"
+        description="Add your name to keep track of your scores and favorites."
+        placeholder="Your name"
+        submit-label="Save"
+        button-variant="primary"
+        @submit-profile-name=${this.#handleSetupSubmit}
+      ></profile-name-form>
+      <div class="setup-footer">
+        <button
+          type="button"
+          class="manage-toggle"
+          aria-expanded=${this.isManaging}
+          @click=${this.#handleToggleManage}
+        >
+          Manage profiles
+        </button>
+      </div>
+    `;
+  }
+
   render() {
+    if (this.#isDefaultUnnamedProfile && !this.isManaging) {
+      return this.#renderDefaultSetup();
+    }
+
     return html`
       <div class="switcher-row">
         <div class="profile-select-wrap">

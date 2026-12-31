@@ -40,6 +40,10 @@ export class SearchOptionsPage extends BasePage(LitElement) {
         }
       }
       .buttons-container {
+        display: flex;
+        flex-direction: column;
+        gap: clamp(0.75rem, 2vh, 1.25rem);
+        gap: clamp(0.75rem, 2dvh, 1.25rem);
         margin-top: 2rem;
 
         @media (min-width: ${breakpointsREM.small}rem) {
@@ -54,13 +58,12 @@ export class SearchOptionsPage extends BasePage(LitElement) {
         }
       }
       .buttons-container button {
-        --base-padding: 1rem;
+        --base-padding: 1rem 1.25rem;
         display: block;
         font-size: 1.5rem;
         font-family: var(--font-heading);
         letter-spacing: 0.04em;
         text-shadow: 0 1px 2px rgba(var(--color-primary-prussian-blue-rgb), 0.3);
-        margin-bottom: 1.25rem;
         width: 100%;
       }
       .button-color-blue-green {

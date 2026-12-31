@@ -2,8 +2,27 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import "./profile-switcher";
 import type { ProfileSwitcher } from "./profile-switcher";
 import type { ProfileManagePanel } from "./profile-manage-panel";
+import type { ProfileNameForm } from "./profile-name-form";
 import { CUSTOM_EVENT } from "../../constants";
 import { getActiveSession, getSessions } from "../../services/sessions";
+
+function getFormElements(formHost: ProfileNameForm) {
+  const input = formHost.shadowRoot!.querySelector("input") as HTMLInputElement;
+  const form = formHost.shadowRoot!.querySelector("form") as HTMLFormElement;
+  const feedback = formHost.shadowRoot!.querySelector(
+    ".invalid-feedback",
+  ) as HTMLElement;
+  return { input, form, feedback };
+}
+
+async function submitProfileName(formHost: ProfileNameForm, name: string) {
+  await formHost.updateComplete;
+  const { input, form } = getFormElements(formHost);
+  input.value = name;
+  input.dispatchEvent(new Event("input"));
+  form.dispatchEvent(new Event("submit"));
+  await formHost.updateComplete;
+}
 
 describe("<profile-switcher>", () => {
   let element: ProfileSwitcher;
@@ -17,6 +36,40 @@ describe("<profile-switcher>", () => {
   afterEach(() => {
     element.remove();
     localStorage.clear();
+  });
+
+  test("prompts default unnamed users to personalize their profile inline", async () => {
+    await element.updateComplete;
+    const sessionHandler = vi.fn();
+    element.addEventListener(CUSTOM_EVENT.UPDATE_SESSION, sessionHandler);
+
+    const setupForm = element.shadowRoot!.querySelector(
+      "profile-name-form",
+    ) as ProfileNameForm;
+    expect(setupForm).not.toBeNull();
+    expect(element.shadowRoot!.querySelector("select")).toBeNull();
+
+    // Validation error on short name
+    await submitProfileName(setupForm, "A");
+    const { input, feedback } = getFormElements(setupForm);
+    expect(input.classList.contains("invalid")).toBe(true);
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(input.getAttribute("aria-describedby")).toBe(
+      "setup-profile-name-error",
+    );
+    expect(feedback.classList.contains("hidden")).toBe(false);
+    expect(feedback.textContent?.trim()).toBe(
+      "Name must be at least 2 characters long.",
+    );
+
+    // Valid name saves, emits update-session, and transitions to switcher
+    await submitProfileName(setupForm, "Hannah");
+    await element.updateComplete;
+
+    expect(getActiveSession().name).toBe("Hannah");
+    expect(sessionHandler).toHaveBeenCalledTimes(1);
+    expect(element.shadowRoot!.querySelector("profile-name-form")).toBeNull();
+    expect(element.shadowRoot!.querySelector("select")).not.toBeNull();
   });
 
   test("creates, switches, renames, and deletes profiles with update-session events", async () => {
@@ -36,13 +89,12 @@ describe("<profile-switcher>", () => {
     ) as ProfileManagePanel;
     await managePanel.updateComplete;
 
+    const [renameForm, addForm] = [
+      ...managePanel.shadowRoot!.querySelectorAll("profile-name-form"),
+    ] as ProfileNameForm[];
+
     // Rename default profile to Micah
-    const renameInput = managePanel.shadowRoot!.querySelector(
-      "#rename-profile-name",
-    ) as HTMLInputElement;
-    renameInput.value = "Micah";
-    renameInput.dispatchEvent(new Event("input"));
-    renameInput.closest("form")!.dispatchEvent(new Event("submit"));
+    await submitProfileName(renameForm, "Micah");
     await element.updateComplete;
     await managePanel.updateComplete;
 
@@ -53,12 +105,7 @@ describe("<profile-switcher>", () => {
     expect(managePanel.shadowRoot!.querySelector(".delete-button")).toBeNull();
 
     // Add Delilah
-    const newProfileInput = managePanel.shadowRoot!.querySelector(
-      "#new-profile-name",
-    ) as HTMLInputElement;
-    newProfileInput.value = "Delilah";
-    newProfileInput.dispatchEvent(new Event("input"));
-    newProfileInput.closest("form")!.dispatchEvent(new Event("submit"));
+    await submitProfileName(addForm, "Delilah");
     await element.updateComplete;
     await managePanel.updateComplete;
 
@@ -98,10 +145,13 @@ describe("<profile-switcher>", () => {
     confirmButton.click();
     await element.updateComplete;
     await managePanel.updateComplete;
+    await renameForm.updateComplete;
 
     expect(getSessions().map((session) => session.name)).toEqual(["Delilah"]);
     expect(getActiveSession().name).toBe("Delilah");
-    expect(managePanel.shadowRoot!.activeElement).toBe(renameInput);
+    expect(renameForm.shadowRoot!.activeElement).toBe(
+      getFormElements(renameForm).input,
+    );
     expect(sessionHandler).toHaveBeenCalledTimes(4);
   });
 
@@ -118,55 +168,41 @@ describe("<profile-switcher>", () => {
     ) as ProfileManagePanel;
     await managePanel.updateComplete;
 
-    // Rename validation
-    const renameInput = managePanel.shadowRoot!.querySelector(
-      "#rename-profile-name",
-    ) as HTMLInputElement;
-    renameInput.value = "A";
-    renameInput.dispatchEvent(new Event("input"));
-    renameInput.closest("form")!.dispatchEvent(new Event("submit"));
-    await managePanel.updateComplete;
+    const [renameForm, addForm] = [
+      ...managePanel.shadowRoot!.querySelectorAll("profile-name-form"),
+    ] as ProfileNameForm[];
 
-    const renameFeedback = renameInput
-      .closest("form")!
-      .querySelector(".invalid-feedback")!;
-    expect(renameInput.classList.contains("invalid")).toBe(true);
-    expect(renameInput.getAttribute("aria-invalid")).toBe("true");
-    expect(renameInput.getAttribute("aria-describedby")).toBe(
-      "rename-profile-error",
+    // Rename validation
+    await submitProfileName(renameForm, "A");
+    const rename = getFormElements(renameForm);
+    expect(rename.input.classList.contains("invalid")).toBe(true);
+    expect(rename.input.getAttribute("aria-invalid")).toBe("true");
+    expect(rename.input.getAttribute("aria-describedby")).toBe(
+      "rename-profile-name-error",
     );
-    expect(renameFeedback.id).toBe("rename-profile-error");
-    expect(renameFeedback.classList.contains("hidden")).toBe(false);
-    expect(renameFeedback.textContent?.trim()).toBe(
+    expect(rename.feedback.id).toBe("rename-profile-name-error");
+    expect(rename.feedback.classList.contains("hidden")).toBe(false);
+    expect(rename.feedback.textContent?.trim()).toBe(
       "Name must be at least 2 characters long.",
     );
 
-    renameInput.value = "Ab";
-    renameInput.dispatchEvent(new Event("input"));
-    await managePanel.updateComplete;
-    expect(renameInput.classList.contains("invalid")).toBe(false);
-    expect(renameInput.hasAttribute("aria-describedby")).toBe(false);
-    expect(renameFeedback.classList.contains("hidden")).toBe(true);
+    rename.input.value = "Ab";
+    rename.input.dispatchEvent(new Event("input"));
+    await renameForm.updateComplete;
+    expect(rename.input.classList.contains("invalid")).toBe(false);
+    expect(rename.input.hasAttribute("aria-describedby")).toBe(false);
+    expect(rename.feedback.classList.contains("hidden")).toBe(true);
 
     // Add validation (trimmed length < 2)
-    const newProfileInput = managePanel.shadowRoot!.querySelector(
-      "#new-profile-name",
-    ) as HTMLInputElement;
-    newProfileInput.value = "  J  ";
-    newProfileInput.dispatchEvent(new Event("input"));
-    newProfileInput.closest("form")!.dispatchEvent(new Event("submit"));
-    await managePanel.updateComplete;
-
-    const addFeedback = newProfileInput
-      .closest("form")!
-      .querySelector(".invalid-feedback")!;
-    expect(newProfileInput.classList.contains("invalid")).toBe(true);
-    expect(newProfileInput.getAttribute("aria-describedby")).toBe(
-      "new-profile-error",
+    await submitProfileName(addForm, "  J  ");
+    const add = getFormElements(addForm);
+    expect(add.input.classList.contains("invalid")).toBe(true);
+    expect(add.input.getAttribute("aria-describedby")).toBe(
+      "new-profile-name-error",
     );
-    expect(addFeedback.id).toBe("new-profile-error");
-    expect(addFeedback.classList.contains("hidden")).toBe(false);
-    expect(addFeedback.textContent?.trim()).toBe(
+    expect(add.feedback.id).toBe("new-profile-name-error");
+    expect(add.feedback.classList.contains("hidden")).toBe(false);
+    expect(add.feedback.textContent?.trim()).toBe(
       "Name must be at least 2 characters long.",
     );
     expect(getSessions()).toHaveLength(1);
@@ -185,50 +221,32 @@ describe("<profile-switcher>", () => {
     ) as ProfileManagePanel;
     await managePanel.updateComplete;
 
-    const renameInput = managePanel.shadowRoot!.querySelector(
-      "#rename-profile-name",
-    ) as HTMLInputElement;
-    renameInput.value = "Micah";
-    renameInput.dispatchEvent(new Event("input"));
-    renameInput.closest("form")!.dispatchEvent(new Event("submit"));
+    const [renameForm, addForm] = [
+      ...managePanel.shadowRoot!.querySelectorAll("profile-name-form"),
+    ] as ProfileNameForm[];
+
+    await submitProfileName(renameForm, "Micah");
     await element.updateComplete;
     await managePanel.updateComplete;
 
     // Adding a case-insensitive duplicate shows an error
-    const newProfileInput = managePanel.shadowRoot!.querySelector(
-      "#new-profile-name",
-    ) as HTMLInputElement;
-    newProfileInput.value = "micah";
-    newProfileInput.dispatchEvent(new Event("input"));
-    newProfileInput.closest("form")!.dispatchEvent(new Event("submit"));
-    await managePanel.updateComplete;
-
-    const addFeedback = newProfileInput
-      .closest("form")!
-      .querySelector(".invalid-feedback")!;
-    expect(newProfileInput.classList.contains("invalid")).toBe(true);
-    expect(addFeedback.textContent?.trim()).toBe(
+    await submitProfileName(addForm, "micah");
+    const add = getFormElements(addForm);
+    expect(add.input.classList.contains("invalid")).toBe(true);
+    expect(add.feedback.textContent?.trim()).toBe(
       "A profile with that name already exists.",
     );
     expect(getSessions()).toHaveLength(1);
 
     // Add Delilah, then try renaming Delilah to Micah
-    newProfileInput.value = "Delilah";
-    newProfileInput.dispatchEvent(new Event("input"));
-    newProfileInput.closest("form")!.dispatchEvent(new Event("submit"));
+    await submitProfileName(addForm, "Delilah");
     await element.updateComplete;
     await managePanel.updateComplete;
 
-    renameInput.value = "MICAH";
-    renameInput.dispatchEvent(new Event("input"));
-    renameInput.closest("form")!.dispatchEvent(new Event("submit"));
-    await managePanel.updateComplete;
-
-    const renameFeedback = renameInput
-      .closest("form")!
-      .querySelector(".invalid-feedback")!;
-    expect(renameInput.classList.contains("invalid")).toBe(true);
-    expect(renameFeedback.textContent?.trim()).toBe(
+    await submitProfileName(renameForm, "MICAH");
+    const rename = getFormElements(renameForm);
+    expect(rename.input.classList.contains("invalid")).toBe(true);
+    expect(rename.feedback.textContent?.trim()).toBe(
       "A profile with that name already exists.",
     );
     expect(getActiveSession().name).toBe("Delilah");

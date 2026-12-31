@@ -49,7 +49,7 @@ describe("<memorized-verses-progress>", () => {
 
     expect(modal.open).toBe(true);
     expect(modal.querySelector('[slot="heading"]')?.textContent?.trim()).toBe(
-      "Memorized Verses (0)",
+      "Memorized Verses (0 pts)",
     );
     expect(
       element.shadowRoot!.querySelector("profile-switcher"),
@@ -80,7 +80,7 @@ describe("<memorized-verses-progress>", () => {
       "modal-dialog",
     ) as ModalDialog;
     expect(modal.querySelector('[slot="heading"]')?.textContent?.trim()).toBe(
-      "Memorized Verses (1)",
+      "Memorized Verses (1 pt)",
     );
     expect(
       element.shadowRoot!.querySelector(".points-pill")?.textContent?.trim(),
@@ -160,7 +160,7 @@ describe("<memorized-verses-progress>", () => {
       element
         .shadowRoot!.querySelector('modal-dialog [slot="heading"]')
         ?.textContent?.trim(),
-    ).toBe("Memorized Verses (6)");
+    ).toBe("Memorized Verses (6 pts)");
     expect(
       element.shadowRoot!.querySelector(".points-pill")?.textContent?.trim(),
     ).toBe("6 pts");
@@ -214,7 +214,7 @@ describe("<memorized-verses-progress>", () => {
       element
         .shadowRoot!.querySelector('modal-dialog [slot="heading"]')
         ?.textContent?.trim(),
-    ).toBe("Memorized Verses (0)");
+    ).toBe("Memorized Verses (0 pts)");
     expect(
       element.shadowRoot!.querySelector(".points-hint")?.textContent,
     ).toContain("Get 100% on a verse to earn your first point!");
