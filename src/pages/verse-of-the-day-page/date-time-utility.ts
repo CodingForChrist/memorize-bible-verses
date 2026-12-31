@@ -114,12 +114,13 @@ function formatDateToISOStringWithTimezone(date: Date) {
 
   const timezoneOffsetMinutes = date.getTimezoneOffset();
   const offsetSign = timezoneOffsetMinutes > 0 ? "-" : "+";
-  const offsetHours = Math.floor(Math.abs(timezoneOffsetMinutes) / 60)
-    .toString()
-    .padStart(2, "0");
-  const offsetMinutes = (Math.abs(timezoneOffsetMinutes) % 60)
-    .toString()
-    .padStart(2, "0");
+  const offsetHours = String(
+    Math.floor(Math.abs(timezoneOffsetMinutes) / 60),
+  ).padStart(2, "0");
+  const offsetMinutes = String(Math.abs(timezoneOffsetMinutes) % 60).padStart(
+    2,
+    "0",
+  );
 
   return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}${offsetSign}${offsetHours}:${offsetMinutes}`;
 }

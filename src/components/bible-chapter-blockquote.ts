@@ -85,9 +85,9 @@ export class BibleChapterBlockquote extends BibleVerseBlockquote {
     }
 
     requestAnimationFrame(() => {
-      const target = this.shadowRoot?.querySelector(
+      const target = this.shadowRoot?.querySelector<HTMLElement>(
         "[data-highlight-start]",
-      ) as HTMLElement | null;
+      );
       if (!target) {
         return;
       }
@@ -143,8 +143,8 @@ export class BibleChapterBlockquote extends BibleVerseBlockquote {
   protected override renderVerseNumberText(
     options: RenderVerseNumberOptions,
   ): TemplateResult {
-    const { attributes, items } = options;
-    const { style: dynamicClassName, number, sid } = attributes ?? {};
+    const { attributes = {}, items } = options;
+    const { style: dynamicClassName, number, sid } = attributes;
     const verseNumber = number ? Number(number) : undefined;
     const isHighlighted =
       verseNumber !== undefined &&
