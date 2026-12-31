@@ -66,7 +66,10 @@ export class TranscriptText extends LitElement {
   #handleInput(event: Event) {
     this.#fieldSizingContentPolyfill();
 
-    const value = (event.target as HTMLTextAreaElement).value;
+    if (!(event.target instanceof HTMLTextAreaElement)) {
+      return;
+    }
+    const value = event.target.value;
     const hasTranscript = Boolean(value.trim());
     this.dispatchEvent(
       new CustomEvent<{ hasTranscript: boolean }>("transcript-input", {
@@ -78,7 +81,10 @@ export class TranscriptText extends LitElement {
   }
 
   #handleFocusout(event: FocusEvent) {
-    this.transcript = (event.target as HTMLTextAreaElement).value;
+    if (!(event.target instanceof HTMLTextAreaElement)) {
+      return;
+    }
+    this.transcript = event.target.value;
     this.#sendEventForRecitedBibleVerse(this.transcript);
   }
 

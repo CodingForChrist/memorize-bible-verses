@@ -72,9 +72,11 @@ export async function scrollFullElementIntoViewAfterUpdate(
     return;
   }
 
-  if ("updateComplete" in targetElement) {
-    await (targetElement as { updateComplete: Promise<unknown> })
-      .updateComplete;
+  if (
+    "updateComplete" in targetElement &&
+    targetElement.updateComplete instanceof Promise
+  ) {
+    await targetElement.updateComplete;
   }
 
   if (!host.isConnected) {
@@ -82,9 +84,9 @@ export async function scrollFullElementIntoViewAfterUpdate(
   }
 
   const visibilityElement =
-    "scrollVisibilityElement" in targetElement
-      ? (targetElement as { scrollVisibilityElement?: Element })
-          .scrollVisibilityElement
+    "scrollVisibilityElement" in targetElement &&
+    targetElement.scrollVisibilityElement instanceof Element
+      ? targetElement.scrollVisibilityElement
       : undefined;
 
   scrollFullElementIntoView(targetElement, visibilityElement);

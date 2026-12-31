@@ -125,7 +125,10 @@ export class ProfileSwitcher extends LitElement {
   }
 
   #handleSelectChange(event: Event) {
-    const nextId = (event.target as HTMLSelectElement).value;
+    if (!(event.target instanceof HTMLSelectElement)) {
+      return;
+    }
+    const nextId = event.target.value;
     if (!setActiveSession(nextId)) {
       return;
     }

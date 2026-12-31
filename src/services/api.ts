@@ -15,7 +15,24 @@ const APPLICATION_USER_ID =
 
 const REQUEST_TIMEOUT_MS = 15_000;
 
-const cache = new Map<string, Promise<unknown>>();
+const endpointCaches = new Set<{ clear: () => void }>();
+
+function createEndpointCache<T>() {
+  const endpointCache = new Map<string, Promise<T>>();
+  endpointCaches.add(endpointCache);
+  return endpointCache;
+}
+
+const bookListCache =
+  createEndpointCache<ReturnType<typeof BookListSchema.parse>>();
+const chapterVerseListCache =
+  createEndpointCache<ReturnType<typeof ChapterVerseListSchema.parse>>();
+const bibleVerseCache =
+  createEndpointCache<ReturnType<typeof BibleVerseSchema.parse>>();
+const verseOfTheDayListCache =
+  createEndpointCache<ReturnType<typeof VerseOfTheDayListSchema.parse>>();
+const awanaBookVerseListCache =
+  createEndpointCache<ReturnType<typeof AwanaBookVerseListSchema.parse>>();
 
 type QueryParameters = Record<string, string | string[] | number | boolean>;
 
@@ -25,6 +42,7 @@ type BuildGetRequestURLOptions = {
 };
 
 type FetchJSONWithCacheOptions<T> = {
+  cache: Map<string, Promise<T>>;
   pathname: string;
   queryParameters?: QueryParameters;
   parse: (jsonData: unknown) => T;
@@ -77,7 +95,7 @@ async function fetchWithTimeout(url: URL, headers?: HeadersInit) {
 
 async function parseErrorDescription(response: Response) {
   try {
-    const errorBody = (await response.json()) as unknown;
+    const errorBody: unknown = await response.json();
     if (
       errorBody &&
       typeof errorBody === "object" &&
@@ -92,7 +110,7 @@ async function parseErrorDescription(response: Response) {
   }
 }
 
-async function resolveResponseToJSON(response: Response) {
+async function resolveResponseToJSON(response: Response): Promise<unknown> {
   if (!response.ok) {
     if (response.status === 400 || response.status === 404) {
       const errorDescription = await parseErrorDescription(response);
@@ -103,7 +121,7 @@ async function resolveResponseToJSON(response: Response) {
     throw new Error(`response status: ${response.status}`);
   }
 
-  return (await response.json()) as unknown;
+  return response.json();
 }
 
 function extractDataField(jsonData: unknown, apiName: string) {
@@ -115,13 +133,14 @@ function extractDataField(jsonData: unknown, apiName: string) {
 }
 
 async function fetchJSONWithCache<T>({
+  cache,
   pathname,
   queryParameters,
   parse,
 }: FetchJSONWithCacheOptions<T>): Promise<T> {
   const url = buildGetRequestURL({ pathname, queryParameters });
 
-  let requestPromise = cache.get(url.href) as Promise<T> | undefined;
+  let requestPromise = cache.get(url.href);
   if (!requestPromise) {
     requestPromise = (async () => {
       const response = await fetchWithTimeout(url, {
@@ -144,7 +163,9 @@ async function fetchJSONWithCache<T>({
 }
 
 export function clearApiCache() {
-  cache.clear();
+  for (const endpointCache of endpointCaches) {
+    endpointCache.clear();
+  }
 }
 
 type FetchBookListOptions = {
@@ -159,6 +180,7 @@ export function fetchBookListWithCache({
   includeChaptersAndSections = false,
 }: FetchBookListOptions) {
   return fetchJSONWithCache({
+    cache: bookListCache,
     pathname: `/api/v1/bibles/${encodeURIComponent(bibleId)}/books`,
     queryParameters: { includeChapters, includeChaptersAndSections },
     parse: (jsonData) =>
@@ -176,6 +198,7 @@ export function fetchChapterVerseListWithCache({
   chapterId,
 }: FetchChapterVerseListOptions) {
   return fetchJSONWithCache({
+    cache: chapterVerseListCache,
     pathname: `/api/v1/bibles/${encodeURIComponent(bibleId)}/chapters/${encodeURIComponent(chapterId)}/verses`,
     parse: (jsonData) =>
       ChapterVerseListSchema.parse(extractDataField(jsonData, "Chapter")),
@@ -194,6 +217,7 @@ export function fetchBibleVerseWithCache({
   includeTitles,
 }: FetchBibleVerseOptions) {
   return fetchJSONWithCache({
+    cache: bibleVerseCache,
     pathname: `/api/v1/bibles/${encodeURIComponent(bibleId)}/passages/verse-reference`,
     queryParameters: { verseReference, includeTitles },
     parse: (jsonData) =>
@@ -212,6 +236,7 @@ export function fetchBibleVerseOfTheDayWithCache({
   date,
 }: FetchBibleVerseOfTheDayOptions) {
   return fetchJSONWithCache({
+    cache: bibleVerseCache,
     pathname: `/api/v1/bibles/${encodeURIComponent(bibleId)}/verse-of-the-day`,
     queryParameters: { date },
     parse: (jsonData) =>
@@ -227,6 +252,7 @@ export function fetchVerseOfTheDayVerseListWithCache({
   year,
 }: FetchVerseOfTheDayVerseListOptions) {
   return fetchJSONWithCache({
+    cache: verseOfTheDayListCache,
     pathname: "/api/v1/verse-of-the-day/verse-list",
     queryParameters: { year },
     parse: (jsonData) => {
@@ -247,6 +273,7 @@ export function fetchAwanaBookVerseListWithCache({
   awanaBookId,
 }: FetchAwanaBookOptions) {
   return fetchJSONWithCache({
+    cache: awanaBookVerseListCache,
     pathname: `/api/v1/awana-books/${encodeURIComponent(awanaBookId)}`,
     queryParameters: { includeVerses: true },
     parse: (jsonData) => {

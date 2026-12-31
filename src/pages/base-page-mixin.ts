@@ -46,5 +46,7 @@ export const BasePage = <T extends Constructor<LitElement>>(superClass: T) => {
       this.dispatchEvent(eventNavigateToSearchPage);
     }
   }
+  // Standard TypeScript mixin pattern requires narrowing the anonymous subclass constructor
+  // eslint-disable-next-line tseslint/consistent-type-assertions
   return BasePageElement as Constructor<BasePageInterface> & T;
 };

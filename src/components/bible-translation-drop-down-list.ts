@@ -45,7 +45,10 @@ export class BibleTranslationDropDownList extends LitElement {
   }
 
   #handleSelectElementChange(event: Event) {
-    this.bibleId = (event.target as HTMLSelectElement).value;
+    if (!(event.target instanceof HTMLSelectElement)) {
+      return;
+    }
+    this.bibleId = event.target.value;
     this.#sendEventForSelectedBibleTranslation();
   }
 

@@ -44,6 +44,10 @@ export default defineConfig([
           skipComments: true,
         },
       ],
+      "tseslint/consistent-type-assertions": [
+        "error",
+        { assertionStyle: "never" },
+      ],
       "tseslint/consistent-type-definitions": ["error", "type"],
       "tseslint/consistent-type-imports": [
         "error",
@@ -89,6 +93,7 @@ export default defineConfig([
     files: ["**/*.test.ts"],
     rules: {
       "max-lines": "off",
+      "tseslint/consistent-type-assertions": "off",
       "tseslint/no-non-null-assertion": "off",
     },
   },

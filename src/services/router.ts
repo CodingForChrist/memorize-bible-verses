@@ -1,5 +1,11 @@
 import { PAGE_NAME, type PageName } from "../constants";
 
+const pageNames = new Set<string>(Object.values(PAGE_NAME));
+
+function isPageName(value: string): value is PageName {
+  return pageNames.has(value);
+}
+
 export function getStateFromURL() {
   if (!location.hash) {
     return;
@@ -9,12 +15,12 @@ export function getStateFromURL() {
   const url = new URL(pathNameWithQueryString, location.origin);
   const pathName = url.pathname.replace("/", "");
 
-  if (!Object.values(PAGE_NAME).includes(pathName as PageName)) {
+  if (!isPageName(pathName)) {
     return;
   }
 
   return {
-    pageName: pathName as PageName,
+    pageName: pathName,
     verse: url.searchParams.get("verse") ?? undefined,
     translation: url.searchParams.get("translation") ?? undefined,
   };

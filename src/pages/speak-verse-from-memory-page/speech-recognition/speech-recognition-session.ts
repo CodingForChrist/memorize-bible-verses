@@ -128,6 +128,8 @@ export class SpeechRecognitionSession {
       "result",
       (event) => {
         if (this.#recognition === recognition) {
+          // @types/dom-speech-recognition types addEventListener("result") as plain Event
+          // eslint-disable-next-line tseslint/consistent-type-assertions
           handlers.onResult(event as SpeechRecognitionEvent);
         }
       },
@@ -138,6 +140,8 @@ export class SpeechRecognitionSession {
       "error",
       (event) => {
         if (this.#recognition === recognition) {
+          // @types/dom-speech-recognition types addEventListener("error") as plain Event
+          // eslint-disable-next-line tseslint/consistent-type-assertions
           handlers.onError(event as SpeechRecognitionErrorEvent);
         }
       },

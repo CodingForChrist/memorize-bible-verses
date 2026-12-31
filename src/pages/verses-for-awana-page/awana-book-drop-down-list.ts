@@ -61,7 +61,10 @@ export class AwanaBookDropDownList extends LitElement {
   }
 
   #handleSelectElementChange(event: Event) {
-    this.awanaBookId = (event.target as HTMLSelectElement).value;
+    if (!(event.target instanceof HTMLSelectElement)) {
+      return;
+    }
+    this.awanaBookId = event.target.value;
     setAwanaBookInLocalStorage({ awanaBookId: this.awanaBookId });
     this.#sendSelectedAwanaBookIdChangeEvent();
   }
