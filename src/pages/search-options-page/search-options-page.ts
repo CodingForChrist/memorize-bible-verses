@@ -85,14 +85,14 @@ export class SearchOptionsPage extends BasePage(LitElement) {
           --color-primary-bright-pink-darker-two
         );
       }
-      .button-color-tangerine {
-        --primary-background-color: var(--color-secondary-tangerine);
-        --primary-box-shadow-color-rgb: var(--color-secondary-tangerine-rgb);
+      .button-color-soft-copper {
+        --primary-background-color: var(--color-secondary-soft-copper);
+        --primary-box-shadow-color-rgb: var(--color-secondary-soft-copper-rgb);
         --primary-background-color-hover: var(
-          --color-secondary-tangerine-darker-one
+          --color-secondary-soft-copper-darker-one
         );
         --primary-border-color-hover: var(
-          --color-secondary-tangerine-darker-two
+          --color-secondary-soft-copper-darker-two
         );
       }
       .button-color-jade {
@@ -113,14 +113,16 @@ export class SearchOptionsPage extends BasePage(LitElement) {
           --color-secondary-cerulean-darker-two
         );
       }
-      .button-color-mulberry {
-        --primary-background-color: var(--color-secondary-mulberry);
-        --primary-box-shadow-color-rgb: var(--color-secondary-mulberry-rgb);
+      .button-color-muted-lavender {
+        --primary-background-color: var(--color-secondary-muted-lavender);
+        --primary-box-shadow-color-rgb: var(
+          --color-secondary-muted-lavender-rgb
+        );
         --primary-background-color-hover: var(
-          --color-secondary-mulberry-darker-one
+          --color-secondary-muted-lavender-darker-one
         );
         --primary-border-color-hover: var(
-          --color-secondary-mulberry-darker-two
+          --color-secondary-muted-lavender-darker-two
         );
       }
     `,
@@ -184,7 +186,7 @@ export class SearchOptionsPage extends BasePage(LitElement) {
 
         <button
           type="button"
-          class="primary button-color-mulberry"
+          class="primary button-color-muted-lavender"
           @click=${() =>
             this.navigateToPage({
               nextPage: SHARE_THE_GOSPEL_PAGE,
@@ -195,7 +197,7 @@ export class SearchOptionsPage extends BasePage(LitElement) {
 
         <button
           type="button"
-          class="primary button-color-tangerine"
+          class="primary button-color-soft-copper"
           @click=${() =>
             this.navigateToPage({
               nextPage: PSALM_23_PAGE,
