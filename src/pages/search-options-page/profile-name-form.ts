@@ -104,7 +104,10 @@ export class ProfileNameForm extends LitElement {
   errorMessage: string = "";
 
   #handleInput(event: Event) {
-    this.value = (event.target as HTMLInputElement).value;
+    if (!(event.target instanceof HTMLInputElement)) {
+      return;
+    }
+    this.value = event.target.value;
     if (this.errorMessage) {
       this.errorMessage = "";
     }

@@ -160,11 +160,17 @@ export class VerseListFetchResult extends LitElement {
   }
 
   #handleFilterInput(event: Event) {
-    this.filterQuery = (event.currentTarget as HTMLInputElement).value;
+    if (!(event.currentTarget instanceof HTMLInputElement)) {
+      return;
+    }
+    this.filterQuery = event.currentTarget.value;
   }
 
   #handleClick(event: Event) {
-    const date = (event.currentTarget as HTMLButtonElement).dataset.date;
+    if (!(event.currentTarget instanceof HTMLButtonElement)) {
+      return;
+    }
+    const date = event.currentTarget.dataset.date;
     if (!date) {
       throw new Error("verse of the day button missing date");
     }

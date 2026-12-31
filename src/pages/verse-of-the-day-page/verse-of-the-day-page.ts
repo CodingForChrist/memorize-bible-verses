@@ -180,7 +180,10 @@ export class VerseOfTheDayPage extends BasePage(LitElement) {
   }
 
   #handleDateInputChange(event: Event) {
-    const value = (event.currentTarget as HTMLInputElement).value;
+    if (!(event.currentTarget instanceof HTMLInputElement)) {
+      return;
+    }
+    const value = event.currentTarget.value;
 
     if (value) {
       this.#setDate(parseDate(value, "YYYY-MM-DD"));

@@ -109,7 +109,10 @@ export class AwanaVerseDropDownList extends LitElement {
   }
 
   #handleSelectElementChange(event: Event) {
-    this.selectedVerseReference = (event.target as HTMLSelectElement).value;
+    if (!(event.target instanceof HTMLSelectElement)) {
+      return;
+    }
+    this.selectedVerseReference = event.target.value;
     this.#sendSelectedVerseReferenceChangeEvent();
   }
 

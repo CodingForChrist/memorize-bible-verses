@@ -182,8 +182,10 @@ export class AccordionGospelVerses extends LitElement {
   }
 
   #handleVerseButtonClick(event: Event, sectionIndex: number) {
-    const selectedButtonElement = event.currentTarget as HTMLButtonElement;
-    const verseReference = selectedButtonElement.dataset.verseReference;
+    if (!(event.currentTarget instanceof HTMLButtonElement)) {
+      return;
+    }
+    const verseReference = event.currentTarget.dataset.verseReference;
 
     if (!verseReference || verseReference === this.selectedVerseReference) {
       return;

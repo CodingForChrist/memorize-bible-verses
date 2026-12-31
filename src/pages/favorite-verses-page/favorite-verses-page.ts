@@ -157,7 +157,10 @@ export class FavoriteVersesPage extends BasePage(LitElement) {
   }
 
   #handleSelectChange(event: Event) {
-    const selectedKey = (event.target as HTMLSelectElement).value;
+    if (!(event.target instanceof HTMLSelectElement)) {
+      return;
+    }
+    const selectedKey = event.target.value;
     const verse = this.favoriteVerses.find(
       (entry) => getFavoriteKey(entry) === selectedKey,
     );

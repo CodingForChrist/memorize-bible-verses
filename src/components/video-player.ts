@@ -107,7 +107,10 @@ export class VideoPlayer extends LitElement {
   }
 
   #handleThumbnailLoad(event: Event) {
-    const image = event.currentTarget as HTMLImageElement;
+    if (!(event.currentTarget instanceof HTMLImageElement)) {
+      return;
+    }
+    const image = event.currentTarget;
     if (image.naturalWidth > 0 && image.naturalWidth <= 120) {
       this.useFallbackThumbnail = true;
     }

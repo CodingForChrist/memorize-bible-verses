@@ -226,8 +226,10 @@ export class VerseReferenceInput extends LitElement {
   }
 
   #handleInput(event: Event) {
-    const target = event.currentTarget as HTMLInputElement;
-    this.value = target.value;
+    if (!(event.currentTarget instanceof HTMLInputElement)) {
+      return;
+    }
+    this.value = event.currentTarget.value;
     this.#combobox.open();
     this.#combobox.resetIndex();
     this.#emitValueChange();
