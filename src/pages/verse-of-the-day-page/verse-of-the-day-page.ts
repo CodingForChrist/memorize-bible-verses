@@ -25,7 +25,7 @@ import "../../components/bible-translation-drop-down-list";
 import "../../components/modal-dialog";
 
 const MIN_VERSE_DATE = "2025-01-01";
-const MAX_VERSE_DATE = "2026-12-31";
+const MAX_VERSE_DATE = "2027-12-31";
 
 @customElement("verse-of-the-day-page")
 export class VerseOfTheDayPage extends BasePage(LitElement) {

@@ -84,7 +84,10 @@ test("navigates days with previous and next buttons and date picker", async ({
     page.getByRole("button", { name: "show verse for previous day" }),
   ).toBeDisabled();
 
-  await datePicker.fill("2026-12-31");
+  await datePicker.fill("2027-12-31");
+  await expect(
+    page.getByRole("button", { name: "Verse List for 2027" }),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "show verse for next day" }),
   ).toBeDisabled();
