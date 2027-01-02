@@ -45,7 +45,7 @@ export class TranscriptText extends LitElement {
       return;
     }
 
-    return `${this.noSpeechRecognitionSupport ? "Type" : "Say or type"} ${this.verseReference ?? "the verse reference"} (include the reference before and after)...`;
+    return `${this.noSpeechRecognitionSupport ? "Type" : "Say or type"} ${this.verseReference ?? "the verse"}...`;
   }
 
   #fieldSizingContentPolyfill() {
@@ -97,6 +97,15 @@ export class TranscriptText extends LitElement {
       composed: true,
     });
     this.dispatchEvent(eventUpdateRecitedBibleVerse);
+  }
+
+  flushTranscript() {
+    const value = this.textareaElementReference.value?.value;
+    if (typeof value !== "string" || value === this.transcript) {
+      return;
+    }
+    this.transcript = value;
+    this.#sendEventForRecitedBibleVerse(this.transcript);
   }
 
   render() {

@@ -35,7 +35,7 @@ test("shows danger alerts when navigating directly without prior state", async (
 }) => {
   await page.goto("/#/speak-verse-from-memory");
   await expect(page.locator('alert-message[type="danger"]')).toHaveText(
-    /Go back to Step 1 and select a bible verse\./,
+    /Go back to Step 1 and select a Bible verse\./,
   );
   await expect(page.getByRole("button", { name: "Step 3 >" })).toBeDisabled();
 
