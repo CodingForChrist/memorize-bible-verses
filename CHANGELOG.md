@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.61.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.60.0...v1.61.0) (2027-01-02)
+
+
+### Features
+
+* add perfect score info dialog and polish Speak page ([#575](https://github.com/CodingForChrist/memorize-bible-verses/issues/575)) ([e71fffb](https://github.com/CodingForChrist/memorize-bible-verses/commit/e71fffb5bba52cd9657e94bb3bfd75a73fd60631))
+* improve Speak page copy and status messages ([#574](https://github.com/CodingForChrist/memorize-bible-verses/issues/574)) ([ccd17ec](https://github.com/CodingForChrist/memorize-bible-verses/commit/ccd17ece4202aef0ca4166c0c6196fc38909ad60))
+* raise loading spinner overlay and add frosted pill card ([#572](https://github.com/CodingForChrist/memorize-bible-verses/issues/572)) ([551d71c](https://github.com/CodingForChrist/memorize-bible-verses/commit/551d71ce186d8dcfa9aa2782933782a2a2ed8634))
+* replace favorites dropdown with adaptive searchable picker ([#576](https://github.com/CodingForChrist/memorize-bible-verses/issues/576)) ([447a5e8](https://github.com/CodingForChrist/memorize-bible-verses/commit/447a5e88de00cb76835826d26d4efc558bf09759))
+
 ## [1.60.0](https://github.com/CodingForChrist/memorize-bible-verses/compare/v1.59.0...v1.60.0) (2026-12-31)
 
 
