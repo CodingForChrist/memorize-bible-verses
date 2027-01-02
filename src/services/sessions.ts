@@ -59,15 +59,20 @@ function parseFavoriteVerses(entries: unknown[]): FavoriteVerse[] {
   });
 }
 
+export function getFavoriteVerseKey(
+  verse: Pick<FavoriteVerse, "reference" | "bibleAbbreviation">,
+) {
+  return `${verse.bibleAbbreviation.trim().toUpperCase()}::${verse.reference.trim().toLowerCase()}`;
+}
+
 function isSameFavoriteVerse(
   entry: FavoriteVerse,
   reference: string,
   bibleAbbreviation: string,
 ) {
   return (
-    entry.reference.trim().toLowerCase() === reference.trim().toLowerCase() &&
-    entry.bibleAbbreviation.trim().toUpperCase() ===
-      bibleAbbreviation.trim().toUpperCase()
+    getFavoriteVerseKey(entry) ===
+    getFavoriteVerseKey({ reference, bibleAbbreviation })
   );
 }
 

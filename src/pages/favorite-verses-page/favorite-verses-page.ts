@@ -8,64 +8,48 @@ import { getAllBibleTranslations } from "../../data/bible-translation-model";
 import { getStateFromURL } from "../../services/router";
 import {
   getActiveSessionDisplayName,
+  getFavoriteVerseKey,
   getFavoriteVersesFromLocalStorage,
+  getMemorizedVersesFromLocalStorage,
   type FavoriteVerse,
 } from "../../services/sessions";
-import { formControlStyles } from "../../components/shared-styles";
+import {
+  getTranslationScopedMemorizedKeySet,
+  sortFavoritesNewestFirst,
+} from "./favorite-verses-helpers";
 
 import "../verse-text-page-template";
 import "../../components/bible-verse-fetch-result";
+import "./picker/favorite-verses-picker";
 
 import type { BibleTranslation } from "../../schemas/bible-translation-schema";
-
-function getFavoriteKey(verse: FavoriteVerse) {
-  return `${verse.bibleAbbreviation.trim().toUpperCase()}::${verse.reference.trim().toLowerCase()}`;
-}
 
 @customElement("favorite-verses-page")
 export class FavoriteVersesPage extends BasePage(LitElement) {
   static defaultPageTitle = "Favorite Verses";
 
-  static styles = [
-    formControlStyles,
-    css`
-      :host {
-        display: block;
-      }
-      .select-label-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.5rem;
-        margin-bottom: 0.35rem;
-      }
-      .count-pill {
-        font-size: 0.75rem;
-        font-weight: 700;
-        line-height: 1.2;
-        padding: 0.15rem 0.55rem;
-        border-radius: 999px;
-        border: 1px solid rgba(var(--color-primary-prussian-blue-rgb), 0.14);
-        background-color: var(--color-primary-sunglow);
-        color: var(--color-primary-prussian-blue);
-        white-space: nowrap;
-      }
-      .removed-note {
-        margin: 0.5rem 0 0;
-        font-size: 0.875rem;
-        color: var(--color-gray);
-      }
-      .empty-state {
-        margin: 2rem 0;
-        text-align: center;
-        color: var(--color-gray);
-        text-wrap: balance;
-      }
-    `,
-  ];
+  static styles = css`
+    :host {
+      display: block;
+    }
+    .removed-note {
+      margin: 0.5rem 0 0;
+      font-size: 0.875rem;
+      color: var(--color-gray);
+    }
+    .empty-state {
+      margin: 2rem 0;
+      text-align: center;
+      color: var(--color-gray);
+      text-wrap: balance;
+    }
+  `;
 
   @state()
   favoriteVerses: FavoriteVerse[] = [];
+
+  @state()
+  memorizedVerseKeys = new Set<string>();
 
   @state()
   profileDisplayName?: string;
@@ -85,12 +69,12 @@ export class FavoriteVersesPage extends BasePage(LitElement) {
   pageTitle = FavoriteVersesPage.defaultPageTitle;
 
   #syncFromStorage() {
-    const favorites = getFavoriteVersesFromLocalStorage();
-    const newestFirst: FavoriteVerse[] = [];
-    for (let index = favorites.length - 1; index >= 0; index -= 1) {
-      newestFirst.push(favorites[index]);
-    }
-    this.favoriteVerses = newestFirst;
+    this.favoriteVerses = sortFavoritesNewestFirst(
+      getFavoriteVersesFromLocalStorage(),
+    );
+    this.memorizedVerseKeys = getTranslationScopedMemorizedKeySet(
+      getMemorizedVersesFromLocalStorage(),
+    );
     this.profileDisplayName = getActiveSessionDisplayName();
   }
 
@@ -156,19 +140,8 @@ export class FavoriteVersesPage extends BasePage(LitElement) {
     this.#selectFavorite(matchedFavorite);
   }
 
-  #handleSelectChange(event: Event) {
-    if (!(event.target instanceof HTMLSelectElement)) {
-      return;
-    }
-    const selectedKey = event.target.value;
-    const verse = this.favoriteVerses.find(
-      (entry) => getFavoriteKey(entry) === selectedKey,
-    );
-    if (!verse) {
-      return;
-    }
-
-    this.#selectFavorite(verse);
+  #handleSelectFavorite(event: CustomEvent<{ verse: FavoriteVerse }>) {
+    this.#selectFavorite(event.detail.verse);
   }
 
   #handleFavoriteChange() {
@@ -181,28 +154,22 @@ export class FavoriteVersesPage extends BasePage(LitElement) {
     this.highlightForwardButtonTrigger += 1;
   }
 
-  #getSelectValue() {
+  #isSelectedVerseRemoved() {
     if (!this.selectedVerse) {
-      return "";
+      return false;
     }
 
-    const selectedKey = getFavoriteKey(this.selectedVerse);
-    const isSelectedInFavorites = this.favoriteVerses.some(
-      (entry) => getFavoriteKey(entry) === selectedKey,
+    const selectedKey = getFavoriteVerseKey(this.selectedVerse);
+    return this.favoriteVerses.every(
+      (entry) => getFavoriteVerseKey(entry) !== selectedKey,
     );
-    return isSelectedInFavorites ? selectedKey : "";
   }
 
   render() {
     const description = this.profileDisplayName
       ? `Pick a favorite for ${this.profileDisplayName}, then go to Step 2.`
       : "Pick a favorite to practice, then go to Step 2.";
-    const selectValue = this.#getSelectValue();
-    const isSelectedVerseRemoved = Boolean(!selectValue && this.selectedVerse);
-    const placeholderLabel =
-      this.favoriteVerses.length === 0
-        ? "-- no saved verses --"
-        : "-- select a verse --";
+    const isSelectedVerseRemoved = this.#isSelectedVerseRemoved();
 
     return html`
       <verse-text-page-template
@@ -220,31 +187,13 @@ export class FavoriteVersesPage extends BasePage(LitElement) {
           ${when(
             Boolean(this.selectedVerse) || this.favoriteVerses.length > 0,
             () => html`
-              <div class="select-label-row">
-                <label for="select-favorite-verse"
-                  >Favorite verse reference</label
-                >
-                <span class="count-pill" role="status">
-                  ${this.favoriteVerses.length} saved
-                </span>
-              </div>
-              <select
-                id="select-favorite-verse"
-                aria-label="Favorite Verse Selection"
-                @change=${this.#handleSelectChange}
-              >
-                <option disabled value="" .selected=${!selectValue}>
-                  ${placeholderLabel}
-                </option>
-                ${this.favoriteVerses.map((verse) => {
-                  const key = getFavoriteKey(verse);
-                  return html`
-                    <option value=${key} .selected=${key === selectValue}>
-                      ${verse.reference} (${verse.bibleAbbreviation})
-                    </option>
-                  `;
-                })}
-              </select>
+              <favorite-verses-picker
+                .favorites=${this.favoriteVerses}
+                .selectedVerse=${this.selectedVerse}
+                ?selected-removed=${isSelectedVerseRemoved}
+                .memorizedVerseKeys=${this.memorizedVerseKeys}
+                @select-favorite=${this.#handleSelectFavorite}
+              ></favorite-verses-picker>
               ${when(
                 isSelectedVerseRemoved,
                 () => html`
@@ -290,14 +239,5 @@ export class FavoriteVersesPage extends BasePage(LitElement) {
     this.pageTitle = this.selectedVerse
       ? `${this.selectedVerse.reference} - ${FavoriteVersesPage.defaultPageTitle}`
       : FavoriteVersesPage.defaultPageTitle;
-  }
-
-  updated() {
-    const select = this.shadowRoot?.querySelector<HTMLSelectElement>(
-      "select#select-favorite-verse",
-    );
-    if (select) {
-      select.value = this.#getSelectValue();
-    }
   }
 }
