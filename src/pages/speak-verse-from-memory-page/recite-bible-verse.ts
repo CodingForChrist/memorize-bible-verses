@@ -15,7 +15,7 @@ import { buttonStyles } from "../../components/shared-styles";
 import { scrollElementIntoView } from "../../services/scroll";
 import { reciteBibleVerseTemplate } from "./recite-bible-verse.templates";
 
-import "./transcript-text";
+import { TranscriptText } from "./transcript-text";
 import "../../components/alert-message";
 import "../../components/loading-spinner";
 
@@ -62,9 +62,6 @@ export class ReciteBibleVerse extends LitElement {
         gap: 0.65rem;
         min-width: 7rem;
         --secondary-box-shadow-color-rgb: var(--color-primary-bright-pink-rgb);
-      }
-      button .icon {
-        margin-right: 0.25rem;
       }
       button .circle-icon {
         background-color: currentColor;
@@ -132,8 +129,8 @@ export class ReciteBibleVerse extends LitElement {
   }
 
   async #handleRecordButtonClick() {
-    // reset state
-    this.transcript = "";
+    // Save existing text so a denied/failed recording doesn't wipe it out
+    const previousTranscript = this.transcript;
     this.speechRecognitionError = undefined;
     this.speechRecognitionState = SPEECH_RECOGNITION_STATE.INITIAL;
 
@@ -160,11 +157,27 @@ export class ReciteBibleVerse extends LitElement {
 
       this.#sendEventForRecitedBibleVerse(this.transcript);
     } catch (error) {
+      this.transcript = previousTranscript;
+      const hasTranscript = Boolean(previousTranscript.trim());
+      this.dispatchEvent(
+        new CustomEvent<{ hasTranscript: boolean }>("transcript-input", {
+          detail: { hasTranscript },
+          bubbles: true,
+          composed: true,
+        }),
+      );
       if (error instanceof SpeechRecognitionError) {
         this.speechRecognitionError = error;
       } else {
         console.error("Unexpected speech recognition error", error);
       }
+    }
+  }
+
+  flushTranscript() {
+    const transcriptElement = this.shadowRoot?.querySelector("transcript-text");
+    if (transcriptElement instanceof TranscriptText) {
+      transcriptElement.flushTranscript();
     }
   }
 

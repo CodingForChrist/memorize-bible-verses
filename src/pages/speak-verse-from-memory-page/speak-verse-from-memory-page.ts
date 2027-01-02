@@ -11,7 +11,8 @@ import {
   type SpeechRecognitionState,
 } from "./speech-recognition";
 
-import "./recite-bible-verse";
+import "./perfect-score-info-button";
+import { ReciteBibleVerse } from "./recite-bible-verse";
 import "../verse-text-page-template";
 import "../../components/alert-message";
 
@@ -41,11 +42,6 @@ export class SpeakVerseFromMemoryPage extends BasePage(LitElement) {
         font-size: 1.5rem;
         font-weight: 400;
         text-align: center;
-      }
-      #button-fallback {
-        --secondary-box-shadow-color-rgb: var(--color-primary-bright-pink-rgb);
-        margin-top: 3rem;
-        width: 100%;
       }
     `,
   ];
@@ -80,6 +76,10 @@ export class SpeakVerseFromMemoryPage extends BasePage(LitElement) {
   }
 
   #handleForwardButtonClick() {
+    const reciteElement = this.shadowRoot?.querySelector("recite-bible-verse");
+    if (reciteElement instanceof ReciteBibleVerse) {
+      reciteElement.flushTranscript();
+    }
     this.navigateToPage({
       nextPage: PAGE_NAME.SCORE_PAGE,
     });
@@ -145,12 +145,14 @@ export class SpeakVerseFromMemoryPage extends BasePage(LitElement) {
         <span slot="page-heading">Speak</span>
 
         <p slot="page-description">
-          Press <strong>Record</strong> and speak the full verse clearly and
-          slowly—then press <strong>Stop</strong>. You can also type or edit the
-          text directly.
+          Press Record and speak the full verse clearly and slowly—then press
+          Stop. You can also type or edit the text directly.
         </p>
         <p slot="page-description">
-          When you're ready, go to <strong>Step 3</strong> to get your score.
+          When you're ready, go to Step 3 to get your score.
+        </p>
+        <p slot="page-description">
+          <perfect-score-info-button></perfect-score-info-button>
         </p>
 
         <div slot="page-content">
@@ -171,7 +173,7 @@ export class SpeakVerseFromMemoryPage extends BasePage(LitElement) {
             `,
             () => html`
               <alert-message type="danger">
-                Go back to Step 1 and select a bible verse.
+                Go back to Step 1 and select a Bible verse.
               </alert-message>
             `,
           )}

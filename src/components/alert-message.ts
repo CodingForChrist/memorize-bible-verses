@@ -1,6 +1,6 @@
 import { LitElement, css, html } from "lit";
 import { customElement, property } from "lit/decorators.js";
-import { informationCircleIcon } from "./icons";
+import { checkCircleIcon, informationCircleIcon } from "./icons";
 
 type AlertType = "success" | "info" | "warning" | "danger";
 
@@ -71,23 +71,7 @@ export class AlertMessage extends LitElement {
 
     switch (this.type) {
       case "success": {
-        // check-circle
-        return html`
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke-width="1.5"
-            stroke="currentColor"
-            aria-hidden="true"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
-            />
-          </svg>
-        `;
+        return checkCircleIcon;
       }
       case "info": {
         return informationCircleIcon;
