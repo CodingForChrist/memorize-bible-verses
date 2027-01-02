@@ -61,11 +61,36 @@ export class BibleVerseOfTheDayFetchResult extends LitElement {
         position: absolute;
         inset: 0;
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         justify-content: center;
+        padding-top: 2rem;
       }
       .loading-overlay loading-spinner {
         margin: 0;
+        padding: 1rem 1.5rem;
+        border-radius: 0.9rem;
+        background-color: rgba(var(--color-primary-mint-cream-rgb), 0.94);
+        backdrop-filter: blur(4px);
+        border: 1px solid rgba(var(--color-primary-prussian-blue-rgb), 0.14);
+        box-shadow: 0 6px 20px
+          rgba(var(--color-primary-prussian-blue-rgb), 0.12);
+        color: var(--color-primary-prussian-blue);
+        opacity: 0;
+        animation: overlay-fade-in 150ms ease-out 180ms forwards;
+      }
+      @keyframes overlay-fade-in {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .loading-overlay loading-spinner {
+          opacity: 1;
+          animation: none;
+        }
       }
       .retry-button {
         display: block;
