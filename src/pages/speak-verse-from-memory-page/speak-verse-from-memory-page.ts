@@ -145,12 +145,12 @@ export class SpeakVerseFromMemoryPage extends BasePage(LitElement) {
         <span slot="page-heading">Speak</span>
 
         <p slot="page-description">
-          When you are ready, press Record. Speak the entire verse clearly and
-          slowly—then press stop. Don't worry if you make a mistake, you can
-          record again.
+          Press <strong>Record</strong> and speak the full verse clearly and
+          slowly—then press <strong>Stop</strong>. You can also type or edit the
+          text directly.
         </p>
         <p slot="page-description">
-          Once you have a recording you like go to Step 3 and get your score.
+          When you're ready, go to <strong>Step 3</strong> to get your score.
         </p>
 
         <div slot="page-content">

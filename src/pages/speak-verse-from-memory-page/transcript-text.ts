@@ -45,7 +45,7 @@ export class TranscriptText extends LitElement {
       return;
     }
 
-    return `${this.noSpeechRecognitionSupport ? "Type" : "Speak or type"} in ${this.verseReference ?? "the verse reference"} from memory...`;
+    return `${this.noSpeechRecognitionSupport ? "Type" : "Say or type"} ${this.verseReference ?? "the verse reference"} (include the reference before and after)...`;
   }
 
   #fieldSizingContentPolyfill() {

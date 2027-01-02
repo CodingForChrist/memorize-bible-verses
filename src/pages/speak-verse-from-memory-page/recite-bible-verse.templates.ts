@@ -150,7 +150,7 @@ const STATE_VIEW_CONFIG: Record<SpeechRecognitionState, StateViewConfig> = {
   [WAITING_FOR_FIRST_SPEECH_INPUT]: {
     alert: () => ({
       type: "warning",
-      message: "Waiting for first speech input",
+      message: "Ready — start speaking",
       showSpinner: true,
     }),
     disableTranscript: true,
@@ -168,7 +168,7 @@ const STATE_VIEW_CONFIG: Record<SpeechRecognitionState, StateViewConfig> = {
   [STOPPING]: {
     alert: () => ({
       type: "info",
-      message: "Finalizing recording",
+      message: "Finishing up…",
       showSpinner: true,
     }),
     disableTranscript: true,
@@ -176,13 +176,13 @@ const STATE_VIEW_CONFIG: Record<SpeechRecognitionState, StateViewConfig> = {
   [RESOLVED]: {
     alert: () => ({
       type: "success",
-      message: "Recording complete!",
+      message: "Recording complete! Review the text below, or go to Step 3.",
     }),
-    button: { action: "record", label: "Try Recording Again" },
+    button: { action: "record", label: "Record Again" },
   },
   [REJECTED]: {
     alert: (error) => getRejectedAlertContent(error),
-    button: { action: "record", label: "Try Recording Again" },
+    button: { action: "record", label: "Record Again" },
   },
   [DESTROYED]: {
     disableTranscript: true,
