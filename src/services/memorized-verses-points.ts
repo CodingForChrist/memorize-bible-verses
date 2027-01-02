@@ -29,7 +29,7 @@ export function getVerseCountForReference(reference: string) {
   return getIndividualVerseKeys(reference).length;
 }
 
-export function getTotalMemorizedPoints(
+export function getMemorizedVerseKeySet(
   verses: MemorizedVerse[] = getMemorizedVersesFromLocalStorage(),
 ) {
   const uniqueVerseKeys = new Set<string>();
@@ -38,7 +38,13 @@ export function getTotalMemorizedPoints(
       uniqueVerseKeys.add(key);
     }
   }
-  return uniqueVerseKeys.size;
+  return uniqueVerseKeys;
+}
+
+export function getTotalMemorizedPoints(
+  verses: MemorizedVerse[] = getMemorizedVersesFromLocalStorage(),
+) {
+  return getMemorizedVerseKeySet(verses).size;
 }
 
 export function saveMemorizedVerse({
@@ -50,12 +56,7 @@ export function saveMemorizedVerse({
 }) {
   const trimmedReference = reference.trim();
   const existingVerses = getMemorizedVersesFromLocalStorage();
-  const existingVerseKeys = new Set<string>();
-  for (const entry of existingVerses) {
-    for (const key of getIndividualVerseKeys(entry.reference)) {
-      existingVerseKeys.add(key);
-    }
-  }
+  const existingVerseKeys = getMemorizedVerseKeySet(existingVerses);
 
   const newVerseKeys = getIndividualVerseKeys(trimmedReference).filter(
     (key) => !existingVerseKeys.has(key),

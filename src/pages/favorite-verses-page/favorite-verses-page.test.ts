@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import "./favorite-verses-page";
 import type { FavoriteVersesPage } from "./favorite-verses-page";
+import type { FavoriteVersesPicker } from "./picker/favorite-verses-picker";
 import type { VerseTextPageTemplate } from "../verse-text-page-template";
 import { CUSTOM_EVENT, PAGE_NAME } from "../../constants";
 import {
@@ -39,6 +40,10 @@ describe("<favorite-verses-page>", () => {
     ) as FavoriteVersesPage;
     document.body.append(element);
     await element.updateComplete;
+    const picker = getPicker();
+    if (picker) {
+      await picker.updateComplete;
+    }
     return element;
   }
 
@@ -48,13 +53,30 @@ describe("<favorite-verses-page>", () => {
     ) as VerseTextPageTemplate;
   }
 
+  function getPicker() {
+    const picker = element.shadowRoot!.querySelector("favorite-verses-picker");
+    if (!picker) {
+      return;
+    }
+    return picker as FavoriteVersesPicker;
+  }
+
+  function getRowButtons() {
+    const picker = getPicker()!;
+    return [
+      ...picker.shadowRoot!.querySelectorAll<HTMLButtonElement>(
+        "button.verse-select-button",
+      ),
+    ];
+  }
+
   test("shows empty state when no favorites are saved and navigates back", async () => {
     await mountPage();
 
     expect(
       element.shadowRoot!.querySelector(".empty-state")?.textContent,
     ).toContain("No favorite verses yet.");
-    expect(element.shadowRoot!.querySelector("select")).toBeNull();
+    expect(getPicker()).toBeUndefined();
     expect(getTemplate().disableForwardButton).toBe(true);
 
     const navigateHandler = vi.fn();
@@ -80,21 +102,13 @@ describe("<favorite-verses-page>", () => {
     expect(element.shadowRoot!.textContent).toContain(
       "Pick a favorite for Micah",
     );
-    expect(
-      element.shadowRoot!.querySelector("label")?.textContent?.trim(),
-    ).toBe("Favorite verse reference");
-    expect(
-      element.shadowRoot!.querySelector(".count-pill")?.textContent?.trim(),
-    ).toBe("2 saved");
-
-    const select = element.shadowRoot!.querySelector(
-      "select#select-favorite-verse",
-    ) as HTMLSelectElement;
-    const options = [...select.querySelectorAll("option")];
-    expect(options).toHaveLength(3);
-    expect(options[0].textContent?.trim()).toBe("-- select a verse --");
-    expect(options[1].textContent?.trim()).toBe("Romans 3:23 (BSB)");
-    expect(options[2].textContent?.trim()).toBe("John 3:16 (NKJV)");
+    const picker = getPicker()!;
+    const rows = getRowButtons();
+    expect(rows).toHaveLength(2);
+    expect(rows[0].textContent).toContain("Romans 3:23");
+    expect(rows[0].textContent).toContain("BSB");
+    expect(rows[1].textContent).toContain("John 3:16");
+    expect(rows[1].textContent).toContain("NKJV");
 
     const translationHandler = vi.fn();
     element.addEventListener(
@@ -102,9 +116,9 @@ describe("<favorite-verses-page>", () => {
       translationHandler,
     );
 
-    select.value = options[1].value;
-    select.dispatchEvent(new Event("change"));
+    rows[0].click();
     await element.updateComplete;
+    await picker.updateComplete;
 
     const bsb = findBibleTranslationByAbbreviation("BSB");
     expect(translationHandler).toHaveBeenCalledTimes(1);
@@ -120,6 +134,7 @@ describe("<favorite-verses-page>", () => {
     expect(element.pageTitle).toBe(
       "Romans 3:23 - Favorite Verses - Memorize Bible Verses",
     );
+    expect(getRowButtons()[0].getAttribute("aria-pressed")).toBe("true");
 
     // Forward button unlocks once the verse finishes loading
     expect(getTemplate().disableForwardButton).toBe(true);
@@ -147,16 +162,12 @@ describe("<favorite-verses-page>", () => {
 
     await mountPage();
 
-    const select = element.shadowRoot!.querySelector(
-      "select#select-favorite-verse",
-    ) as HTMLSelectElement;
-    const options = [...select.querySelectorAll("option")];
-    expect(options).toHaveLength(3);
-    expect(options[1].textContent?.trim()).toBe("John 3:16 (BSB)");
-    expect(options[2].textContent?.trim()).toBe("John 3:16 (NKJV)");
+    const rows = getRowButtons();
+    expect(rows).toHaveLength(2);
+    expect(rows[0].textContent).toContain("BSB");
+    expect(rows[1].textContent).toContain("NKJV");
 
-    select.value = options[2].value;
-    select.dispatchEvent(new Event("change"));
+    rows[1].click();
     await element.updateComplete;
 
     const nkjv = findBibleTranslationByAbbreviation("NKJV");
@@ -166,15 +177,11 @@ describe("<favorite-verses-page>", () => {
     expect(fetchResult.getAttribute("bible-id")).toBe(nkjv.id);
   });
 
-  test("keeps the previewed verse on screen when unfavorited via favorite-change", async () => {
+  test("keeps the previewed verse on screen when unfavorited via heart button", async () => {
     toggleFavoriteVerse({ reference: "John 3:16", bibleAbbreviation: "NKJV" });
     await mountPage();
 
-    const select = element.shadowRoot!.querySelector(
-      "select#select-favorite-verse",
-    ) as HTMLSelectElement;
-    select.value = select.querySelectorAll("option")[1].value;
-    select.dispatchEvent(new Event("change"));
+    getRowButtons()[0].click();
     await element.updateComplete;
 
     const fetchResult = element.shadowRoot!.querySelector(
@@ -189,22 +196,20 @@ describe("<favorite-verses-page>", () => {
       new CustomEvent("favorite-change", { bubbles: true, composed: true }),
     );
     await element.updateComplete;
+    await getPicker()!.updateComplete;
 
     expect(fetchResult.getAttribute("verse-reference")).toBe("John 3:16");
     expect(getTemplate().disableForwardButton).toBe(false);
     expect(element.shadowRoot!.querySelector(".empty-state")).toBeNull();
+    expect(getPicker()!.isSelectedRemoved).toBe(true);
     expect(
       element.shadowRoot!.querySelector(".removed-note")?.textContent,
     ).toContain("Removed from favorites — tap Save to undo.");
     expect(
-      element.shadowRoot!.querySelector(".count-pill")?.textContent?.trim(),
+      getPicker()!
+        .shadowRoot!.querySelector(".count-pill")
+        ?.textContent?.trim(),
     ).toBe("0 saved");
-    const placeholderOption = element.shadowRoot!.querySelector(
-      "select#select-favorite-verse option",
-    );
-    expect(placeholderOption?.textContent?.trim()).toBe(
-      "-- no saved verses --",
-    );
   });
 
   test("auto-selects a favorited verse from URL query params", async () => {
@@ -226,6 +231,7 @@ describe("<favorite-verses-page>", () => {
     );
     document.body.append(element);
     await element.updateComplete;
+    await getPicker()!.updateComplete;
 
     const nkjv = findBibleTranslationByAbbreviation("NKJV");
     expect(translationHandler).toHaveBeenCalledTimes(1);
@@ -233,11 +239,8 @@ describe("<favorite-verses-page>", () => {
       { bibleTranslation: nkjv },
     );
 
-    const select = element.shadowRoot!.querySelector(
-      "select#select-favorite-verse",
-    ) as HTMLSelectElement;
-    expect(select.value).toBe("NKJV::john 3:16");
-
+    const rows = getRowButtons();
+    expect(rows[1].getAttribute("aria-pressed")).toBe("true");
     const fetchResult = element.shadowRoot!.querySelector(
       "bible-verse-fetch-result",
     )!;
@@ -255,10 +258,7 @@ describe("<favorite-verses-page>", () => {
 
     await mountPage();
 
-    const select = element.shadowRoot!.querySelector(
-      "select#select-favorite-verse",
-    ) as HTMLSelectElement;
-    expect(select.value).toBe("");
+    expect(getRowButtons()[0].getAttribute("aria-pressed")).toBe("false");
     const fetchResult = element.shadowRoot!.querySelector(
       "bible-verse-fetch-result",
     )!;

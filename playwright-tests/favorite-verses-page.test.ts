@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-test("saves, selects from dropdown, practices, and removes a favorite verse", async ({
+test("saves, selects from favorites list, practices, and removes a favorite verse", async ({
   page,
 }) => {
   await page.goto("/#/advanced-search?translation=NKJV&verse=John+3%3A16");
@@ -43,11 +43,9 @@ test("saves, selects from dropdown, practices, and removes a favorite verse", as
 
   // Navigating from Advanced Search keeps the verse/translation query params,
   // so Favorite Verses auto-selects and loads John 3:16 (NKJV)
-  const verseSelect = page.getByRole("combobox", {
-    name: "Favorite Verse Selection",
-  });
+  const verseRowButton = page.getByRole("button", { name: /John 3:16\s*NKJV/ });
   const step2Button = page.getByRole("button", { name: "Step 2 >" });
-  await expect(verseSelect).toHaveValue("NKJV::john 3:16");
+  await expect(verseRowButton).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("bible-verse-blockquote")).toHaveText(
     /For God so loved the world/,
   );
@@ -58,13 +56,13 @@ test("saves, selects from dropdown, practices, and removes a favorite verse", as
   await expect(page).toHaveURL(/\/#\/speak-verse-from-memory/);
   await page.getByRole("button", { name: "< Back" }).click();
   await expect(page).toHaveURL(/\/#\/favorite-verses/);
-  await expect(verseSelect).toHaveValue("NKJV::john 3:16");
+  await expect(verseRowButton).toHaveAttribute("aria-pressed", "true");
 
-  // Visiting without query params starts unselected, then dropdown selection loads it
+  // Visiting without query params starts unselected, then tapping the row loads it
   await page.goto("/#/favorite-verses");
-  await expect(verseSelect).toHaveValue("");
+  await expect(verseRowButton).toHaveAttribute("aria-pressed", "false");
   await expect(step2Button).toBeDisabled();
-  await verseSelect.selectOption({ label: "John 3:16 (NKJV)" });
+  await verseRowButton.click();
   await expect(page.locator("bible-verse-blockquote")).toHaveText(
     /For God so loved the world/,
   );
@@ -85,4 +83,46 @@ test("saves, selects from dropdown, practices, and removes a favorite verse", as
   // Returning to Favorites with no saved verses shows the empty state
   await page.goto("/#/favorite-verses");
   await expect(page.getByText("No favorite verses yet.")).toBeVisible();
+});
+
+test("reveals search and collapsible picker when more than 10 favorites are saved", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const favorites = Array.from({ length: 12 }, (_, index) => ({
+      reference: index === 11 ? "John 3:16" : `Psalm 119:${index + 1}`,
+      bibleAbbreviation: index % 2 === 0 ? "BSB" : "NKJV",
+      favoritedAt: new Date(2027, 0, index + 1).toISOString(),
+    }));
+    localStorage.setItem(
+      "sessions",
+      JSON.stringify({
+        activeSessionId: "default",
+        sessions: [
+          {
+            id: "default",
+            name: "Player 1",
+            memorizedVerses: [],
+            favoriteVerses: favorites,
+          },
+        ],
+      }),
+    );
+  });
+
+  await page.goto("/#/favorite-verses");
+  await expect(page.getByText("12 saved")).toBeVisible();
+
+  const searchInput = page.getByLabel("Search favorite verses");
+  await expect(searchInput).toBeVisible();
+  await searchInput.fill("John 3:16");
+  await expect(page.getByText("1 of 12 saved")).toBeVisible();
+
+  await page.getByRole("button", { name: /John 3:16\s*NKJV/ }).click();
+  await expect(
+    page.getByRole("button", { name: "Change verse" }),
+  ).toBeVisible();
+  await expect(page.locator("bible-verse-blockquote")).toHaveText(
+    /For God so loved the world/,
+  );
 });
